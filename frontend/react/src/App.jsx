@@ -15,6 +15,7 @@ import ProjectDetails from "./components/project/ProjectDetails";
 import AttendanceManagement from "./components/attendance/AttendanceManagement";
 import AttendanceSheet from "./components/attendance/AttendanceSheet";
 import WorkingHoursSettings from "./components/settings/WorkingHoursSettings";
+import Salary from "./components/salary/Salary";
 
 function App() {
   return (
@@ -147,6 +148,14 @@ function App() {
               <WorkingHoursSettings />
             </ProtectedRoute>
           }/>
+           <Route 
+          path="/salary" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <Salary />
+            </ProtectedRoute>
+          } 
+        />
         {/* Catch all - redirect to login */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

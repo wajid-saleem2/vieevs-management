@@ -12,7 +12,8 @@ import {
     UserCircle,
     FolderKanban,
     UsersRound,
-    Calendar
+    Calendar,
+    Banknote
     } from "lucide-react";
 import API from '../../api.config';
 
@@ -175,6 +176,22 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               {!collapsed && <span>Working Hours</span>}
             </NavLink>
           )}
+
+  <NavLink
+            to="/salary"
+            className={({ isActive }) =>
+              `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                collapsed ? "justify-center" : ""
+              }`
+            }
+          >
+            <span className="inline-flex w-5 h-5 items-center justify-center ">
+              <Banknote alt="salary" className="w-5 h-5 " />
+            </span>
+            {!collapsed && <span>Salary</span>}
+          </NavLink>
+
+
 
           {/* <NavLink
             to="/taskMangement"
