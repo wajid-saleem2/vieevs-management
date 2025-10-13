@@ -7,10 +7,8 @@ export default function AuthSystem() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [userName, setUserName] = useState('');
   const [formData, setFormData] = useState({
-    name: '',
     email: '',
-    password: '',
-    confirmPass: ''
+    password: ''
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -35,25 +33,8 @@ export default function AuthSystem() {
   const handleSubmit = (e) => {
     e?.preventDefault();
     setError('');
-
-    const { name, email, password, confirmPass } = formData;
-
-    if (page === 'signup') {
-      if (!name) return setError('Name is required');
-      
-      const emailError = validateEmail(email);
-      if (emailError) return setError(emailError);
-      
-      const passError = validatePassword(password);
-      if (passError) return setError(passError);
-      
-      if (password !== confirmPass) return setError('Passwords do not match');
-      
-      setUserName(name);
-      setLoggedIn(true);
-      navigate('/dashboard');
-    } 
-    else if (page === 'login') {
+    const { email, password } = formData;
+    if (page === 'login') {
       const emailError = validateEmail(email);
       if (emailError) return setError(emailError);
       
@@ -76,7 +57,7 @@ export default function AuthSystem() {
   };
 
   const resetForm = () => {
-    setFormData({ name: '', email: '', password: '', confirmPass: '' });
+    setFormData({ email: '', password: '' });
     setError('');
     setSuccess('');
   };
@@ -108,12 +89,10 @@ export default function AuthSystem() {
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-800">
             {page === 'login' && 'Sign In'}
-            {page === 'signup' && 'Create Account'}
             {page === 'forgot' && 'Reset Password'}
           </h1>
           <p className="text-gray-600 mt-2">
             {page === 'login' && 'Welcome back! Please login to your account.'}
-            {page === 'signup' && 'Sign up to get started with us.'}
             {page === 'forgot' && 'Enter your email to reset your password.'}
           </p>
         </div>
@@ -131,20 +110,6 @@ export default function AuthSystem() {
         )}
 
         <div className="space-y-4">
-          {page === 'signup' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-              <input
-                type="text"
-                value={formData.name}
-                onChange={(e) => handleChange('name', e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="John Doe"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-              />
-            </div>
-          )}
-
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
             <input
@@ -170,20 +135,7 @@ export default function AuthSystem() {
               />
             </div>
           )}
-
-          {page === 'signup' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
-              <input
-                type="password"
-                value={formData.confirmPass}
-                onChange={(e) => handleChange('confirmPass', e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="Password"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-              />
-            </div>
-          )}
+          
 
           {page === 'login' && (
             <div className="flex justify-end">
@@ -202,26 +154,13 @@ export default function AuthSystem() {
           className="w-full mt-6 bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg"
         >
           {page === 'login' && 'Sign In'}
-          {page === 'signup' && 'Create Account'}
           {page === 'forgot' && 'Send Reset Link'}
         </button>
 
         <div className="mt-6 text-center text-sm">
-          {page === 'login' && (
+          {page === 'forgot' && (
             <p className="text-gray-600">
-              Don't have an account?{' '}
-              <button 
-                onClick={() => switchPage('signup')}
-                className="text-blue-600 hover:text-blue-800 font-semibold"
-              >
-                Sign Up
-              </button>
-            </p>
-          )}
-          
-          {(page === 'signup' || page === 'forgot') && (
-            <p className="text-gray-600">
-              Already have an account?{' '}
+              Remembered your password?{' '}
               <button 
                 onClick={() => switchPage('login')}
                 className="text-blue-600 hover:text-blue-800 font-semibold"
