@@ -26,7 +26,7 @@ export default function NavBar({ onMenuToggle = null, collapsed = false }) {
 
         <nav className="flex items-center gap-4">
           <NavLink to="/dashboard" className="text-gray-700 hover:text-blue-600 font-medium">Home</NavLink>
-          <NavLink to="#contact" className="text-gray-700 hover:text-blue-600 font-medium">Contact</NavLink>
+          {/* <NavLink to="#contact" className="text-gray-700 hover:text-blue-600 font-medium">Contact</NavLink> */}
         </nav>
 
         <div className="flex-1" />
@@ -48,11 +48,11 @@ export default function NavBar({ onMenuToggle = null, collapsed = false }) {
         <div className="flex items-center gap-2">
           <button className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-white">
  <span className="flex justify-center">
-      <Bell alt="Home" className="w-5 h-5 " />
+      <Bell alt="bell" className="w-5 h-5 " />
             </span>          </button>
           <button className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-blue-500 text-white">
  <span className="flex justify-center">
-      <Text alt="Home" className="w-5 h-5 " />
+      <Text alt="text" className="w-5 h-5 " />
             </span>          </button>
         </div>
       </div>

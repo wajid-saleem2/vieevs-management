@@ -21,8 +21,8 @@ const initialFormData = {
   designation: '',
   department: '',
   joiningDate: '',
-  salary: '',
-  employCode: '',
+  // salary: '',
+  // employCode: '',
   idPicFront: null,
   idPicBack: null,
   resume: null,
@@ -37,6 +37,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
   const [formData, setFormData] = useState(initialFormData);
   const [previewUrls, setPreviewUrls] = useState({}); // For image previews
   const [currentStep, setCurrentStep] = useState(1);
+  const [stepError, setStepError] = useState('');
 
   const totalSteps = 6; // One for each section
 
@@ -60,7 +61,62 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
     }
   };
 
+  const validateStep = (step) => {
+    const f = formData;
+    switch (step) {
+      case 1: {
+        if (!f.name) return 'Full Name is required';
+        if (!f.fatherName) return "Father's Name is required";
+        if (!f.idCardNumber || f.idCardNumber.length !== 13) return 'Valid 13-digit ID Card Number is required';
+        if (!f.idPicFront) return 'ID Pic Front is required';
+        if (!f.idPicBack) return 'ID Pic Back is required';
+        return null;
+      }
+      case 2: {
+        if (!f.addressPermanent) return 'Address as per CNIC is required';
+        if (!f.addressPresent) return 'Present Address is required';
+        if (!f.phoneNumber) return 'Phone Number is required';
+        if (!f.emergencyPhoneNumber) return 'Emergency Phone is required';
+        if (!f.email) return 'Email is required';
+        return null;
+      }
+      case 3: {
+        if (!f.accountHolder) return 'Account Holder is required';
+        if (!f.bankName) return 'Bank Name is required';
+        if (!f.branchName) return 'Branch Name is required';
+        if (!f.branchCode) return 'Branch Code is required';
+        if (!f.accountNumber) return 'Account Number is required';
+        if (!f.ibanNumber) return 'IBAN Number is required';
+        return null;
+      }
+      case 4: {
+        if (!f.lastQualificationDoc) return 'Last Qualification Document is required';
+        return null;
+      }
+      case 5: {
+        if (!f.designation) return 'Designation is required';
+        if (!f.department) return 'Department is required';
+        if (!f.joiningDate) return 'Joining Date is required';
+        return null;
+      }
+      case 6: {
+        if (!f.resume) return 'Resume is required';
+        if (!f.idCardDoc) return 'ID Card Document is required';
+        if (!f.contractPaper) return 'Contract Paper is required';
+        return null;
+      }
+      default:
+        return null;
+    }
+  };
+
   const nextStep = () => {
+    const err = validateStep(currentStep);
+    if (err) {
+      setStepError(err);
+      return;
+    }
+    setStepError('');
     if (currentStep < totalSteps) {
       setCurrentStep(prev => prev + 1);
     }
@@ -71,13 +127,24 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
       setCurrentStep(prev => prev - 1);
     }
   };
-const error=(idCardNumber)=>{
-              if(idCardNumber.length !== 13)
-                { alert("CNIC number must be 13 digits long"); }
-};
+
+  const error = (idCardNumber) => {
+    if (idCardNumber.length !== 13) {
+      alert("CNIC number must be 13 digits long");
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    for (let s = 1; s <= totalSteps; s++) {
+      const err = validateStep(s);
+      if (err) {
+        setStepError(err);
+        setCurrentStep(s);
+        return;
+      }
+    }
+    setStepError('');
     if (onSubmit) {
       onSubmit(formData);
       <dashboard />
@@ -103,7 +170,7 @@ const error=(idCardNumber)=>{
   const renderPersonalDetails = () => (
     <div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Full Name:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Full Name:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.name}
@@ -115,7 +182,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Father's Name:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Father's Name:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.fatherName}
@@ -138,7 +205,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">ID Card Number:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">ID Card Number:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.idCardNumber}
@@ -175,7 +242,7 @@ const error=(idCardNumber)=>{
         </select>
       </div>
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">ID Pic Front:</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">ID Pic Front:<span className="text-red-500">*</span></label>
         <div className="flex-1">
           <input
             id="idPicFront"
@@ -190,7 +257,7 @@ const error=(idCardNumber)=>{
         {renderImagePreview('idPicFront')}
       </div>
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">ID Pic Back:</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">ID Pic Back:<span className="text-red-500">*</span></label>
         <div className="flex-1">
           <input
             id="idPicBack"
@@ -210,7 +277,7 @@ const error=(idCardNumber)=>{
   const renderContactDetails = () => (
     <div>
           <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Address as Per Cnic:<span className='text-red'>*</span></label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Address as Per Cnic:<span className="text-red-500">*</span></label>
         <textarea
           value={formData.addressPermanent}
           onChange={(e) => handleChange('addressPermanent', e.target.value)}
@@ -221,7 +288,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Present Address:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Present Address:<span className="text-red-500">*</span></label>
         <textarea
           value={formData.addressPresent}
           onChange={(e) => handleChange('addressPresent', e.target.value)}
@@ -232,7 +299,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center"> 
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Phone Number:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Phone Number:<span className="text-red-500">*</span></label>
         <input
           type="tel"
           value={formData.phoneNumber}
@@ -243,7 +310,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Emergency Phone:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Emergency Phone:<span className="text-red-500">*</span></label>
         <input
           type="tel"
           value={formData.emergencyPhoneNumber}
@@ -254,7 +321,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Email:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Email:<span className="text-red-500">*</span></label>
         <input
           type="email"
           value={formData.email}
@@ -270,7 +337,7 @@ const error=(idCardNumber)=>{
   const renderBankDetails = () => (
     <div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Account Holder:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Account Holder:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.accountHolder}
@@ -281,7 +348,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Bank Name:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Bank Name:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.bankName}
@@ -292,7 +359,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Branch Name:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Branch Name:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.branchName}
@@ -303,7 +370,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Branch Code:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Branch Code:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.branchCode}
@@ -314,7 +381,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Account Number:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Account Number:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.accountNumber}
@@ -325,7 +392,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">IBAN Number:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">IBAN Number:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.ibanNumber}
@@ -341,7 +408,7 @@ const error=(idCardNumber)=>{
   const renderEducationDetails = () => (
     <div>     
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Last Qualification Doc:</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Last Qualification Doc:<span className="text-red-500">*</span></label>
         <div className="flex-1 flex">
             
           <input
@@ -361,7 +428,7 @@ const error=(idCardNumber)=>{
   const renderEmploymentDetails = () => (
     <div>
      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Designation:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Designation:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.designation}
@@ -372,7 +439,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Department:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Department:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.department}
@@ -383,7 +450,7 @@ const error=(idCardNumber)=>{
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Joining Date:</label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">Joining Date:<span className="text-red-500">*</span></label>
         <input
           type="date"
           value={formData.joiningDate}
@@ -392,34 +459,14 @@ const error=(idCardNumber)=>{
           required
         />
       </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Salary:</label>
-        <input
-          type="number"
-          value={formData.salary}
-          onChange={(e) => handleChange('salary', e.target.value)}
-          placeholder="25000"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Employee Code:</label>
-        <input
-          type="text"
-          value={formData.employCode}
-          onChange={(e) => handleChange('employCode', e.target.value)}
-          placeholder="Enter Employee Code"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-        />
-      </div>
+      
     </div>
   );
 
   const renderDocumentDetails = () => (
     <div>
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Resume:</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Resume:<span className="text-red-500">*</span></label>
         <div className="flex-1">
           <input
             id="resume"
@@ -433,7 +480,7 @@ const error=(idCardNumber)=>{
         {renderImagePreview('resume')}
       </div>
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">ID Card Doc:</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">ID Card Doc:<span className="text-red-500">*</span></label>
         <div className="flex-1">
           <input
             id="idCardDoc"
@@ -461,7 +508,7 @@ const error=(idCardNumber)=>{
         {renderImagePreview('offerLetter')}
       </div>
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Contract Paper:</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Contract Paper:<span className="text-red-500">*</span></label>
         <div className="flex-1">
           <input
             id="contractPaper"
@@ -484,7 +531,6 @@ const error=(idCardNumber)=>{
             capture="environment" // Use device camera
             onChange={(e) => handleFileChange('passportImage', e.target.files[0])}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none bg-gray-200 focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-            required
           />
         </div>
         {renderImagePreview('passportImage')}
@@ -524,6 +570,9 @@ const error=(idCardNumber)=>{
                 ))}
               </div>
             </div>
+            {stepError && (
+              <div className="mb-4 p-3 bg-red-50 border-l-4 border-red-500 rounded-r text-sm text-red-800">{stepError}</div>
+            )}
             {steps[currentStep - 1].content}
           </div>
 
