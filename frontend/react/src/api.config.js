@@ -1,0 +1,241 @@
+// API Configuration for Employee Management System
+const API_BASE_URL = 'http://localhost:8000/api/auth';
+
+// API Helper Functions
+class API {
+  // Get auth token from localStorage
+  static getToken() {
+    return localStorage.getItem('access_token');
+  }
+
+  // Get refresh token from localStorage
+  static getRefreshToken() {
+    return localStorage.getItem('refresh_token');
+  }
+
+  // Save tokens to localStorage
+  static setTokens(accessToken, refreshToken) {
+    localStorage.setItem('access_token', accessToken);
+    localStorage.setItem('refresh_token', refreshToken);
+  }
+
+  // Remove tokens from localStorage
+  static clearTokens() {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('user');
+  }
+
+  // Save user data to localStorage
+  static setUser(user) {
+    localStorage.setItem('user', JSON.stringify(user));
+  }
+
+  // Get user data from localStorage
+  static getUser() {
+    const user = localStorage.getItem('user');
+    return user ? JSON.parse(user) : null;
+  }
+
+  // Check if user is authenticated
+  static isAuthenticated() {
+    return !!this.getToken();
+  }
+
+  // Generic request handler
+  static async request(endpoint, options = {}) {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const token = this.getToken();
+
+    const config = {
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+      ...options,
+    };
+
+    // Add auth token if available
+    if (token && !options.skipAuth) {
+      config.headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    try {
+      const response = await fetch(url, config);
+      
+      // Handle 401 Unauthorized - try to refresh token
+      if (response.status === 401 && !options.skipAuth) {
+        const refreshed = await this.refreshAccessToken();
+        if (refreshed) {
+          // Retry the request with new token
+          config.headers['Authorization'] = `Bearer ${this.getToken()}`;
+          const retryResponse = await fetch(url, config);
+          return this.handleResponse(retryResponse);
+        } else {
+          // Refresh failed, logout user
+          this.clearTokens();
+          window.location.href = '/';
+          throw new Error('Session expired. Please login again.');
+        }
+      }
+
+      return this.handleResponse(response);
+    } catch (error) {
+      console.error('API Request Error:', error);
+      throw error;
+    }
+  }
+
+  // Handle API response
+  static async handleResponse(response) {
+    const contentType = response.headers.get('content-type');
+    const isJson = contentType && contentType.includes('application/json');
+    const data = isJson ? await response.json() : await response.text();
+
+    if (!response.ok) {
+      const error = (data && data.detail) || (data && data.error) || data || response.statusText;
+      throw new Error(error);
+    }
+
+    return data;
+  }
+
+  // Refresh access token using refresh token
+  static async refreshAccessToken() {
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) return false;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/token/refresh/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ refresh: refreshToken }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        this.setTokens(data.access, data.refresh);
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Token refresh failed:', error);
+      return false;
+    }
+  }
+
+  // Authentication APIs
+  static async login(email, password) {
+    const data = await this.request('/login/', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ email, password }),
+    });
+
+    // Save tokens and user data
+    this.setTokens(data.access, data.refresh);
+    this.setUser(data.user);
+
+    return data;
+  }
+
+  static async logout() {
+    const refreshToken = this.getRefreshToken();
+    try {
+      await this.request('/logout/', {
+        method: 'POST',
+        body: JSON.stringify({ refresh: refreshToken }),
+      });
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      this.clearTokens();
+    }
+  }
+
+  // User Management APIs
+  static async getUsers() {
+    return this.request('/users/');
+  }
+
+  static async getUser(id) {
+    return this.request(`/users/${id}/`);
+  }
+
+  static async createUser(userData) {
+    return this.request('/users/', {
+      method: 'POST',
+      body: JSON.stringify(userData),
+    });
+  }
+
+  static async updateUser(id, userData) {
+    return this.request(`/users/${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(userData),
+    });
+  }
+
+  static async deleteUser(id) {
+    return this.request(`/users/${id}/`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Employee Management APIs
+  static async getEmployees() {
+    return this.request('/employees/');
+  }
+
+  static async getEmployee(id) {
+    return this.request(`/employees/${id}/`);
+  }
+
+  static async updateEmployee(id, employeeData) {
+    return this.request(`/employees/${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(employeeData),
+    });
+  }
+
+  static async completeProfile(id, profileData) {
+    return this.request(`/employees/${id}/complete_profile/`, {
+      method: 'PUT',
+      body: JSON.stringify(profileData),
+    });
+  }
+
+  static async deleteEmployee(id) {
+    return this.request(`/employees/${id}/`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Upload file (for resume, certificates, CNIC images)
+  static async uploadFile(endpoint, formData) {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const token = this.getToken();
+
+    const config = {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        // Don't set Content-Type, let browser set it with boundary for FormData
+      },
+      body: formData,
+    };
+
+    try {
+      const response = await fetch(url, config);
+      return this.handleResponse(response);
+    } catch (error) {
+      console.error('File upload error:', error);
+      throw error;
+    }
+  }
+}
+
+export default API;
+export { API_BASE_URL };
