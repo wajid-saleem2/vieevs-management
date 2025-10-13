@@ -55,11 +55,14 @@ class User(AbstractUser):
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
-        default=Role.EMPLOYEE,
-        help_text='User role in the system'
+        blank=True,
+        null=True,
+        help_text='User role in the system (not needed for superusers)'
     )
     
     is_active = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)  # Only True for admin panel access
+    is_superuser = models.BooleanField(default=False)  # Only True for superusers
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
@@ -81,7 +84,9 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
     
     def __str__(self):
-        return f"{self.email} - {self.get_role_display()}"
+        if self.is_superuser:
+            return f"{self.email} - Administrator"
+        return f"{self.email} - {self.get_role_display() if self.role else 'No Role'}"
     
     @property
     def is_hr(self):

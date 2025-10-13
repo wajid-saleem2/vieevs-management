@@ -9,10 +9,11 @@ class UserSerializer(serializers.ModelSerializer):
     
     has_employee_profile = serializers.SerializerMethodField()
     is_profile_completed = serializers.SerializerMethodField()
+    role_display = serializers.SerializerMethodField()
     
     class Meta:
         model = User
-        fields = ['id', 'email', 'username', 'role', 'is_active', 'created_at', 
+        fields = ['id', 'email', 'username', 'role', 'role_display', 'is_active', 'created_at', 
                   'has_employee_profile', 'is_profile_completed']
         read_only_fields = ['id', 'created_at']
     
@@ -25,6 +26,12 @@ class UserSerializer(serializers.ModelSerializer):
         if hasattr(obj, 'employee_profile'):
             return obj.employee_profile.is_profile_completed
         return False
+    
+    def get_role_display(self, obj):
+        """Get role display name, showing Administrator for superusers"""
+        if obj.is_superuser:
+            return 'Administrator'
+        return obj.get_role_display() if obj.role else 'No Role'
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
@@ -74,7 +81,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
     """Serializer for Employee model - Full profile"""
     
     user_email = serializers.EmailField(source='user.email', read_only=True)
-    user_role = serializers.CharField(source='user.get_role_display', read_only=True)
+    user_role = serializers.SerializerMethodField()
     created_by_email = serializers.EmailField(source='created_by.email', read_only=True, allow_null=True)
     
     class Meta:
@@ -104,6 +111,12 @@ class EmployeeSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'user', 'employee_code', 'created_by', 'created_at', 
                             'updated_at', 'is_profile_completed']
+    
+    def get_user_role(self, obj):
+        """Get user role display, showing Administrator for superusers"""
+        if obj.user.is_superuser:
+            return 'Administrator'
+        return obj.user.get_role_display() if obj.user.role else 'No Role'
     
     def to_representation(self, instance):
         """Hide salary from non-HR/admin users"""

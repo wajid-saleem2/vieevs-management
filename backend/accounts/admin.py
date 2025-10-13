@@ -1,11 +1,34 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.forms import UserCreationForm
 from .models import User, Employee
+
+
+class CustomUserCreationForm(UserCreationForm):
+    """Custom form for creating users in Django admin"""
+    
+    class Meta:
+        model = User
+        fields = ('email', 'role')
+    
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.set_password(self.cleaned_data["password1"])
+        
+        # Set staff status based on role
+        if user.role == 'HR' or user.is_superuser:
+            user.is_staff = False  # HR uses frontend, not admin
+        
+        if commit:
+            user.save()
+        return user
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     """Admin configuration for User model"""
+    
+    add_form = CustomUserCreationForm
     
     list_display = ['email', 'role', 'is_active', 'is_staff', 'is_superuser', 'created_at']
     list_filter = ['role', 'is_active', 'is_staff', 'is_superuser']
@@ -15,14 +38,33 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         ('Personal Info', {'fields': ('username', 'first_name', 'last_name')}),
-        ('Permissions', {'fields': ('role', 'is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
+        ('Role & Status', {
+            'fields': ('role', 'is_active'),
+            'description': 'Role determines API permissions (HR/PROJECT_MANAGER/EMPLOYEE). Not needed for superusers.'
+        }),
+        ('Admin Access (Advanced)', {
+            'fields': ('is_staff', 'is_superuser'),
+            'classes': ('collapse',),
+            'description': 'is_staff: Django Admin access | is_superuser: Full admin permissions. Keep FALSE for normal users!'
+        }),
+        ('Permissions (Not Used)', {
+            'fields': ('groups', 'user_permissions'),
+            'classes': ('collapse',),
+            'description': 'This system uses role-based API permissions. These Django permissions are NOT needed.'
+        }),
         ('Important dates', {'fields': ('last_login', 'created_at', 'updated_at')}),
     )
     
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('email', 'password1', 'password2', 'role', 'is_active', 'is_staff'),
+            'fields': ('email', 'password1', 'password2', 'role'),
+            'description': 'Create user account. Employee profile will be created automatically for non-superusers.'
+        }),
+        ('Advanced Options', {
+            'classes': ('collapse',),
+            'fields': ('is_active', 'is_staff'),
+            'description': 'Usually you can leave these as default.'
         }),
     )
     
