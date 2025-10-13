@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import API from '../../api.config';
 
 const initialFormData = {
   name: '',
@@ -34,10 +36,12 @@ const initialFormData = {
 };
 
 const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState(initialFormData);
   const [previewUrls, setPreviewUrls] = useState({}); // For image previews
   const [currentStep, setCurrentStep] = useState(1);
   const [stepError, setStepError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const totalSteps = 6; // One for each section
 
@@ -134,8 +138,10 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate all steps
     for (let s = 1; s <= totalSteps; s++) {
       const err = validateStep(s);
       if (err) {
@@ -144,12 +150,74 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
         return;
       }
     }
+    
     setStepError('');
-    if (onSubmit) {
-      onSubmit(formData);
-      <dashboard />
+    setLoading(true);
+    
+    try {
+      // Get current user
+      const user = API.getUser();
+      
+      if (!user || !user.id) {
+        throw new Error('User not found. Please login again.');
+      }
+      
+      // First, get all employees to find current user's employee record
+      const employees = await API.getEmployees();
+      const currentEmployee = employees.find(emp => emp.user === user.id);
+      
+      if (!currentEmployee) {
+        throw new Error('Employee profile not found. Please contact HR.');
+      }
+      
+      // Create FormData for file upload
+      const fileFormData = new FormData();
+      
+      // Add text fields
+      fileFormData.append('full_name', formData.name);
+      fileFormData.append('father_name', formData.fatherName);
+      if (formData.motherName) fileFormData.append('mother_name', formData.motherName);
+      fileFormData.append('cnic_number', formData.idCardNumber);
+      if (formData.dateOfBirth) fileFormData.append('date_of_birth', formData.dateOfBirth);
+      if (formData.gender) fileFormData.append('gender', formData.gender);
+      fileFormData.append('address', formData.addressPermanent);
+      fileFormData.append('present_address', formData.addressPresent);
+      fileFormData.append('phone_number', formData.phoneNumber);
+      fileFormData.append('emergency_contact', formData.emergencyPhoneNumber);
+      fileFormData.append('personal_email', formData.email);
+      fileFormData.append('bank_name', formData.bankName);
+      fileFormData.append('branch_name', formData.branchName);
+      fileFormData.append('branch_code', formData.branchCode);
+      fileFormData.append('account_number', formData.accountNumber);
+      fileFormData.append('iban', formData.ibanNumber);
+      fileFormData.append('designation', formData.designation);
+      fileFormData.append('department', formData.department);
+      fileFormData.append('joining_date', formData.joiningDate);
+      
+      // Add files
+      if (formData.idPicFront) fileFormData.append('cnic_front', formData.idPicFront);
+      if (formData.idPicBack) fileFormData.append('cnic_back', formData.idPicBack);
+      if (formData.resume) fileFormData.append('resume', formData.resume);
+      if (formData.lastQualificationDoc) fileFormData.append('education_certificate', formData.lastQualificationDoc);
+      if (formData.passportImage) fileFormData.append('passport_photo', formData.passportImage);
+      
+      // Upload everything at once
+      await API.uploadFile(`/employees/${currentEmployee.id}/`, fileFormData);
+      
+      // Update user data in localStorage
+      const updatedUser = { ...user, is_profile_completed: true };
+      API.setUser(updatedUser);
+      
+      // Show success and redirect
+      alert('Profile completed successfully!');
+      navigate('/dashboard');
+      
+    } catch (error) {
+      console.error('Profile submission error:', error);
+      setStepError(error.message || 'Failed to submit profile. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    // Or send to API, etc.
   };
 
   const renderImagePreview = (field) => {
@@ -581,7 +649,8 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
               <button
                 type="button"
                 onClick={prevStep}
-                className="px-6 py-2 bg-gradient-to-br from-blue-300 to-purple-300 text-white rounded-lg transition"
+                disabled={loading}
+                className="px-6 py-2 bg-gradient-to-br from-blue-300 to-purple-300 text-white rounded-lg transition disabled:opacity-50"
               >
                 Previous
               </button>
@@ -591,16 +660,28 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
               <button
                 type="button"
                 onClick={nextStep}
-                className="px-6 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg transition"
+                disabled={loading}
+                className="px-6 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg transition disabled:opacity-50"
               >
                 Next
               </button>
             ) : (
               <button
                 type="submit"
-                className="px-6 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg transition"
+                disabled={loading}
+                className="px-6 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
-                Submit Profile
+                {loading ? (
+                  <>
+                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Submitting...
+                  </>
+                ) : (
+                  'Submit Profile'
+                )}
               </button>
             )}
           </div>

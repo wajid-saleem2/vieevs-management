@@ -219,7 +219,7 @@ class API {
     const token = this.getToken();
 
     const config = {
-      method: 'PUT',
+      method: 'PATCH',  // Use PATCH for partial updates
       headers: {
         'Authorization': `Bearer ${token}`,
         // Don't set Content-Type, let browser set it with boundary for FormData
