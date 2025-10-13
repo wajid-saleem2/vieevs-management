@@ -1,7 +1,8 @@
  import { useState } from 'react';
-import FormDataComponent from '../forms/form';
+import { useNavigate } from 'react-router-dom';
 
 export default function AuthSystem() {
+  const navigate = useNavigate();
   const [page, setPage] = useState('login');
   const [loggedIn, setLoggedIn] = useState(false);
   const [userName, setUserName] = useState('');
@@ -50,6 +51,7 @@ export default function AuthSystem() {
       
       setUserName(name);
       setLoggedIn(true);
+      navigate('/dashboard');
     } 
     else if (page === 'login') {
       const emailError = validateEmail(email);
@@ -59,6 +61,7 @@ export default function AuthSystem() {
       
       setUserName(email.split('@')[0]);
       setLoggedIn(true);
+      navigate('/dashboard');
     } 
     else if (page === 'forgot') {
       const emailError = validateEmail(email);
@@ -96,20 +99,7 @@ export default function AuthSystem() {
   };
 
   if (loggedIn) {
-    return (<div>
-      <h1>{`Welcome ${userName}`}</h1>
-      
-        <FormDataComponent 
-          formData={formData} 
-          onSubmit={(submittedData) => {
-            console.log('Profile submitted:', submittedData);
-          }} 
-          page="profile-complete"
-        />
-        <button className="" onClick={handleLogout}>Logout</button>
-        </div>
-
-    );
+    return null;
   }
 
   return (
