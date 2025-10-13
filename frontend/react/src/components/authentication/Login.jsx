@@ -50,14 +50,21 @@ export default function Login() {
       
       console.log('Login successful:', response.user);
 
-      // Check if profile is completed
-      if (!response.user.is_profile_completed && response.user.role) {
-        // Redirect to complete profile page
-        navigate('/complete-profile', { 
-          state: { userId: response.user.id, email: response.user.email } 
-        });
+      // Check user type and profile completion status
+      const user = response.user;
+
+      // Admin/Superuser (no role) - go directly to dashboard
+      if (!user.role) {
+        navigate('/dashboard');
+        return;
+      }
+
+      // Regular user (HR/PM/Employee) - check profile completion
+      if (!user.is_profile_completed) {
+        // Profile incomplete - redirect to complete profile form
+        navigate('/complete-profile');
       } else {
-        // Redirect to dashboard
+        // Profile complete - go to dashboard
         navigate('/dashboard');
       }
     } catch (err) {

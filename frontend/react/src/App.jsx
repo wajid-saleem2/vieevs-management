@@ -12,7 +12,17 @@ function App() {
         {/* Public Routes */}
         <Route path="/" element={<Login />} />
         
-        {/* Protected Routes */}
+        {/* Complete Profile Route (requires authentication but not profile completion) */}
+        <Route 
+          path="/complete-profile" 
+          element={
+            <ProtectedRoute requireProfileCompletion={false}>
+              <FormComponent />
+            </ProtectedRoute>
+          } 
+        />
+        
+        {/* Protected Routes (require authentication AND profile completion) */}
         <Route 
           path="/dashboard" 
           element={
