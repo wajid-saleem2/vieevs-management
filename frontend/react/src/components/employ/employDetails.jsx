@@ -153,7 +153,7 @@ export default function EmployDetails() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full sm:w-48 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className=" w-full sm:w-48 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="ALL">All Accounts</option>
                   <option value="ACTIVE">Active Users</option>
@@ -162,7 +162,7 @@ export default function EmployDetails() {
                 <select
                   value={profileFilter}
                   onChange={(e) => setProfileFilter(e.target.value)}
-                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className=" w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="ALL">All Profiles</option>
                   <option value="COMPLETE">Complete Profile</option>
@@ -171,7 +171,7 @@ export default function EmployDetails() {
                 <select
                   value={roleFilter}
                   onChange={(e) => setRoleFilter(e.target.value)}
-                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="ALL">All Roles</option>
                   <option value="HR">HR</option>
