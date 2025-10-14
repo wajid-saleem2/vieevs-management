@@ -5,6 +5,7 @@ import ProtectedRoute from "./components/authentication/ProtectedRoute";
 import Dashboard from "./components/dashboard/dasboard";
 import FormComponent from "./components/forms/form";
 import EmployDetails from "./components/employ/employDetails";
+import EditEmployee from "./components/employ/editEmployee";
 import ViewProfile from "./pages/employProfile";
 import TaskMangement from "./components/task/taskMangement";
 
@@ -63,6 +64,14 @@ function App() {
           element={
             <ProtectedRoute requireProfileCompletion={true}>
               <ViewProfile />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/employee/edit/:id" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <EditEmployee />
             </ProtectedRoute>
           } 
         />
