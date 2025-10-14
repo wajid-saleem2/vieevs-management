@@ -56,21 +56,7 @@ export default function Dashboard() {
                 Add Employee Details
               </button>
             </div>
-            <div className='flex justify-between mt-4'>
-              <div className=' flex gap-24 border-1 border-gray-300 p-3 rounded-lg'>
-                
-              
-              <h1 className='ml-10'>Name </h1>
-             
-              <h1>Designation</h1>
-                           <h1>Email </h1>
-
-              <h1> Number</h1>
-              <h1>Edit </h1>
-              <h1>Details</h1>  
-              <div></div>
-              </div>
-            </div>
+            
           </div>
         </div>
       </main>

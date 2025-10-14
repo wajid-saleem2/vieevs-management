@@ -61,7 +61,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
           </NavLink>
 
           <NavLink
-            to="/addEmployee"
+            to="/employDetails"
             className={({ isActive }) =>
               `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
                 collapsed ? "justify-center" : ""
@@ -71,7 +71,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             <span className="inline-flex w-5 h-5 items-center justify-center ">
               <User2Icon alt="user" className="w-5 h-5 " />
             </span>
-            {!collapsed && <span>Add Employee</span>}
+            {!collapsed && <span>Employs</span>}
           </NavLink>
 
           <NavLink

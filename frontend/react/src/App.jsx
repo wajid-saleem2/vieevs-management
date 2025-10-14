@@ -4,7 +4,7 @@ import Login from "./components/authentication/Login";
 import ProtectedRoute from "./components/authentication/ProtectedRoute";
 import Dashboard from "./components/dashboard/dasboard";
 import FormComponent from "./components/forms/form";
-
+import EmployDetails from "./components/employ/employDetails";
 function App() {
   return (
     <>
@@ -39,7 +39,14 @@ function App() {
             </ProtectedRoute>
           } 
         />
-        
+        <Route 
+          path="/employDetails" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <EmployDetails />
+            </ProtectedRoute>
+          } 
+        />
         {/* Catch all - redirect to login */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
