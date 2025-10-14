@@ -1,9 +1,9 @@
- import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
 import API from '../../api.config';
-import { Eye, Edit2, UserPlus, Trash2, Search } from 'lucide-react';
+import { Eye, Edit2, UserPlus, UserX, UserCheck, Search } from 'lucide-react';
 
 export default function EmployDetails() {
   const navigate = useNavigate();
@@ -53,15 +53,21 @@ export default function EmployDetails() {
     navigate(`/employee/edit/${employee.id}`);
   };
 
-  const handleDeleteEmployee = async (employee) => {
-    if (window.confirm(`Are you sure you want to delete ${employee.full_name}?`)) {
+  const handleToggleActive = async (employee) => {
+    const action = employee.is_active ? 'deactivate' : 'activate';
+    const confirmMessage = employee.is_active 
+      ? `Are you sure you want to deactivate ${employee.full_name}? They will not be able to login.`
+      : `Are you sure you want to activate ${employee.full_name}? They will be able to login again.`;
+    
+    if (window.confirm(confirmMessage)) {
       try {
-        await API.deleteEmployee(employee.id);
-        alert('Employee deleted successfully');
+        // Update user's is_active status
+        await API.updateUser(employee.user, { is_active: !employee.is_active });
+        alert(`Employee ${action}d successfully`);
         fetchEmployees(); // Refresh list
       } catch (error) {
-        console.error('Failed to delete employee:', error);
-        alert('Failed to delete employee');
+        console.error(`Failed to ${action} employee:`, error);
+        alert(`Failed to ${action} employee`);
       }
     }
   };
@@ -132,7 +138,8 @@ export default function EmployDetails() {
                       <th className="px-6 py-4 text-left text-sm font-semibold">Email</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Phone</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Role</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold">Status</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold">Account Status</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold">Profile Status</th>
                       <th className="px-6 py-4 text-center text-sm font-semibold">Actions</th>
                     </tr>
                   </thead>
@@ -164,8 +171,17 @@ export default function EmployDetails() {
                         </td>
                         <td className="px-6 py-4">
                           <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
-                            employee.is_profile_completed 
+                            employee.is_active 
                               ? 'bg-green-100 text-green-800' 
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            {employee.is_active ? '✓ Active' : '✗ Inactive'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
+                            employee.is_profile_completed 
+                              ? 'bg-blue-100 text-blue-800' 
                               : 'bg-yellow-100 text-yellow-800'
                           }`}>
                             {employee.is_profile_completed ? 'Complete' : 'Incomplete'}
@@ -188,11 +204,19 @@ export default function EmployDetails() {
                               <Edit2 className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => handleDeleteEmployee(employee)}
-                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Delete Employee"
+                              onClick={() => handleToggleActive(employee)}
+                              className={`p-2 rounded-lg transition-colors ${
+                                employee.is_active 
+                                  ? 'text-red-600 hover:bg-red-50' 
+                                  : 'text-green-600 hover:bg-green-50'
+                              }`}
+                              title={employee.is_active ? 'Deactivate Employee' : 'Activate Employee'}
                             >
-                              <Trash2 className="w-4 h-4" />
+                              {employee.is_active ? (
+                                <UserX className="w-4 h-4" />
+                              ) : (
+                                <UserCheck className="w-4 h-4" />
+                              )}
                             </button>
                           </div>
                         </td>

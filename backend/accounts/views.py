@@ -7,6 +7,7 @@ from .models import User, Employee
 from .serializers import (
     UserSerializer,
     UserCreateSerializer,
+    UserUpdateSerializer,
     EmployeeSerializer,
     EmployeeProfileUpdateSerializer,
     LoginSerializer,
@@ -26,6 +27,8 @@ class UserViewSet(viewsets.ModelViewSet):
         """Return appropriate serializer based on action"""
         if self.action == 'create':
             return UserCreateSerializer
+        elif self.action in ['update', 'partial_update']:
+            return UserUpdateSerializer
         return UserSerializer
     
     def get_permissions(self):

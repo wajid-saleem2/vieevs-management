@@ -77,17 +77,43 @@ class UserCreateSerializer(serializers.ModelSerializer):
         return user
 
 
+class UserUpdateSerializer(serializers.ModelSerializer):
+    """Serializer for updating user - Allows updating email, role, and is_active"""
+    
+    class Meta:
+        model = User
+        fields = ['email', 'role', 'is_active']
+        
+    def validate_role(self, value):
+        """Validate role based on updater's permissions"""
+        request = self.context.get('request')
+        instance = self.instance
+        
+        if request and request.user and value != instance.role:
+            # HR cannot change role to admin or create superusers
+            if request.user.is_hr and not request.user.is_superuser:
+                if value == 'ADMIN':
+                    raise serializers.ValidationError('HR cannot set Admin role')
+            
+            # Only superuser can set HR role
+            if value == 'HR' and not request.user.is_superuser:
+                raise serializers.ValidationError('Only Admin can set HR role')
+        
+        return value
+
+
 class EmployeeSerializer(serializers.ModelSerializer):
     """Serializer for Employee model - Full profile"""
     
     user_email = serializers.EmailField(source='user.email', read_only=True)
     user_role = serializers.SerializerMethodField()
+    is_active = serializers.BooleanField(source='user.is_active', read_only=True)
     created_by_email = serializers.EmailField(source='created_by.email', read_only=True, allow_null=True)
     
     class Meta:
         model = Employee
         fields = [
-            'id', 'user', 'user_email', 'user_role',
+            'id', 'user', 'user_email', 'user_role', 'is_active',
             # Personal Information
             'full_name', 'father_name', 'mother_name',
             'cnic_number', 'date_of_birth', 'gender',
@@ -110,7 +136,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             'created_by', 'created_by_email', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'user', 'employee_code', 'created_by', 'created_at', 
-                            'updated_at', 'is_profile_completed']
+                            'updated_at', 'is_profile_completed', 'is_active']
     
     def get_user_role(self, obj):
         """Get user role display, showing Administrator for superusers"""

@@ -93,8 +93,26 @@ class API {
     const data = isJson ? await response.json() : await response.text();
 
     if (!response.ok) {
-      const error = (data && data.detail) || (data && data.error) || data || response.statusText;
-      throw new Error(error);
+      // Handle validation errors (return object with field errors)
+      if (data && typeof data === 'object') {
+        // If it's a validation error with field-specific errors
+        if (data.detail) {
+          throw new Error(data.detail);
+        } else if (data.error) {
+          throw new Error(data.error);
+        } else {
+          // Format validation errors nicely
+          const errors = Object.entries(data)
+            .map(([field, messages]) => {
+              const msg = Array.isArray(messages) ? messages.join(', ') : messages;
+              return `${field}: ${msg}`;
+            })
+            .join('\n');
+          throw new Error(errors || 'Validation error');
+        }
+      }
+      
+      throw new Error(data || response.statusText);
     }
 
     return data;
@@ -173,7 +191,7 @@ class API {
 
   static async updateUser(id, userData) {
     return this.request(`/users/${id}/`, {
-      method: 'PUT',
+      method: 'PATCH',
       body: JSON.stringify(userData),
     });
   }
