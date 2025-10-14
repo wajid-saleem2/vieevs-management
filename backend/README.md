@@ -300,6 +300,23 @@ Access Django's interactive shell for manual operations.
 - `GET /api/auth/employees/by_department/?department=IT` - Filter by dept
 - `GET /api/auth/employees/by_designation/?designation=Manager` - Filter by designation
 
+
+GET/POST /api/project/teams/
+GET/PUT/PATCH/DELETE /api/project/teams/{id}/
+POST /api/project/teams/{id}/add_member/
+DELETE /api/project/teams/{id}/remove_member/
+Projects:
+
+GET/POST /api/project/projects/
+GET/PUT/PATCH/DELETE /api/project/projects/{id}/
+GET /api/project/projects/{id}/tasks/ - All tasks
+GET /api/project/projects/{id}/my_tasks/ - My tasks
+Tasks:
+
+GET/POST /api/project/tasks/
+GET/PUT/PATCH/DELETE /api/project/tasks/{id}/
+GET /api/project/tasks/my_tasks_today/ - Today's tasks
+GET /api/project/tasks/by_project/?project_id=5 - Tasks by project
 ---
 
 ## ⚠️ Common Issues & Solutions

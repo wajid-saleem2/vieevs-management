@@ -1,0 +1,566 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Sidebar from '../sideBar/sideBar';
+import NavBar from '../navbar/navBar';
+import API from '../../api.config';
+import { Users, Plus, X, UserPlus, Trash2, Eye, Edit } from 'lucide-react';
+
+export default function TeamManagement() {
+  const navigate = useNavigate();
+  const [collapsed, setCollapsed] = useState(false);
+  const [user, setUser] = useState(null);
+  const [teams, setTeams] = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+  const [selectedTeam, setSelectedTeam] = useState(null);
+  const [error, setError] = useState('');
+
+  const [newTeam, setNewTeam] = useState({
+    name: '',
+    description: '',
+    members: []
+  });
+
+  const [newMember, setNewMember] = useState({
+    employee_id: '',
+    role: 'Frontend Developer'
+  });
+
+  const roles = [
+    'Team Lead',
+    'Frontend Developer',
+    'Backend Developer',
+    'Full Stack Developer',
+    'Designer',
+    'Tester'
+  ];
+
+  useEffect(() => {
+    const userData = API.getCurrentUser();
+    setUser(userData);
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [teamsData, employeesData] = await Promise.all([
+        API.getTeams(),
+        API.getEmployees()
+      ]);
+      setTeams(teamsData);
+      setEmployees(employeesData);
+    } catch (error) {
+      console.error('Failed to fetch data:', error);
+      setError('Failed to load data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await API.logout();
+      navigate('/');
+    } catch (error) {
+      API.clearTokens();
+      navigate('/');
+    }
+  };
+
+  const handleCreateTeam = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    try {
+      await API.createTeam(newTeam);
+      setShowCreateModal(false);
+      setNewTeam({ name: '', description: '', members: [] });
+      fetchData();
+      alert('Team created successfully!');
+    } catch (error) {
+      console.error('Failed to create team:', error);
+      setError(error.message || 'Failed to create team');
+    }
+  };
+
+  const handleAddMemberToNewTeam = () => {
+    if (!newMember.employee_id || !newMember.role) {
+      alert('Please select an employee and role');
+      return;
+    }
+
+    const employee = employees.find(emp => emp.user === parseInt(newMember.employee_id));
+    if (!employee) {
+      alert('Employee not found');
+      return;
+    }
+
+    // Check if employee is already added
+    if (newTeam.members.some(m => m.employee_id === parseInt(newMember.employee_id))) {
+      alert('Employee already added to this team');
+      return;
+    }
+
+    setNewTeam(prev => ({
+      ...prev,
+      members: [...prev.members, {
+        employee_id: parseInt(newMember.employee_id),
+        role: newMember.role,
+        employee: employee
+      }]
+    }));
+
+    setNewMember({ employee_id: '', role: 'Frontend Developer' });
+  };
+
+  const handleRemoveMemberFromNewTeam = (employeeId) => {
+    setNewTeam(prev => ({
+      ...prev,
+      members: prev.members.filter(m => m.employee_id !== employeeId)
+    }));
+  };
+
+  const handleAddMemberToExistingTeam = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    try {
+      await API.addTeamMember(selectedTeam.id, {
+        employee_id: parseInt(newMember.employee_id),
+        role: newMember.role
+      });
+      setShowAddMemberModal(false);
+      setSelectedTeam(null);
+      setNewMember({ employee_id: '', role: 'Frontend Developer' });
+      fetchData();
+      alert('Member added successfully!');
+    } catch (error) {
+      console.error('Failed to add member:', error);
+      setError(error.message || 'Failed to add member');
+    }
+  };
+
+  const handleRemoveMember = async (teamId, memberId) => {
+    if (!confirm('Are you sure you want to remove this member?')) return;
+
+    try {
+      await API.removeTeamMember(teamId, memberId);
+      fetchData();
+      alert('Member removed successfully!');
+    } catch (error) {
+      console.error('Failed to remove member:', error);
+      alert(error.message || 'Failed to remove member');
+    }
+  };
+
+  const handleDeleteTeam = async (teamId) => {
+    if (!confirm('Are you sure you want to delete this team?')) return;
+
+    try {
+      await API.deleteTeam(teamId);
+      fetchData();
+      alert('Team deleted successfully!');
+    } catch (error) {
+      console.error('Failed to delete team:', error);
+      alert(error.message || 'Failed to delete team');
+    }
+  };
+
+  const filteredTeams = teams.filter(team =>
+    team.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    team.description?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex bg-gray-100">
+        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
+        <main className="flex-1 flex flex-col">
+          <NavBar
+            onMenuToggle={() => setCollapsed(v => !v)}
+            collapsed={collapsed}
+            user={user}
+            onLogout={handleLogout}
+          />
+          <div className="flex-1 flex items-center justify-center">
+            <p className="text-lg text-gray-600">Loading teams...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex bg-gray-100">
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
+      <main className="flex-1 flex flex-col">
+        <NavBar
+          onMenuToggle={() => setCollapsed(v => !v)}
+          collapsed={collapsed}
+          user={user}
+          onLogout={handleLogout}
+        />
+
+        <div className="p-8">
+          {/* Header */}
+          <div className="mb-6 flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
+                <Users className="w-8 h-8 text-blue-600" />
+                Team Management
+              </h1>
+              <p className="text-gray-600 mt-1">Manage teams and assign members</p>
+            </div>
+            {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+              >
+                <Plus className="w-5 h-5" />
+                Create Team
+              </button>
+            )}
+          </div>
+
+          {/* Search Bar */}
+          <div className="mb-6">
+            <input
+              type="text"
+              placeholder="Search teams..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* Teams Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTeams.map((team) => (
+              <div key={team.id} className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-xl font-semibold text-gray-800">{team.name}</h3>
+                      <p className="text-sm text-gray-500 mt-1">
+                        {team.member_count} member{team.member_count !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    {team.is_active ? (
+                      <span className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
+                    ) : (
+                      <span className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full">Inactive</span>
+                    )}
+                  </div>
+
+                  {team.description && (
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">{team.description}</p>
+                  )}
+
+                  {/* Team Members */}
+                  <div className="mb-4">
+                    <h4 className="text-sm font-semibold text-gray-700 mb-2">Team Members:</h4>
+                    {team.members && team.members.length > 0 ? (
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {team.members.map((member) => (
+                          <div key={member.id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                            <div>
+                              <p className="text-sm font-medium text-gray-800">
+                                {member.employee?.employee?.full_name || member.employee?.email}
+                              </p>
+                              <p className="text-xs text-gray-500">{member.role}</p>
+                            </div>
+                            {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
+                              <button
+                                onClick={() => handleRemoveMember(team.id, member.id)}
+                                className="text-red-600 hover:text-red-700 transition-colors"
+                                title="Remove member"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-400 italic">No members yet</p>
+                    )}
+                  </div>
+
+                  {/* Action Buttons */}
+                  {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
+                    <div className="flex gap-2 pt-4 border-t border-gray-200">
+                      <button
+                        onClick={() => {
+                          setSelectedTeam(team);
+                          setShowAddMemberModal(true);
+                        }}
+                        className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 transition-colors"
+                      >
+                        <UserPlus className="w-4 h-4" />
+                        Add Member
+                      </button>
+                      <button
+                        onClick={() => handleDeleteTeam(team.id)}
+                        className="px-3 py-2 bg-red-500 text-white text-sm rounded hover:bg-red-600 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {filteredTeams.length === 0 && (
+            <div className="text-center py-12">
+              <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500 text-lg">No teams found</p>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Create Team Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-bold text-gray-800">Create New Team</h2>
+                <button
+                  onClick={() => {
+                    setShowCreateModal(false);
+                    setNewTeam({ name: '', description: '', members: [] });
+                    setError('');
+                  }}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              {error && (
+                <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handleCreateTeam}>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Team Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={newTeam.name}
+                      onChange={(e) => setNewTeam(prev => ({ ...prev, name: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Description
+                    </label>
+                    <textarea
+                      value={newTeam.description}
+                      onChange={(e) => setNewTeam(prev => ({ ...prev, description: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      rows={3}
+                    />
+                  </div>
+
+                  {/* Add Members Section */}
+                  <div className="border-t pt-4">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-3">Add Team Members</h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Employee</label>
+                        <select
+                          value={newMember.employee_id}
+                          onChange={(e) => setNewMember(prev => ({ ...prev, employee_id: e.target.value }))}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="">Select Employee</option>
+                          {employees.map((emp) => (
+                            <option key={emp.user} value={emp.user}>
+                              {emp.full_name || emp.user_email} ({emp.user_email})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                        <select
+                          value={newMember.role}
+                          onChange={(e) => setNewMember(prev => ({ ...prev, role: e.target.value }))}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          {roles.map((role) => (
+                            <option key={role} value={role}>{role}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddMemberToNewTeam}
+                      className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                    >
+                      <Plus className="w-4 h-4 inline mr-2" />
+                      Add Member
+                    </button>
+
+                    {/* Members List */}
+                    {newTeam.members.length > 0 && (
+                      <div className="mt-4 space-y-2">
+                        <h4 className="text-sm font-semibold text-gray-700">Added Members:</h4>
+                        {newTeam.members.map((member) => (
+                          <div key={member.employee_id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                            <div>
+                              <p className="text-sm font-medium text-gray-800">
+                                {member.employee.full_name}
+                              </p>
+                              <p className="text-xs text-gray-500">{member.role}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveMemberFromNewTeam(member.employee_id)}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCreateModal(false);
+                      setNewTeam({ name: '', description: '', members: [] });
+                      setError('');
+                    }}
+                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                  >
+                    Create Team
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Member to Existing Team Modal */}
+      {showAddMemberModal && selectedTeam && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-gray-800">Add Member to {selectedTeam.name}</h2>
+                <button
+                  onClick={() => {
+                    setShowAddMemberModal(false);
+                    setSelectedTeam(null);
+                    setNewMember({ employee_id: '', role: 'Frontend Developer' });
+                    setError('');
+                  }}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              {error && (
+                <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handleAddMemberToExistingTeam}>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Employee <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={newMember.employee_id}
+                      onChange={(e) => setNewMember(prev => ({ ...prev, employee_id: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    >
+                      <option value="">Select Employee</option>
+                      {employees.map((emp) => (
+                        <option key={emp.user} value={emp.user}>
+                          {emp.full_name || emp.user_email} ({emp.user_email})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Role <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={newMember.role}
+                      onChange={(e) => setNewMember(prev => ({ ...prev, role: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    >
+                      {roles.map((role) => (
+                        <option key={role} value={role}>{role}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAddMemberModal(false);
+                      setSelectedTeam(null);
+                      setNewMember({ employee_id: '', role: 'Frontend Developer' });
+                      setError('');
+                    }}
+                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                  >
+                    Add Member
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

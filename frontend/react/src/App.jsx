@@ -8,6 +8,8 @@ import EmployDetails from "./components/employ/employDetails";
 import EditEmployee from "./components/employ/editEmployee";
 import ViewProfile from "./pages/employProfile";
 import TaskMangement from "./components/task/taskMangement";
+import TeamManagement from "./components/team/TeamManagement";
+import ProjectManagement from "./components/project/ProjectManagement";
 
 function App() {
   return (
@@ -80,6 +82,22 @@ function App() {
           element={
             <ProtectedRoute requireProfileCompletion={true}>
               <ViewProfile />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/teams" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <TeamManagement />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/projects" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <ProjectManagement />
             </ProtectedRoute>
           } 
         />

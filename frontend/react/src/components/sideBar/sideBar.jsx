@@ -8,7 +8,9 @@ import {
     Settings ,
     LogOut,
     Users,
-    UserCircle
+    UserCircle,
+    FolderKanban,
+    UsersRound
     } from "lucide-react";
 import API from '../../api.config';
 
@@ -28,6 +30,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
 
   // Check if user is HR or Admin
   const isHROrAdmin = user?.role === 'HR' || user?.role_display === 'Administrator'
+  const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
 
   return (
     <div
@@ -88,6 +91,40 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
                 <UserCircle alt="profile" className="w-5 h-5 " />
               </span>
               {!collapsed && <span>My Profile</span>}
+            </NavLink>
+          )}
+
+          {/* Teams - Only for HR/Admin/PM */}
+          {isHRAdminOrPM && (
+            <NavLink
+              to="/teams"
+              className={({ isActive }) =>
+                `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                  collapsed ? "justify-center" : ""
+                }`
+              }
+            >
+              <span className="inline-flex w-5 h-5 items-center justify-center ">
+                <UsersRound alt="teams" className="w-5 h-5 " />
+              </span>
+              {!collapsed && <span>Teams</span>}
+            </NavLink>
+          )}
+
+          {/* Projects - Only for HR/Admin/PM */}
+          {isHRAdminOrPM && (
+            <NavLink
+              to="/projects"
+              className={({ isActive }) =>
+                `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                  collapsed ? "justify-center" : ""
+                }`
+              }
+            >
+              <span className="inline-flex w-5 h-5 items-center justify-center ">
+                <FolderKanban alt="projects" className="w-5 h-5 " />
+              </span>
+              {!collapsed && <span>Projects</span>}
             </NavLink>
           )}
 

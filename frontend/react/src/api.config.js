@@ -44,7 +44,8 @@ class API {
 
   // Generic request handler
   static async request(endpoint, options = {}) {
-    const url = `${API_BASE_URL}${endpoint}`;
+    const baseUrl = options.baseUrl || API_BASE_URL;
+    const url = `${baseUrl}${endpoint}`;
     const token = this.getToken();
 
     const config = {
@@ -54,6 +55,9 @@ class API {
       },
       ...options,
     };
+
+    // Remove baseUrl from config as it's not a fetch option
+    delete config.baseUrl;
 
     // Add auth token if available
     if (token && !options.skipAuth) {
@@ -252,6 +256,145 @@ class API {
       console.error('File upload error:', error);
       throw error;
     }
+  }
+
+  // ========== Team Management APIs ==========
+  
+  static async getTeams() {
+    return this.request('/teams/', { baseUrl: 'http://localhost:8000/api/project' });
+  }
+
+  static async getTeam(id) {
+    return this.request(`/teams/${id}/`, { baseUrl: 'http://localhost:8000/api/project' });
+  }
+
+  static async createTeam(teamData) {
+    return this.request('/teams/', {
+      method: 'POST',
+      body: JSON.stringify(teamData),
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async updateTeam(id, teamData) {
+    return this.request(`/teams/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(teamData),
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async deleteTeam(id) {
+    return this.request(`/teams/${id}/`, {
+      method: 'DELETE',
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async addTeamMember(teamId, memberData) {
+    return this.request(`/teams/${teamId}/add_member/`, {
+      method: 'POST',
+      body: JSON.stringify(memberData),
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async removeTeamMember(teamId, memberId) {
+    return this.request(`/teams/${teamId}/remove_member/`, {
+      method: 'DELETE',
+      body: JSON.stringify({ member_id: memberId }),
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  // ========== Project Management APIs ==========
+  
+  static async getProjects() {
+    return this.request('/projects/', { baseUrl: 'http://localhost:8000/api/project' });
+  }
+
+  static async getProject(id) {
+    return this.request(`/projects/${id}/`, { baseUrl: 'http://localhost:8000/api/project' });
+  }
+
+  static async createProject(projectData) {
+    return this.request('/projects/', {
+      method: 'POST',
+      body: JSON.stringify(projectData),
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async updateProject(id, projectData) {
+    return this.request(`/projects/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(projectData),
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async deleteProject(id) {
+    return this.request(`/projects/${id}/`, {
+      method: 'DELETE',
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async getProjectTasks(projectId) {
+    return this.request(`/projects/${projectId}/tasks/`, { 
+      baseUrl: 'http://localhost:8000/api/project' 
+    });
+  }
+
+  static async getMyProjectTasks(projectId) {
+    return this.request(`/projects/${projectId}/my_tasks/`, { 
+      baseUrl: 'http://localhost:8000/api/project' 
+    });
+  }
+
+  // ========== Task Management APIs ==========
+  
+  static async getTasks() {
+    return this.request('/tasks/', { baseUrl: 'http://localhost:8000/api/project' });
+  }
+
+  static async getTask(id) {
+    return this.request(`/tasks/${id}/`, { baseUrl: 'http://localhost:8000/api/project' });
+  }
+
+  static async createTask(taskData) {
+    return this.request('/tasks/', {
+      method: 'POST',
+      body: JSON.stringify(taskData),
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async updateTask(id, taskData) {
+    return this.request(`/tasks/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(taskData),
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async deleteTask(id) {
+    return this.request(`/tasks/${id}/`, {
+      method: 'DELETE',
+      baseUrl: 'http://localhost:8000/api/project',
+    });
+  }
+
+  static async getMyTasksToday() {
+    return this.request('/tasks/my_tasks_today/', { 
+      baseUrl: 'http://localhost:8000/api/project' 
+    });
+  }
+
+  static async getTasksByProject(projectId) {
+    return this.request(`/tasks/by_project/?project_id=${projectId}`, { 
+      baseUrl: 'http://localhost:8000/api/project' 
+    });
   }
 }
 
