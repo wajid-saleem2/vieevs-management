@@ -27,7 +27,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
   const active = "bg-white/20 text-white ";
 
   // Check if user is HR or Admin
-  const isHROrAdmin = user?.role === 'HR' || user?.is_superuser;
+  const isHROrAdmin = user?.role === 'HR' || user?.role_display === 'Administrator'
 
   return (
     <div
