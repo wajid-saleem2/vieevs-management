@@ -118,6 +118,11 @@ export default function TeamManagement() {
     setNewMember({ employee_id: '', role: 'Frontend Developer' });
   };
 
+  // Filter employees to show only those with "Employee" role
+  const employeeRoleUsers = employees.filter(emp => 
+    emp.user_role === 'Employee' || emp.user_role === 'EMPLOYEE'
+  );
+
   const handleRemoveMemberFromNewTeam = (employeeId) => {
     setNewTeam(prev => ({
       ...prev,
@@ -372,7 +377,7 @@ export default function TeamManagement() {
                           className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         >
                           <option value="">Select Employee</option>
-                          {employees.map((emp) => (
+                          {employeeRoleUsers.map((emp) => (
                             <option key={emp.user} value={emp.user}>
                               {emp.full_name || emp.user_email} ({emp.user_email})
                             </option>
@@ -493,7 +498,7 @@ export default function TeamManagement() {
                       required
                     >
                       <option value="">Select Employee</option>
-                      {employees.map((emp) => (
+                      {employeeRoleUsers.map((emp) => (
                         <option key={emp.user} value={emp.user}>
                           {emp.full_name || emp.user_email} ({emp.user_email})
                         </option>
