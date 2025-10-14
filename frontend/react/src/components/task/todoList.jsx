@@ -51,6 +51,8 @@ export default function TodoList() {
         API.getTasks(),
         API.getProjects()
       ]);
+      console.log('Fetched tasks:', tasksData);
+      console.log('Fetched projects:', projectsData);
       setTasks(tasksData);
       setProjects(projectsData);
     } catch (error) {
@@ -76,15 +78,16 @@ export default function TodoList() {
     setError('');
 
     try {
-      await API.createTask({
+      const newTask = await API.createTask({
         title: taskForm.title,
         description: taskForm.description,
         project: parseInt(taskForm.project),
         status: taskForm.status
       });
+      console.log('Task created:', newTask);
       setShowCreateModal(false);
       resetForm();
-      fetchData();
+      await fetchData(); // Wait for fetch to complete
       alert('Task created successfully!');
     } catch (error) {
       console.error('Failed to create task:', error);
@@ -97,16 +100,17 @@ export default function TodoList() {
     setError('');
 
     try {
-      await API.updateTask(selectedTask.id, {
+      const updatedTask = await API.updateTask(selectedTask.id, {
         title: taskForm.title,
         description: taskForm.description,
         project: parseInt(taskForm.project),
         status: taskForm.status
       });
+      console.log('Task updated:', updatedTask);
       setShowEditModal(false);
       setSelectedTask(null);
       resetForm();
-      fetchData();
+      await fetchData(); // Wait for fetch to complete
       alert('Task updated successfully!');
     } catch (error) {
       console.error('Failed to update task:', error);
@@ -119,7 +123,7 @@ export default function TodoList() {
 
     try {
       await API.deleteTask(taskId);
-      fetchData();
+      await fetchData(); // Wait for fetch to complete
       alert('Task deleted successfully!');
     } catch (error) {
       console.error('Failed to delete task:', error);
@@ -130,7 +134,7 @@ export default function TodoList() {
   const handleStatusChange = async (taskId, newStatus) => {
     try {
       await API.updateTask(taskId, { status: newStatus });
-      fetchData();
+      await fetchData(); // Wait for fetch to complete
     } catch (error) {
       console.error('Failed to update status:', error);
       alert(error.message || 'Failed to update status');
@@ -290,109 +294,118 @@ export default function TodoList() {
             </div>
           </div>
 
-          {/* Tasks Board - Kanban Style */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {Object.entries(groupedTasks).map(([status, statusTasks]) => {
-              const StatusIcon = statusOptions.find(s => s.value === status)?.icon || Circle;
-              const iconColor = statusOptions.find(s => s.value === status)?.color || 'text-gray-500';
-              
-              return (
-                <div key={status} className="bg-white rounded-lg shadow-md p-4">
-                  <div className="flex items-center gap-2 mb-4 pb-3 border-b">
-                    <StatusIcon className={`w-5 h-5 ${iconColor}`} />
-                    <h2 className="text-lg font-semibold text-gray-800">{status}</h2>
-                    <span className="ml-auto bg-gray-100 text-gray-700 text-sm font-medium px-2 py-1 rounded-full">
-                      {statusTasks.length}
-                    </span>
-                  </div>
-
-                  <div className="space-y-3 max-h-[600px] overflow-y-auto">
-                    {statusTasks.map((task) => (
-                      <div key={task.id} className="bg-gray-50 rounded-lg p-4 hover:shadow-md transition-shadow border border-gray-200">
-                        <div className="flex justify-between items-start mb-2">
-                          <h3 className="font-semibold text-gray-800 line-clamp-2">{task.title}</h3>
-                          <div className="flex gap-1 ml-2">
-                            <button
-                              onClick={() => handleEditClick(task)}
-                              className="text-blue-600 hover:text-blue-700 p-1"
-                              title="Edit task"
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteTask(task.id)}
-                              className="text-red-600 hover:text-red-700 p-1"
-                              title="Delete task"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-
-                        {task.description && (
-                          <p className="text-sm text-gray-600 mb-3 line-clamp-2">{task.description}</p>
-                        )}
-
-                        <div className="mb-3">
-                          <p className="text-xs text-gray-500 mb-1">Project</p>
-                          <p className="text-sm font-medium text-blue-600">{task.project.name}</p>
-                        </div>
-
-                        <div className="mb-3">
-                          <p className="text-xs text-gray-500">
-                            {new Date(task.date).toLocaleDateString()}
-                          </p>
-                        </div>
-
-                        {/* Status Change Buttons */}
-                        <div className="flex gap-2">
-                          {status !== 'Pending' && (
-                            <button
-                              onClick={() => handleStatusChange(task.id, 'Pending')}
-                              className="flex-1 text-xs px-2 py-1 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
-                            >
-                              Pending
-                            </button>
-                          )}
-                          {status !== 'In Progress' && (
-                            <button
-                              onClick={() => handleStatusChange(task.id, 'In Progress')}
-                              className="flex-1 text-xs px-2 py-1 bg-yellow-200 text-yellow-700 rounded hover:bg-yellow-300 transition-colors"
-                            >
-                              In Progress
-                            </button>
-                          )}
-                          {status !== 'Completed' && (
-                            <button
-                              onClick={() => handleStatusChange(task.id, 'Completed')}
-                              className="flex-1 text-xs px-2 py-1 bg-green-200 text-green-700 rounded hover:bg-green-300 transition-colors"
-                            >
-                              Complete
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-
-                    {statusTasks.length === 0 && (
-                      <div className="text-center py-8">
-                        <StatusIcon className={`w-12 h-12 ${iconColor} mx-auto mb-2 opacity-30`} />
-                        <p className="text-gray-400 text-sm">No tasks</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {filteredTasks.length === 0 && (
-            <div className="text-center py-12 bg-white rounded-lg shadow">
-              <ListTodo className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-500 text-lg">No tasks found</p>
-              <p className="text-gray-400 text-sm mt-2">Create your first task to get started!</p>
+          {/* Tasks Table */}
+          <div className="bg-white rounded-lg shadow-md overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
+                  <tr>
+                    <th className="px-6 py-4 text-left text-sm font-semibold">Task</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold">Description</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold">Project</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold">Status</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold">Date</th>
+                    <th className="px-6 py-4 text-center text-sm font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {filteredTasks.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-12 text-center">
+                        <ListTodo className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                        <p className="text-gray-500 text-lg">No tasks found</p>
+                        <p className="text-gray-400 text-sm mt-2">Create your first task to get started!</p>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredTasks.map((task) => {
+                      const StatusIcon = statusOptions.find(s => s.value === task.status)?.icon || Circle;
+                      const iconColor = statusOptions.find(s => s.value === task.status)?.color || 'text-gray-500';
+                      
+                      return (
+                        <tr key={task.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-6 py-4">
+                            <div className="flex items-start gap-2">
+                              <StatusIcon className={`w-5 h-5 mt-0.5 flex-shrink-0 ${iconColor}`} />
+                              <p className="font-semibold text-gray-800">{task.title}</p>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <p className="text-sm text-gray-600 max-w-md line-clamp-2">
+                              {task.description || '-'}
+                            </p>
+                          </td>
+                          <td className="px-6 py-4">
+                            <p className="text-sm font-medium text-blue-600">{task.project.name}</p>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex flex-col gap-2">
+                              <span className={`px-3 py-1 text-xs font-medium rounded-full inline-block w-fit ${statusColors[task.status]}`}>
+                                {task.status}
+                              </span>
+                              {/* Quick Status Change */}
+                              <div className="flex gap-1">
+                                {task.status !== 'Pending' && (
+                                  <button
+                                    onClick={() => handleStatusChange(task.id, 'Pending')}
+                                    className="text-xs px-2 py-1 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+                                    title="Mark as Pending"
+                                  >
+                                    Pending
+                                  </button>
+                                )}
+                                {task.status !== 'In Progress' && (
+                                  <button
+                                    onClick={() => handleStatusChange(task.id, 'In Progress')}
+                                    className="text-xs px-2 py-1 bg-yellow-200 text-yellow-700 rounded hover:bg-yellow-300 transition-colors"
+                                    title="Mark as In Progress"
+                                  >
+                                    Progress
+                                  </button>
+                                )}
+                                {task.status !== 'Completed' && (
+                                  <button
+                                    onClick={() => handleStatusChange(task.id, 'Completed')}
+                                    className="text-xs px-2 py-1 bg-green-200 text-green-700 rounded hover:bg-green-300 transition-colors"
+                                    title="Mark as Completed"
+                                  >
+                                    Complete
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <p className="text-sm text-gray-600">
+                              {new Date(task.date).toLocaleDateString()}
+                            </p>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                onClick={() => handleEditClick(task)}
+                                className="p-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+                                title="Edit Task"
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteTask(task.id)}
+                                className="p-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+                                title="Delete Task"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
-          )}
+          </div>
         </div>
       </main>
 
