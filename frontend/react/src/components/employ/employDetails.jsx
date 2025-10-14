@@ -16,6 +16,8 @@ export default function EmployDetails() {
   const [statusFilter, setStatusFilter] = useState('ALL'); // ALL | ACTIVE | INACTIVE
   const [profileFilter, setProfileFilter] = useState('ALL'); // ALL | COMPLETE | INCOMPLETE
   const [roleFilter, setRoleFilter] = useState('ALL'); // ALL | HR | PROJECT_MANAGER | EMPLOYEE
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
 
   useEffect(() => {
     const userData = API.getCurrentUser();
@@ -113,6 +115,17 @@ export default function EmployDetails() {
       return true;
     });
 
+  useEffect(() => {
+    const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+    if (currentPage < 1) setCurrentPage(1);
+  }, [filteredEmployees.length]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedEmployees = filteredEmployees.slice(startIndex, endIndex);
+
   return (
     <div className="min-h-screen flex bg-gray-100">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
@@ -153,7 +166,7 @@ export default function EmployDetails() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full sm:w-48 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className=" w-full sm:w-48 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="ALL">All Accounts</option>
                   <option value="ACTIVE">Active Users</option>
@@ -162,7 +175,7 @@ export default function EmployDetails() {
                 <select
                   value={profileFilter}
                   onChange={(e) => setProfileFilter(e.target.value)}
-                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className=" w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="ALL">All Profiles</option>
                   <option value="COMPLETE">Complete Profile</option>
@@ -171,7 +184,7 @@ export default function EmployDetails() {
                 <select
                   value={roleFilter}
                   onChange={(e) => setRoleFilter(e.target.value)}
-                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="ALL">All Roles</option>
                   <option value="HR">HR</option>
@@ -211,7 +224,7 @@ export default function EmployDetails() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {filteredEmployees.map((employee, index) => (
+                    {paginatedEmployees.map((employee, index) => (
                       <tr 
                         key={employee.id} 
                         className={`hover:bg-gray-50 transition-colors ${
@@ -294,11 +307,30 @@ export default function EmployDetails() {
               </div>
               
               {/* Summary */}
-              <div className="bottom-0 w-full bg-gray-50 px-6 py-3 border-t border-gray-200">
+              <div className="bottom-0 w-full bg-gray-50 px-6 py-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <p className="text-sm text-gray-600">
                   Showing <span className="font-semibold">{filteredEmployees.length}</span> of{' '}
                   <span className="font-semibold">{employees.length}</span> employees
                 </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className={`px-4 py-2 rounded border text-sm ${currentPage === 1 ? 'opacity-50 cursor-not-allowed rounded-lg' : ' bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg'}`}
+                  >
+                    Prev
+                  </button>
+                  <span className="text-sm text-gray-700">
+                    Page <span className="font-semibold">{currentPage}</span> of <span className="font-semibold">{totalPages}</span>
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className={`px-4 py-2 rounded border text-sm ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed rounded-lg' : 'bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg'}`}
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             </div>
           )}
