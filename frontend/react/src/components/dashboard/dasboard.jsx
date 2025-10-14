@@ -47,17 +47,7 @@ export default function Dashboard() {
               </p>
             )}
           </div>
-          <div className="max-w-6xl mx-auto">
-            <div className="flex justify-end">
-              <button
-                onClick={() => navigate('/form')}
-                className="inline-flex bg-gradient-to-br from-blue-500 to-purple-600 hover:from-purple-500 hover:to-blue-600 text-white py-3 px-4 rounded-lg font-medium shadow transition-colors duration-200"
-              >
-                Add Employee Details
-              </button>
-            </div>
-            
-          </div>
+
         </div>
       </main>
     </div>

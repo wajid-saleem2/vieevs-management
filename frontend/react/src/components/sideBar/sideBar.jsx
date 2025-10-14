@@ -46,7 +46,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             {!collapsed && <span>Home</span>}
           </NavLink>
 
-          <NavLink
+          {/* <NavLink
             to="/taskMangement"
             className={({ isActive }) =>
               `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
@@ -58,7 +58,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               <ListTodoIcon alt="dashboard" className="w-5 h-5 " />
             </span>
             {!collapsed && <span>Task Management</span>}
-          </NavLink>
+          </NavLink> */}
 
           <NavLink
             to="/employDetails"
@@ -74,7 +74,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             {!collapsed && <span>Employs</span>}
           </NavLink>
 
-          <NavLink
+          {/* <NavLink
             to="/leftEmploys"
             className={({ isActive }) =>
               `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
@@ -86,9 +86,9 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               <img src={"remove-user.png"} alt="user" className="w-12 h-8  brightness-0 invert" />
             </span>
             {!collapsed && <span>Left Employs</span>}
-          </NavLink>
+          </NavLink> */}
 
-          <NavLink
+          {/* <NavLink
             to="/attendance"
             className={({ isActive }) =>
               `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
@@ -100,8 +100,8 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               <ClipboardCheck alt="attendance" className="w-5 h-5" />
             </span>
             {!collapsed && <span>Attendance</span>}
-          </NavLink>
-            <NavLink
+          </NavLink> */}
+            {/* <NavLink
             to="/Projects"
             className={({ isActive }) =>
               `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
@@ -113,8 +113,8 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               <Users alt="Home" className="w-5 h-5" />
             </span>
             {!collapsed && <span>Projects</span>}
-          </NavLink>
-          <NavLink
+          </NavLink> */}
+          {/* <NavLink
             to="/setting"
             className={({ isActive }) =>
               `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
@@ -126,7 +126,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               <Settings alt="Home" className="w-5 h-5" />
             </span>
             {!collapsed && <span>Settings</span>}
-          </NavLink>
+          </NavLink> */}
         </nav>
       </div>
 
