@@ -15,6 +15,7 @@ export default function TeamManagement() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState(null);
   const [error, setError] = useState('');
 
@@ -237,83 +238,64 @@ export default function TeamManagement() {
             />
           </div>
 
-          {/* Teams Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredTeams.map((team) => (
-              <div key={team.id} className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <div className="p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <h3 className="text-xl font-semibold text-gray-800">{team.name}</h3>
-                      <p className="text-sm text-gray-500 mt-1">
-                        {team.member_count} member{team.member_count !== 1 ? 's' : ''}
-                      </p>
-                    </div>
-                    {team.is_active ? (
-                      <span className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
-                    ) : (
-                      <span className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full">Inactive</span>
-                    )}
-                  </div>
-
-                  {team.description && (
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">{team.description}</p>
-                  )}
-
-                  {/* Team Members */}
-                  <div className="mb-4">
-                    <h4 className="text-sm font-semibold text-gray-700 mb-2">Team Members:</h4>
-                    {team.members && team.members.length > 0 ? (
-                      <div className="space-y-2 max-h-40 overflow-y-auto">
-                        {team.members.map((member) => (
-                          <div key={member.id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                            <div>
-                              <p className="text-sm font-medium text-gray-800">
-                                {member.employee?.employee?.full_name || member.employee?.email}
-                              </p>
-                              <p className="text-xs text-gray-500">{member.role}</p>
-                            </div>
-                            {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
+          {/* Teams Table */}
+          <div className="bg-white rounded-lg shadow overflow-hidden">
+            <div className="max-h-[65vh] overflow-y-auto">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-sm font-semibold">Team</th>
+                      <th className="px-6 py-3 text-left text-sm font-semibold">Members</th>
+                      <th className="px-6 py-3 text-left text-sm font-semibold">Status</th>
+                      <th className="px-6 py-3 text-center text-sm font-semibold">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {filteredTeams.map((team, index) => (
+                      <tr key={team.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                        <td className="px-6 py-4 text-sm text-gray-900 font-medium">{team.name}</td>
+                        <td className="px-6 py-4 text-sm text-gray-700">{team.member_count} member{team.member_count !== 1 ? 's' : ''}</td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${team.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                            {team.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) ? (
+                            <div className="flex items-center justify-center gap-2">
                               <button
-                                onClick={() => handleRemoveMember(team.id, member.id)}
-                                className="text-red-600 hover:text-red-700 transition-colors"
-                                title="Remove member"
+                                onClick={() => { setSelectedTeam(team); setShowViewModal(true); }}
+                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="View"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => { setSelectedTeam(team); setShowAddMemberModal(true); }}
+                                className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add Member"
+                              >
+                                <UserPlus className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteTeam(team.id)}
+                                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Delete Team"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-400 italic">No members yet</p>
-                    )}
-                  </div>
-
-                  {/* Action Buttons */}
-                  {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
-                    <div className="flex gap-2 pt-4 border-t border-gray-200">
-                      <button
-                        onClick={() => {
-                          setSelectedTeam(team);
-                          setShowAddMemberModal(true);
-                        }}
-                        className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 transition-colors"
-                      >
-                        <UserPlus className="w-4 h-4" />
-                        Add Member
-                      </button>
-                      <button
-                        onClick={() => handleDeleteTeam(team.id)}
-                        className="px-3 py-2 bg-red-500 text-white text-sm rounded hover:bg-red-600 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
+                            </div>
+                          ) : (
+                            <div className="text-center text-xs text-gray-400">No actions</div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
+            </div>
           </div>
 
           {filteredTeams.length === 0 && (
@@ -327,7 +309,7 @@ export default function TeamManagement() {
 
       {/* Create Team Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -474,7 +456,7 @@ export default function TeamManagement() {
 
       {/* Add Member to Existing Team Modal */}
       {showAddMemberModal && selectedTeam && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -557,6 +539,69 @@ export default function TeamManagement() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* View Team Details Modal */}
+      {showViewModal && selectedTeam && (
+        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-800">{selectedTeam.name}</h2>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {selectedTeam.member_count} member{selectedTeam.member_count !== 1 ? 's' : ''}
+                  </p>
+                </div>
+                <button
+                  onClick={() => { setShowViewModal(false); setSelectedTeam(null); }}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 mb-4">
+                <span className={`px-2 py-1 text-xs rounded-full ${selectedTeam.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  {selectedTeam.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+
+              {selectedTeam.description && (
+                <p className="text-gray-700 mb-4">{selectedTeam.description}</p>
+              )}
+
+              <div>
+                <h4 className="text-sm font-semibold text-gray-700 mb-2">Team Members</h4>
+                {selectedTeam.members && selectedTeam.members.length > 0 ? (
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {selectedTeam.members.map((member) => (
+                      <div key={member.id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                        <div>
+                          <p className="text-sm font-medium text-gray-800">
+                            {member.employee?.employee?.full_name || member.employee?.email}
+                          </p>
+                          <p className="text-xs text-gray-500">{member.role}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-400 italic">No members yet</p>
+                )}
+              </div>
+
+              <div className="mt-6 flex justify-end">
+                <button
+                  onClick={() => { setShowViewModal(false); setSelectedTeam(null); }}
+                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>
