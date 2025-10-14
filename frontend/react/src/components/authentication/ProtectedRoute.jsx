@@ -3,7 +3,7 @@ import API from '../../api.config';
 
 export default function ProtectedRoute({ children, requireProfileCompletion = true }) {
   const isAuthenticated = API.isAuthenticated();
-  const user = API.getUser();
+  const user = API.getCurrentUser();
 
   // Check 1: User must be authenticated
   if (!isAuthenticated) {

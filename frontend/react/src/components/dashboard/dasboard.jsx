@@ -11,7 +11,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     // Get user data from localStorage
-    const userData = API.getUser();
+    const userData = API.getCurrentUser();
     setUser(userData);
   }, []);
 

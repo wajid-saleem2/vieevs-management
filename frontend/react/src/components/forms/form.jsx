@@ -156,7 +156,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
     
     try {
       // Get current user
-      const user = API.getUser();
+      const user = API.getCurrentUser();
       
       if (!user || !user.id) {
         throw new Error('User not found. Please login again.');

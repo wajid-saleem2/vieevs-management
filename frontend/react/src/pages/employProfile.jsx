@@ -9,7 +9,7 @@ const ViewProfile = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const user = API.getUser();
+        const user = API.getCurrentUser();
         if (!user || !user.id) throw new Error("User not found. Please login again.");
 
         const employees = await API.getEmployees();

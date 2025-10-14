@@ -32,7 +32,7 @@ class API {
   }
 
   // Get user data from localStorage
-  static getUser() {
+  static getCurrentUser() {
     const user = localStorage.getItem('user');
     return user ? JSON.parse(user) : null;
   }
