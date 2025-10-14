@@ -1,8 +1,14 @@
  import { NavLink, useNavigate } from 'react-router-dom';
-import { ClipboardCheck, Home, User2Icon } from "lucide-react";
-import { ListTodoIcon } from "lucide-react";
-import {Settings} from 'lucide-react'
-import {LogOut} from 'lucide-react'
+import {
+   ClipboardCheck,
+    Home,
+    User2Icon,
+    ListTodoIcon,
+    Settings ,
+    LogOut,
+    Users
+    } from "lucide-react";
+
 
 export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
   const navigate = useNavigate();
@@ -95,7 +101,19 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </span>
             {!collapsed && <span>Attendance</span>}
           </NavLink>
-
+            <NavLink
+            to="/Projects"
+            className={({ isActive }) =>
+              `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                collapsed ? "justify-center" : ""
+              }`
+            }
+          >
+            <span className="inline-flex w-5 h-5 items-center justify-center">
+              <Users alt="Home" className="w-5 h-5" />
+            </span>
+            {!collapsed && <span>Projects</span>}
+          </NavLink>
           <NavLink
             to="/setting"
             className={({ isActive }) =>
