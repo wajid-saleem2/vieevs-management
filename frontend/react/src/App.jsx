@@ -6,6 +6,7 @@ import Dashboard from "./components/dashboard/dasboard";
 import FormComponent from "./components/forms/form";
 import EmployDetails from "./components/employ/employDetails";
 import ViewProfile from "./pages/employProfile";
+import TaskMangement from "./components/task/taskMangement";
 
 function App() {
   return (
@@ -46,6 +47,14 @@ function App() {
           element={
             <ProtectedRoute requireProfileCompletion={true}>
               <EmployDetails />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/taskMangement" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <TaskMangement />
             </ProtectedRoute>
           } 
         />
