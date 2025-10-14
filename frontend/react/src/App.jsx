@@ -5,6 +5,8 @@ import ProtectedRoute from "./components/authentication/ProtectedRoute";
 import Dashboard from "./components/dashboard/dasboard";
 import FormComponent from "./components/forms/form";
 import EmployDetails from "./components/employ/employDetails";
+import ViewProfile from "./pages/employProfile";
+
 function App() {
   return (
     <>
@@ -47,6 +49,15 @@ function App() {
             </ProtectedRoute>
           } 
         />
+        <Route 
+          path="/employee/:id" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <ViewProfile />
+            </ProtectedRoute>
+          } 
+        />
+        
         {/* Catch all - redirect to login */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
