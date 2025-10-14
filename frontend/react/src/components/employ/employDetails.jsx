@@ -13,6 +13,9 @@ export default function EmployDetails() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('ALL'); // ALL | ACTIVE | INACTIVE
+  const [profileFilter, setProfileFilter] = useState('ALL'); // ALL | COMPLETE | INCOMPLETE
+  const [roleFilter, setRoleFilter] = useState('ALL'); // ALL | HR | PROJECT_MANAGER | EMPLOYEE
 
   useEffect(() => {
     const userData = API.getCurrentUser();
@@ -72,13 +75,43 @@ export default function EmployDetails() {
     }
   };
 
-  // Filter employees based on search term
-  const filteredEmployees = employees.filter(emp => 
-    emp.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.personal_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.designation?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.employee_code?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filter employees based on search term + dropdowns
+  const filteredEmployees = employees
+    .filter(emp => {
+      const q = searchTerm.toLowerCase();
+      return (
+        emp.full_name?.toLowerCase().includes(q) ||
+        emp.personal_email?.toLowerCase().includes(q) ||
+        emp.designation?.toLowerCase().includes(q) ||
+        emp.employee_code?.toLowerCase().includes(q)
+      );
+    })
+    .filter(emp => {
+      if (statusFilter === 'ALL') return true;
+      if (statusFilter === 'ACTIVE') return !!emp.is_active;
+      if (statusFilter === 'INACTIVE') return emp.is_active === false;
+      return true;
+    })
+    .filter(emp => {
+      if (profileFilter === 'ALL') return true;
+      if (profileFilter === 'COMPLETE') return !!emp.is_profile_completed;
+      if (profileFilter === 'INCOMPLETE') return emp.is_profile_completed === false;
+      return true;
+    })
+    .filter(emp => {
+      if (roleFilter === 'ALL') return true;
+      const raw = (
+        emp.user_role || emp.role || emp.role_display || ''
+      )
+        .toString()
+        .trim()
+        .toUpperCase();
+      const key = raw.replace(/[\s-]+/g, '_');
+      if (roleFilter === 'HR') return key.includes('HR');
+      if (roleFilter === 'PROJECT_MANAGER') return key.includes('PROJECT_MANAGER');
+      if (roleFilter === 'EMPLOYEE') return key.includes('EMPLOYEE');
+      return true;
+    });
 
   return (
     <div className="min-h-screen flex bg-gray-100">
@@ -103,16 +136,50 @@ export default function EmployDetails() {
             </button>
           </div>
 
-          {/* Search Bar */}
-          <div className="mb-6 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-            <input
-              type="text"
-              placeholder="Search by name, email, designation, or employee code..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+          {/* Search + Filters */}
+          <div className="mb-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative w-full sm:max-w-md">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <input
+                  type="text"
+                  placeholder="Search by name, email, designation, or employee code..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full sm:w-48 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="ALL">All Accounts</option>
+                  <option value="ACTIVE">Active Users</option>
+                  <option value="INACTIVE">Inactive Users</option>
+                </select>
+                <select
+                  value={profileFilter}
+                  onChange={(e) => setProfileFilter(e.target.value)}
+                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="ALL">All Profiles</option>
+                  <option value="COMPLETE">Complete Profile</option>
+                  <option value="INCOMPLETE">Incomplete Profile</option>
+                </select>
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="ALL">All Roles</option>
+                  <option value="HR">HR</option>
+                  <option value="PROJECT_MANAGER">Project Manager</option>
+                  <option value="EMPLOYEE">Employee</option>
+                </select>
+              </div>
+            </div>
           </div>
 
           {/* Employee Table */}
@@ -227,7 +294,7 @@ export default function EmployDetails() {
               </div>
               
               {/* Summary */}
-              <div className="bg-gray-50 px-6 py-3 border-t border-gray-200">
+              <div className="bottom-0 w-full bg-gray-50 px-6 py-3 border-t border-gray-200">
                 <p className="text-sm text-gray-600">
                   Showing <span className="font-semibold">{filteredEmployees.length}</span> of{' '}
                   <span className="font-semibold">{employees.length}</span> employees
@@ -333,7 +400,7 @@ function CreateEmployeeModal({ onClose, onSuccess }) {
             <select
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
             >
               <option value="EMPLOYEE">Employee</option>
               <option value="PROJECT_MANAGER">Project Manager</option>
