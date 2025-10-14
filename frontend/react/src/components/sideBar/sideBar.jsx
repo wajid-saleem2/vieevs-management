@@ -128,6 +128,21 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </NavLink>
           )}
 
+          {/* Tasks - All authenticated users */}
+          <NavLink
+            to="/tasks"
+            className={({ isActive }) =>
+              `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                collapsed ? "justify-center" : ""
+              }`
+            }
+          >
+            <span className="inline-flex w-5 h-5 items-center justify-center ">
+              <ListTodoIcon alt="tasks" className="w-5 h-5 " />
+            </span>
+            {!collapsed && <span>My Tasks</span>}
+          </NavLink>
+
           {/* <NavLink
             to="/taskMangement"
             className={({ isActive }) =>

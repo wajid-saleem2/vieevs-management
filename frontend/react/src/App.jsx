@@ -8,6 +8,7 @@ import EmployDetails from "./components/employ/employDetails";
 import EditEmployee from "./components/employ/editEmployee";
 import ViewProfile from "./pages/employProfile";
 import TaskMangement from "./components/task/taskMangement";
+import TodoList from "./components/task/TodoList";
 import TeamManagement from "./components/team/TeamManagement";
 import ProjectManagement from "./components/project/ProjectManagement";
 
@@ -98,6 +99,14 @@ function App() {
           element={
             <ProtectedRoute requireProfileCompletion={true}>
               <ProjectManagement />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/tasks" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <TodoList />
             </ProtectedRoute>
           } 
         />
