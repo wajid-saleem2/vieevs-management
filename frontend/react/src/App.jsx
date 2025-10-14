@@ -57,6 +57,14 @@ function App() {
             </ProtectedRoute>
           } 
         />
+        <Route 
+          path="/my-profile" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <ViewProfile />
+            </ProtectedRoute>
+          } 
+        />
         
         {/* Catch all - redirect to login */}
         <Route path="*" element={<Navigate to="/" replace />} />

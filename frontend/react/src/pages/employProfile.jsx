@@ -76,6 +76,8 @@ const ViewProfile = () => {
   }
 
   if (error) {
+    const isHROrAdmin = currentUser?.role === 'HR' || currentUser?.is_superuser;
+    
     return (
       <div className="min-h-screen flex bg-gray-100">
         <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
@@ -89,12 +91,21 @@ const ViewProfile = () => {
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <p className="text-red-600 text-lg mb-4">{error}</p>
-              <button
-                onClick={() => navigate('/employDetails')}
-                className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
-              >
-                Back to Employees
-              </button>
+              {isHROrAdmin ? (
+                <button
+                  onClick={() => navigate('/employDetails')}
+                  className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                >
+                  Back to Employees
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate('/dashboard')}
+                  className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                >
+                  Back to Dashboard
+                </button>
+              )}
             </div>
           </div>
         </main>
@@ -103,6 +114,10 @@ const ViewProfile = () => {
   }
 
   if (!employee) return null;
+
+  // Check if user is HR or Admin (to show back button)
+  const isHROrAdmin = currentUser?.role === 'HR' || currentUser?.is_superuser;
+  const isViewingOwnProfile = !id; // If no ID in URL, viewing own profile
 
   return (
     <div className="min-h-screen flex bg-gray-100">
@@ -118,14 +133,19 @@ const ViewProfile = () => {
         <div className="p-8">
           {/* Header */}
           <div className="mb-6">
-            <button
-              onClick={() => navigate('/employDetails')}
-              className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-4"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Employees
-            </button>
-            <h1 className="text-3xl font-bold text-gray-800">Employee Profile</h1>
+            {/* Show back button only for HR/Admin viewing employee profiles */}
+            {isHROrAdmin && !isViewingOwnProfile && (
+              <button
+                onClick={() => navigate('/employDetails')}
+                className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-4 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to Employees
+              </button>
+            )}
+            <h1 className="text-3xl font-bold text-gray-800">
+              {isViewingOwnProfile ? 'My Profile' : 'Employee Profile'}
+            </h1>
           </div>
 
           <div className="bg-white shadow-lg rounded-2xl overflow-hidden">

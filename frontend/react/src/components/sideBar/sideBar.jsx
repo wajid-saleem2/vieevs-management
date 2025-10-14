@@ -1,4 +1,5 @@
  import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import {
    ClipboardCheck,
     Home,
@@ -6,16 +7,27 @@ import {
     ListTodoIcon,
     Settings ,
     LogOut,
-    Users
+    Users,
+    UserCircle
     } from "lucide-react";
+import API from '../../api.config';
 
 
 export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
   const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const currentUser = API.getCurrentUser();
+    setUser(currentUser);
+  }, []);
 
   const sidetab =
     "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ";
   const active = "bg-white/20 text-white ";
+
+  // Check if user is HR or Admin
+  const isHROrAdmin = user?.role === 'HR' || user?.is_superuser;
 
   return (
     <div
@@ -46,6 +58,39 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             {!collapsed && <span>Home</span>}
           </NavLink>
 
+          {/* Conditional rendering based on user role */}
+          {isHROrAdmin ? (
+            // HR/Admin sees Employee Details
+            <NavLink
+              to="/employDetails"
+              className={({ isActive }) =>
+                `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                  collapsed ? "justify-center" : ""
+                }`
+              }
+            >
+              <span className="inline-flex w-5 h-5 items-center justify-center ">
+                <Users alt="employees" className="w-5 h-5 " />
+              </span>
+              {!collapsed && <span>Employees</span>}
+            </NavLink>
+          ) : (
+            // Regular employees see My Profile
+            <NavLink
+              to="/my-profile"
+              className={({ isActive }) =>
+                `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                  collapsed ? "justify-center" : ""
+                }`
+              }
+            >
+              <span className="inline-flex w-5 h-5 items-center justify-center ">
+                <UserCircle alt="profile" className="w-5 h-5 " />
+              </span>
+              {!collapsed && <span>My Profile</span>}
+            </NavLink>
+          )}
+
           {/* <NavLink
             to="/taskMangement"
             className={({ isActive }) =>
@@ -59,20 +104,6 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </span>
             {!collapsed && <span>Task Management</span>}
           </NavLink> */}
-
-          <NavLink
-            to="/employDetails"
-            className={({ isActive }) =>
-              `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
-                collapsed ? "justify-center" : ""
-              }`
-            }
-          >
-            <span className="inline-flex w-5 h-5 items-center justify-center ">
-              <User2Icon alt="user" className="w-5 h-5 " />
-            </span>
-            {!collapsed && <span>Employs</span>}
-          </NavLink>
 
           {/* <NavLink
             to="/leftEmploys"
