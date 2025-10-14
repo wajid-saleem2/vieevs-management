@@ -16,6 +16,8 @@ export default function EmployDetails() {
   const [statusFilter, setStatusFilter] = useState('ALL'); // ALL | ACTIVE | INACTIVE
   const [profileFilter, setProfileFilter] = useState('ALL'); // ALL | COMPLETE | INCOMPLETE
   const [roleFilter, setRoleFilter] = useState('ALL'); // ALL | HR | PROJECT_MANAGER | EMPLOYEE
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
 
   useEffect(() => {
     const userData = API.getCurrentUser();
@@ -112,6 +114,17 @@ export default function EmployDetails() {
       if (roleFilter === 'EMPLOYEE') return key.includes('EMPLOYEE');
       return true;
     });
+
+  useEffect(() => {
+    const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+    if (currentPage < 1) setCurrentPage(1);
+  }, [filteredEmployees.length]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedEmployees = filteredEmployees.slice(startIndex, endIndex);
 
   return (
     <div className="min-h-screen flex bg-gray-100">
@@ -211,7 +224,7 @@ export default function EmployDetails() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {filteredEmployees.map((employee, index) => (
+                    {paginatedEmployees.map((employee, index) => (
                       <tr 
                         key={employee.id} 
                         className={`hover:bg-gray-50 transition-colors ${
@@ -294,11 +307,30 @@ export default function EmployDetails() {
               </div>
               
               {/* Summary */}
-              <div className="bottom-0 w-full bg-gray-50 px-6 py-3 border-t border-gray-200">
+              <div className="bottom-0 w-full bg-gray-50 px-6 py-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <p className="text-sm text-gray-600">
                   Showing <span className="font-semibold">{filteredEmployees.length}</span> of{' '}
                   <span className="font-semibold">{employees.length}</span> employees
                 </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className={`px-4 py-2 rounded border text-sm ${currentPage === 1 ? 'opacity-50 cursor-not-allowed rounded-lg' : ' bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg'}`}
+                  >
+                    Prev
+                  </button>
+                  <span className="text-sm text-gray-700">
+                    Page <span className="font-semibold">{currentPage}</span> of <span className="font-semibold">{totalPages}</span>
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className={`px-4 py-2 rounded border text-sm ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed rounded-lg' : 'bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg'}`}
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             </div>
           )}
