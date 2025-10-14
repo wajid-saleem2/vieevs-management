@@ -49,6 +49,31 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  // Format CNIC: #####-#######-#
+  const formatCNIC = (value) => {
+    const digits = value.replace(/\D/g, '');
+    if (digits.length <= 5) return digits;
+    if (digits.length <= 12) return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+    return `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12, 13)}`;
+  };
+
+  // Format Phone: 0000-0000000
+  const formatPhone = (value) => {
+    const digits = value.replace(/\D/g, '');
+    if (digits.length <= 4) return digits;
+    return `${digits.slice(0, 4)}-${digits.slice(4, 11)}`;
+  };
+
+  const handleCNICChange = (value) => {
+    const formatted = formatCNIC(value);
+    handleChange('idCardNumber', formatted);
+  };
+
+  const handlePhoneChange = (field, value) => {
+    const formatted = formatPhone(value);
+    handleChange(field, formatted);
+  };
+
   const handleFileChange = (field, file) => {
     setFormData(prev => ({ ...prev, [field]: file }));
     if (file && file.type.startsWith('image/')) {
@@ -71,7 +96,8 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
       case 1: {
         if (!f.name) return 'Full Name is required';
         if (!f.fatherName) return "Father's Name is required";
-        if (!f.idCardNumber || f.idCardNumber.length !== 13) return 'Valid 13-digit ID Card Number is required';
+        if (!f.idCardNumber) return 'CNIC is required';
+        if (!/^\d{5}-\d{7}-\d{1}$/.test(f.idCardNumber)) return 'CNIC must be in format: #####-#######-#';
         if (!f.idPicFront) return 'ID Pic Front is required';
         if (!f.idPicBack) return 'ID Pic Back is required';
         return null;
@@ -80,7 +106,9 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
         if (!f.addressPermanent) return 'Address as per CNIC is required';
         if (!f.addressPresent) return 'Present Address is required';
         if (!f.phoneNumber) return 'Phone Number is required';
+        if (!/^\d{4}-\d{7}$/.test(f.phoneNumber)) return 'Phone must be in format: 0000-0000000';
         if (!f.emergencyPhoneNumber) return 'Emergency Phone is required';
+        if (!/^\d{4}-\d{7}$/.test(f.emergencyPhoneNumber)) return 'Emergency Phone must be in format: 0000-0000000';
         if (!f.email) return 'Email is required';
         return null;
       }
@@ -273,17 +301,16 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
         />
       </div>
       <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">ID Card Number:<span className="text-red-500">*</span></label>
+        <label className="block text-sm font-medium text-gray-700 w-1/4">CNIC Number:<span className="text-red-500">*</span></label>
         <input
           type="text"
           value={formData.idCardNumber}
-          onChange={(e) => handleChange('idCardNumber', e.target.value)}
+          onChange={(e) => handleCNICChange(e.target.value)}
           onKeyPress={handleKeyPress}
-          placeholder="Enter 13 Digit CNIC number without Dashes"
+          placeholder="12345-1234567-1"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
           required
-            onBlur={()=>error(formData.idCardNumber)}
-            maxLength={13}
+          maxLength={15}
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -371,10 +398,11 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
         <input
           type="tel"
           value={formData.phoneNumber}
-          onChange={(e) => handleChange('phoneNumber', e.target.value)}
-          placeholder="00923001234567"
+          onChange={(e) => handlePhoneChange('phoneNumber', e.target.value)}
+          placeholder="0300-1234567"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
           required
+          maxLength={12}
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -382,10 +410,11 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
         <input
           type="tel"
           value={formData.emergencyPhoneNumber}
-          onChange={(e) => handleChange('emergencyPhoneNumber', e.target.value)}
-          placeholder="00923001234567"
+          onChange={(e) => handlePhoneChange('emergencyPhoneNumber', e.target.value)}
+          placeholder="0300-1234567"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
           required
+          maxLength={12}
         />
       </div>
       <div className="mb-4 flex items-center">
