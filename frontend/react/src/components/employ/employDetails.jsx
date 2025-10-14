@@ -131,6 +131,7 @@ export default function EmployDetails() {
                       <th className="px-6 py-4 text-left text-sm font-semibold">Designation</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Email</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Phone</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold">Role</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Status</th>
                       <th className="px-6 py-4 text-center text-sm font-semibold">Actions</th>
                     </tr>
@@ -157,6 +158,9 @@ export default function EmployDetails() {
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-700">
                           {employee.phone_number || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-700">
+                          {employee.user_role || 'N/A'}
                         </td>
                         <td className="px-6 py-4">
                           <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
