@@ -3,9 +3,68 @@ from .models import Team, TeamMember, Project, Task
 from accounts.serializers import UserSerializer
 
 
+class TeamMemberUserSerializer(serializers.Serializer):
+    """Custom serializer for team member with employee profile data"""
+    id = serializers.IntegerField()
+    email = serializers.EmailField()
+    username = serializers.CharField()
+    role = serializers.CharField()
+    is_active = serializers.BooleanField()
+    created_at = serializers.DateTimeField()
+    # Computed fields
+    role_display = serializers.SerializerMethodField()
+    has_employee_profile = serializers.SerializerMethodField()
+    is_profile_completed = serializers.SerializerMethodField()
+    # Employee profile fields
+    full_name = serializers.SerializerMethodField()
+    employee_code = serializers.SerializerMethodField()
+    designation = serializers.SerializerMethodField()
+    department = serializers.SerializerMethodField()
+    
+    def get_role_display(self, obj):
+        """Get role display name"""
+        if obj.is_superuser:
+            return 'Administrator'
+        return obj.get_role_display() if obj.role else 'No Role'
+    
+    def get_has_employee_profile(self, obj):
+        """Check if user has employee profile"""
+        return hasattr(obj, 'employee_profile')
+    
+    def get_is_profile_completed(self, obj):
+        """Check if employee profile is completed"""
+        if hasattr(obj, 'employee_profile'):
+            return obj.employee_profile.is_profile_completed
+        return False
+    
+    def get_full_name(self, obj):
+        """Get employee full name if profile exists"""
+        if hasattr(obj, 'employee_profile'):
+            return obj.employee_profile.full_name
+        return None
+    
+    def get_employee_code(self, obj):
+        """Get employee code if profile exists"""
+        if hasattr(obj, 'employee_profile'):
+            return obj.employee_profile.employee_code
+        return None
+    
+    def get_designation(self, obj):
+        """Get designation if profile exists"""
+        if hasattr(obj, 'employee_profile'):
+            return obj.employee_profile.designation
+        return None
+    
+    def get_department(self, obj):
+        """Get department if profile exists"""
+        if hasattr(obj, 'employee_profile'):
+            return obj.employee_profile.department
+        return None
+
+
 class TeamMemberSerializer(serializers.ModelSerializer):
     """Serializer for team members with role"""
-    employee = UserSerializer(read_only=True)
+    employee = TeamMemberUserSerializer(read_only=True)
     employee_id = serializers.IntegerField(write_only=True)
 
     class Meta:

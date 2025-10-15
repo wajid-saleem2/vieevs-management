@@ -584,13 +584,53 @@ export default function TeamManagement() {
                 {selectedTeam.members && selectedTeam.members.length > 0 ? (
                   <div className="space-y-2 max-h-60 overflow-y-auto">
                     {selectedTeam.members.map((member) => (
-                      <div key={member.id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                        <div>
-                          <p className="text-sm font-medium text-gray-800">
-                            {member.employee?.employee?.full_name || member.employee?.email}
-                          </p>
-                          <p className="text-xs text-gray-500">{member.role}</p>
+                      <div key={member.id} className="flex justify-between items-center p-3 bg-gray-50 rounded border border-gray-200">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="text-sm font-semibold text-gray-800">
+                              {member.employee?.full_name || member.employee?.username || member.employee?.email || 'N/A'}
+                            </p>
+                            <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded">
+                              {member.role}
+                            </span>
+                               <span className="font-medium">Employee Code:</span> {member.employee.employee_code}
+                              <span className="font-medium">Designation:</span> {member.employee.designation}
+
+
+                          </div>
+                          <div className="flex flex-col gap-0.5 text-xs text-gray-600">
+                            {/* <p>
+                              <span className="font-medium">Email:</span> {member.employee?.email || 'N/A'}
+                            </p> */}
+                            {/* {member.employee?.employee_code && (
+                              <p>
+                                <span className="font-medium">Employee Code:</span> {member.employee.employee_code}
+                              </p>
+                            )} */}
+                            {/* {member.employee?.designation && (
+                              <p>
+                                <span className="font-medium">Designation:</span> {member.employee.designation}
+                              </p>
+                            )} */}
+                            {/* {member.employee?.department && (
+                              <p>
+                                <span className="font-medium">Department:</span> {member.employee.department}
+                              </p>
+                            )} */}
+                            {/* <p>
+                              <span className="font-medium">Profile:</span> {member.employee?.is_profile_completed ? '✓ Completed' : '✗ Incomplete'}
+                            </p> */}
+                          </div>
                         </div>
+                        {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
+                          <button
+                            onClick={() => handleRemoveMember(selectedTeam.id, member.id)}
+                            className="ml-2 p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Remove member"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
