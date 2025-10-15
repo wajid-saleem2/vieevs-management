@@ -11,6 +11,7 @@ import TaskMangement from "./components/task/taskMangement";
 import TodoList from "./components/task/TodoList";
 import TeamManagement from "./components/team/TeamManagement";
 import ProjectManagement from "./components/project/ProjectManagement";
+import ProjectDetails from "./components/project/ProjectDetails";
 
 function App() {
   return (
@@ -99,6 +100,14 @@ function App() {
           element={
             <ProtectedRoute requireProfileCompletion={true}>
               <ProjectManagement />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/project/:id" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <ProjectDetails />
             </ProtectedRoute>
           } 
         />

@@ -267,6 +267,13 @@ export default function ProjectManagement() {
                           {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) ? (
                             <div className="flex items-center justify-center gap-2">
                               <button
+                                onClick={() => navigate(`/project/${project.id}`)}
+                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="View Details"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+                              <button
                                 onClick={() => handleEditClick(project)}
                                 className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
                                 title="Edit"
@@ -282,7 +289,15 @@ export default function ProjectManagement() {
                               </button>
                             </div>
                           ) : (
-                            <div className="text-center text-xs text-gray-400">No actions</div>
+                            <div className="flex items-center justify-center">
+                              <button
+                                onClick={() => navigate(`/project/${project.id}`)}
+                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="View Details"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+                            </div>
                           )}
                         </td>
                       </tr>
