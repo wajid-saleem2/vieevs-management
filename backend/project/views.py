@@ -60,6 +60,20 @@ class TeamViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
 
+        # Check if member already exists in the team
+        employee_id = request.data.get('employee_id')
+        if employee_id:
+            existing_member = TeamMember.objects.filter(
+                team=team,
+                employee_id=employee_id
+            ).first()
+            
+            if existing_member:
+                return Response(
+                    {'error': 'This member is already part of the team'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
         serializer = TeamMemberSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save(team=team)
