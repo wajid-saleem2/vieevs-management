@@ -143,21 +143,52 @@ class ProjectSerializer(serializers.ModelSerializer):
 class TaskSerializer(serializers.ModelSerializer):
     """Serializer for Task model (daily todo list)"""
     created_by = UserSerializer(read_only=True)
+    assigned_to = UserSerializer(read_only=True)
     project = ProjectSerializer(read_only=True)
     project_id = serializers.IntegerField(write_only=True)
+    assigned_to_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
 
     class Meta:
         model = Task
         fields = [
             'id', 'title', 'description', 'project', 'project_id',
-            'created_by', 'status', 'date', 'created_at', 'updated_at'
+            'created_by', 'assigned_to', 'assigned_to_id', 'status', 'date', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_by', 'date', 'created_at', 'updated_at']
 
 
 class TaskCreateUpdateSerializer(serializers.ModelSerializer):
     """Serializer for creating/updating tasks"""
+    assigned_to_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
+    
     class Meta:
         model = Task
-        fields = ['id', 'title', 'description', 'project', 'status']
+        fields = ['id', 'title', 'description', 'project', 'assigned_to_id', 'status']
         read_only_fields = ['id']
+    
+    def create(self, validated_data):
+        print("=== TaskCreateUpdateSerializer.create called ===")
+        print(f"validated_data: {validated_data}")
+        
+        assigned_to_id = validated_data.pop('assigned_to_id', None)
+        print(f"assigned_to_id: {assigned_to_id}")
+        
+        task = Task.objects.create(**validated_data)
+        print(f"Task created: {task.id}, title: {task.title}")
+        
+        if assigned_to_id:
+            task.assigned_to_id = assigned_to_id
+            task.save()
+            print(f"Task assigned to user {assigned_to_id}")
+        
+        print(f"Final task: {task}")
+        return task
+    
+    def update(self, instance, validated_data):
+        assigned_to_id = validated_data.pop('assigned_to_id', None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if 'assigned_to_id' in self.initial_data:
+            instance.assigned_to_id = assigned_to_id
+        instance.save()
+        return instance

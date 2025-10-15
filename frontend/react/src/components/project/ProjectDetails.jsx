@@ -13,7 +13,8 @@ import {
   Circle,
   Edit,
   Trash2,
-  Plus
+  Plus,
+  X
 } from 'lucide-react';
 
 export default function ProjectDetails() {
@@ -25,6 +26,13 @@ export default function ProjectDetails() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
+  const [assignTaskForm, setAssignTaskForm] = useState({
+    title: '',
+    description: '',
+    assigned_to: '',
+    status: 'Pending'
+  });
 
   const statusColors = {
     'Planning': 'bg-blue-100 text-blue-700',
@@ -91,6 +99,42 @@ export default function ProjectDetails() {
       console.error('Failed to delete task:', error);
       alert(error.message || 'Failed to delete task');
     }
+  };
+
+  const handleAssignTask = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    try {
+      const taskData = {
+        title: assignTaskForm.title,
+        description: assignTaskForm.description,
+        project: parseInt(id),
+        assigned_to_id: assignTaskForm.assigned_to ? parseInt(assignTaskForm.assigned_to) : null,
+        status: assignTaskForm.status
+      };
+      
+      console.log('Sending task data:', taskData);
+      console.log('assignTaskForm state:', assignTaskForm);
+      
+      await API.createTask(taskData);
+      setShowAssignTaskModal(false);
+      resetAssignTaskForm();
+      await fetchProjectDetails();
+      alert('Task assigned successfully!');
+    } catch (error) {
+      console.error('Failed to assign task:', error);
+      setError(error.message || 'Failed to assign task');
+    }
+  };
+
+  const resetAssignTaskForm = () => {
+    setAssignTaskForm({
+      title: '',
+      description: '',
+      assigned_to: '',
+      status: 'Pending'
+    });
   };
 
   const handleStatusChange = async (taskId, newStatus) => {
@@ -327,13 +371,15 @@ export default function ProjectDetails() {
             <div className="p-6 border-b border-gray-200">
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-bold text-gray-800">Project Tasks</h2>
-                <button
-                  onClick={() => navigate('/tasks')}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add Task
-                </button>
+                {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
+                  <button
+                    onClick={() => setShowAssignTaskModal(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Assign Task
+                  </button>
+                )}
               </div>
             </div>
 
@@ -343,6 +389,7 @@ export default function ProjectDetails() {
                   <tr>
                     <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Task</th>
                     <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Assigned To</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Created By</th>
                     <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Status</th>
                     <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Date</th>
                     <th className="px-6 py-3 text-center text-sm font-semibold text-gray-700">Actions</th>
@@ -351,10 +398,10 @@ export default function ProjectDetails() {
                 <tbody className="divide-y divide-gray-200">
                   {tasks.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-6 py-12 text-center">
+                      <td colSpan={6} className="px-6 py-12 text-center">
                         <Circle className="w-12 h-12 text-gray-400 mx-auto mb-3" />
                         <p className="text-gray-500">No tasks found for this project</p>
-                        <p className="text-sm text-gray-400 mt-1">Create tasks to get started</p>
+                        <p className="text-sm text-gray-400 mt-1">Assign tasks to get started</p>
                       </td>
                     </tr>
                   ) : (
@@ -375,6 +422,18 @@ export default function ProjectDetails() {
                                 )}
                               </div>
                             </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            {task.assigned_to ? (
+                              <div>
+                                <p className="text-sm font-medium text-blue-700">
+                                  {task.assigned_to.full_name || task.assigned_to.username || task.assigned_to.email}
+                                </p>
+                                <p className="text-xs text-gray-500">{task.assigned_to.role_display}</p>
+                              </div>
+                            ) : (
+                              <p className="text-sm text-gray-400 italic">Unassigned</p>
+                            )}
                           </td>
                           <td className="px-6 py-4">
                             <p className="text-sm text-gray-700">{task.created_by?.username || task.created_by?.email}</p>
@@ -452,6 +511,121 @@ export default function ProjectDetails() {
           </div>
         </div>
       </main>
+
+      {/* Assign Task Modal */}
+      {showAssignTaskModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-bold text-gray-800">Assign New Task</h2>
+                <button
+                  onClick={() => {
+                    setShowAssignTaskModal(false);
+                    resetAssignTaskForm();
+                    setError('');
+                  }}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              {error && (
+                <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handleAssignTask}>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Task Title <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={assignTaskForm.title}
+                      onChange={(e) => setAssignTaskForm(prev => ({ ...prev, title: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="e.g., Implement login page"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Description
+                    </label>
+                    <textarea
+                      value={assignTaskForm.description}
+                      onChange={(e) => setAssignTaskForm(prev => ({ ...prev, description: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      rows={4}
+                      placeholder="Add task details..."
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Assign To
+                    </label>
+                    <select
+                      value={assignTaskForm.assigned_to}
+                      onChange={(e) => setAssignTaskForm(prev => ({ ...prev, assigned_to: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Unassigned</option>
+                      {project.team.members && project.team.members.map((member) => (
+                        <option key={member.id} value={member.employee?.id}>
+                          {member.employee?.full_name || member.employee?.username || member.employee?.email} - {member.role}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">Select a team member or leave unassigned</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Status <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={assignTaskForm.status}
+                      onChange={(e) => setAssignTaskForm(prev => ({ ...prev, status: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    >
+                      <option value="Pending">Pending</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Completed">Completed</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAssignTaskModal(false);
+                      resetAssignTaskForm();
+                      setError('');
+                    }}
+                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                  >
+                    Assign Task
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
