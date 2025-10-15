@@ -28,7 +28,15 @@ export default function ProjectDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
+  const [showEditTaskModal, setShowEditTaskModal] = useState(false);
+  const [selectedTask, setSelectedTask] = useState(null);
   const [assignTaskForm, setAssignTaskForm] = useState({
+    title: '',
+    description: '',
+    assigned_to: '',
+    status: 'Pending'
+  });
+  const [editTaskForm, setEditTaskForm] = useState({
     title: '',
     description: '',
     assigned_to: '',
@@ -95,7 +103,10 @@ export default function ProjectDetails() {
 
     try {
       await API.deleteTask(taskId);
-      await fetchProjectDetails();
+      
+      // Remove the task from local state without refetching
+      setTasks(prevTasks => prevTasks.filter(task => task.id !== taskId));
+      
       alert('Task deleted successfully!');
     } catch (error) {
       console.error('Failed to delete task:', error);
@@ -116,10 +127,16 @@ export default function ProjectDetails() {
         status: assignTaskForm.status
       };
       
-      await API.createTask(taskData);
+      const createdTask = await API.createTask(taskData);
+      
+      // Refetch the created task with full nested data (includes date and assigned_to details)
+      const newTask = await API.getTask(createdTask.id);
+      
+      // Add the new task to local state
+      setTasks(prevTasks => [...prevTasks, newTask]);
+      
       setShowAssignTaskModal(false);
       resetAssignTaskForm();
-      await fetchProjectDetails();
       alert('Task assigned successfully!');
     } catch (error) {
       console.error('Failed to assign task:', error);
@@ -136,10 +153,74 @@ export default function ProjectDetails() {
     });
   };
 
+  const handleEditTask = (task) => {
+    setSelectedTask(task);
+    setEditTaskForm({
+      title: task.title,
+      description: task.description || '',
+      assigned_to: task.assigned_to?.id || '',
+      status: task.status
+    });
+    setShowEditTaskModal(true);
+  };
+
+  const handleUpdateTask = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    try {
+      const taskData = {
+        title: editTaskForm.title,
+        description: editTaskForm.description,
+        project: parseInt(id),
+        assigned_to_id: editTaskForm.assigned_to ? parseInt(editTaskForm.assigned_to) : null,
+        status: editTaskForm.status
+      };
+      
+      await API.updateTask(selectedTask.id, taskData);
+      
+      // Refetch the updated task with full nested data
+      const updatedTask = await API.getTask(selectedTask.id);
+      
+      // Update the task in the local state
+      setTasks(prevTasks => 
+        prevTasks.map(task => 
+          task.id === selectedTask.id ? updatedTask : task
+        )
+      );
+      
+      setShowEditTaskModal(false);
+      setSelectedTask(null);
+      resetEditTaskForm();
+      alert('Task updated successfully!');
+    } catch (error) {
+      console.error('Failed to update task:', error);
+      setError(error.message || 'Failed to update task');
+    }
+  };
+
+  const resetEditTaskForm = () => {
+    setEditTaskForm({
+      title: '',
+      description: '',
+      assigned_to: '',
+      status: 'Pending'
+    });
+  };
+
   const handleStatusChange = async (taskId, newStatus) => {
     try {
       await API.updateTask(taskId, { status: newStatus });
-      await fetchProjectDetails();
+      
+      // Refetch the task with full nested data
+      const updatedTask = await API.getTask(taskId);
+      
+      // Update the task in local state
+      setTasks(prevTasks => 
+        prevTasks.map(task => 
+          task.id === taskId ? updatedTask : task
+        )
+      );
     } catch (error) {
       console.error('Failed to update task status:', error);
       alert(error.message || 'Failed to update task status');
@@ -529,13 +610,13 @@ export default function ProjectDetails() {
                           </td>
                           <td className="px-6 py-4">
                             <p className="text-sm text-gray-600">
-                              {new Date(task.date).toLocaleDateString()}
+                              {task.date ? new Date(task.date).toLocaleDateString() : 'N/A'}
                             </p>
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex items-center justify-center gap-2">
                               <button
-                                onClick={() => navigate(`/tasks`)}
+                                onClick={() => handleEditTask(task)}
                                 className="p-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
                                 title="Edit Task"
                               >
@@ -670,6 +751,123 @@ export default function ProjectDetails() {
                     className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
                   >
                     Assign Task
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Task Modal */}
+      {showEditTaskModal && selectedTask && (
+        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-bold text-gray-800">Edit Task</h2>
+                <button
+                  onClick={() => {
+                    setShowEditTaskModal(false);
+                    setSelectedTask(null);
+                    resetEditTaskForm();
+                    setError('');
+                  }}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              {error && (
+                <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handleUpdateTask}>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Task Title <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={editTaskForm.title}
+                      onChange={(e) => setEditTaskForm(prev => ({ ...prev, title: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="e.g., Implement login page"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Description
+                    </label>
+                    <textarea
+                      value={editTaskForm.description}
+                      onChange={(e) => setEditTaskForm(prev => ({ ...prev, description: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      rows={4}
+                      placeholder="Add task details..."
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Assign To
+                    </label>
+                    <select
+                      value={editTaskForm.assigned_to}
+                      onChange={(e) => setEditTaskForm(prev => ({ ...prev, assigned_to: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Unassigned</option>
+                      {project.team.members && project.team.members.map((member) => (
+                        <option key={member.id} value={member.employee?.id}>
+                          {member.employee?.full_name || member.employee?.username || member.employee?.email} - {member.role}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">Select a team member or leave unassigned</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Status <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={editTaskForm.status}
+                      onChange={(e) => setEditTaskForm(prev => ({ ...prev, status: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    >
+                      <option value="Pending">Pending</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Completed">Completed</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowEditTaskModal(false);
+                      setSelectedTask(null);
+                      resetEditTaskForm();
+                      setError('');
+                    }}
+                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                  >
+                    Update Task
                   </button>
                 </div>
               </form>
