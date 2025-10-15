@@ -30,7 +30,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
 
   // Check if user is HR or Admin
   const isHROrAdmin = user?.role === 'HR' || user?.role_display === 'Administrator'
-  const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
+  const isHRAdminOrPM = user?.role === 'HR' || user?.role_display === 'Administrator' || user?.role === 'PM' || user?.is_superuser;
 
   return (
     <div
