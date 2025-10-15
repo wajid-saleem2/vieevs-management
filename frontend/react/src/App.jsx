@@ -12,6 +12,8 @@ import TodoList from "./components/task/TodoList";
 import TeamManagement from "./components/team/TeamManagement";
 import ProjectManagement from "./components/project/ProjectManagement";
 import ProjectDetails from "./components/project/ProjectDetails";
+import Attendance from "./components/attendance/attendance";
+
 
 function App() {
   return (
@@ -119,7 +121,14 @@ function App() {
             </ProtectedRoute>
           } 
         />
-        
+        <Route 
+          path="/Attendance" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <Attendance />
+            </ProtectedRoute>
+          } 
+        />
         {/* Catch all - redirect to login */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

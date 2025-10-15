@@ -14,6 +14,7 @@ import {
   Edit,
   Trash2,
   Plus,
+  Search,
   X
 } from 'lucide-react';
 
@@ -33,6 +34,7 @@ export default function ProjectDetails() {
     assigned_to: '',
     status: 'Pending'
   });
+  const [assigneeQuery, setAssigneeQuery] = useState('');
 
   const statusColors = {
     'Planning': 'bg-blue-100 text-blue-700',
@@ -210,6 +212,29 @@ export default function ProjectDetails() {
 
   const stats = getTaskStats();
   const daysRemaining = getDaysRemaining();
+  const visibleTasks = (assigneeQuery.trim()
+    ? tasks.filter((t) => {
+        const q = assigneeQuery.trim().toLowerCase();
+        const assigned = t.assigned_to || {};
+        const creator = t.created_by || {};
+        const a = assigned.employee || assigned; // handle nested shape
+        const c = creator.employee || creator;
+        const makeHaystack = (obj) => [
+          obj.full_name,
+          obj.username,
+          obj.email,
+          obj.employee_code,
+          obj.designation,
+          obj.role_display || obj.role,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        const assignedText = makeHaystack(a);
+        const creatorText = makeHaystack(c);
+        return assignedText.includes(q) || creatorText.includes(q);
+      })
+    : tasks);
 
   return (
     <div className="min-h-screen flex bg-gray-100">
@@ -366,43 +391,62 @@ export default function ProjectDetails() {
           {/* Tasks Table */}
           <div className="bg-white rounded-lg shadow">
             <div className="p-6 border-b border-gray-200">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center gap-3">
                 <h2 className="text-xl font-bold text-gray-800">Project Tasks</h2>
-                {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={assigneeQuery}
+                      onChange={(e) => setAssigneeQuery(e.target.value)}
+                      placeholder="Search by employee name"
+                      className="pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    />
+                  </div>
                   <button
-                    onClick={() => setShowAssignTaskModal(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
+                    type="button"
+                    onClick={() => setAssigneeQuery((q) => q)}
+                    className="px-3 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
                   >
-                    <Plus className="w-4 h-4" />
-                    Assign Task
+                    Search
                   </button>
-                )}
+                  {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
+                    <button
+                      onClick={() => setShowAssignTaskModal(true)}
+                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Assign Task
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
+                <thead className="bg-gradient-to-br from-blue-500 to-purple-600 border-b border-gray-200">
                   <tr>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Task</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Assigned To</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Created By</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Status</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Date</th>
-                    <th className="px-6 py-3 text-center text-sm font-semibold text-gray-700">Actions</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Task</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Assigned To</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Created By</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Status</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Date</th>
+                    <th className="px-6 py-3 text-center text-sm font-semibold text-white">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {tasks.length === 0 ? (
+                  {visibleTasks.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-6 py-12 text-center">
                         <Circle className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                        <p className="text-gray-500">No tasks found for this project</p>
+                        <p className="text-gray-500">No tasks found{assigneeQuery.trim() ? ' for this employee' : ' for this project'}</p>
                         <p className="text-sm text-gray-400 mt-1">Assign tasks to get started</p>
                       </td>
                     </tr>
                   ) : (
-                    tasks.map((task) => {
+                    visibleTasks.map((task) => {
                       const StatusIcon = taskStatusIcons[task.status] || Circle;
                       return (
                         <tr key={task.id} className="hover:bg-gray-50 transition-colors">
