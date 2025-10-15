@@ -17,6 +17,7 @@ export default function TodoList() {
   const [selectedTask, setSelectedTask] = useState(null);
   const [filterProject, setFilterProject] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterAssignment, setFilterAssignment] = useState('all');
   const [error, setError] = useState('');
 
   const [taskForm, setTaskForm] = useState({
@@ -164,7 +165,10 @@ export default function TodoList() {
   const filteredTasks = tasks.filter(task => {
     const matchesProject = filterProject === 'all' || task.project.id === parseInt(filterProject);
     const matchesStatus = filterStatus === 'all' || task.status === filterStatus;
-    return matchesProject && matchesStatus;
+    const matchesAssignment = filterAssignment === 'all' || 
+      (filterAssignment === 'assigned' && task.assigned_to !== null) ||
+      (filterAssignment === 'unassigned' && task.assigned_to === null);
+    return matchesProject && matchesStatus && matchesAssignment;
   });
 
   // Group tasks by status
@@ -265,7 +269,7 @@ export default function TodoList() {
           </div>
 
           {/* Filters */}
-          <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Project</label>
               <select
@@ -290,6 +294,18 @@ export default function TodoList() {
                 {statusOptions.map((status) => (
                   <option key={status.value} value={status.value}>{status.value}</option>
                 ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Assignment</label>
+              <select
+                value={filterAssignment}
+                onChange={(e) => setFilterAssignment(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">All Tasks</option>
+                <option value="assigned">Assigned Tasks</option>
+                <option value="unassigned">Unassigned Tasks</option>
               </select>
             </div>
           </div>
@@ -341,17 +357,7 @@ export default function TodoList() {
                           </td>
                           <td className="px-6 py-4">
                             {task.assigned_to ? (
-                              <div className="flex flex-col">
-                                <p className="text-sm font-medium text-gray-800">
-                                  {task.assigned_to.full_name || task.assigned_to.username || task.assigned_to.email}
-                                </p>
-                                {task.assigned_to.employee_code && (
-                                  <p className="text-xs text-gray-500">Code: {task.assigned_to.employee_code}</p>
-                                )}
-                                <p className="text-xs text-gray-500">
-                                  {task.assigned_to.role_display || task.assigned_to.role}
-                                </p>
-                              </div>
+                              <span className="text-sm font-semibold text-green-600">Assigned</span>
                             ) : (
                               <span className="text-sm text-gray-400 italic">Unassigned</span>
                             )}
