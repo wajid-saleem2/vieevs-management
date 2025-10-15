@@ -155,7 +155,17 @@ export default function TeamManagement() {
 
     try {
       await API.removeTeamMember(teamId, memberId);
-      fetchData();
+      
+      // Refresh all teams data
+      const teamsData = await API.getTeams();
+      setTeams(teamsData);
+      
+      // Update the selected team in the modal with fresh data
+      if (selectedTeam && selectedTeam.id === teamId) {
+        const updatedTeam = teamsData.find(team => team.id === teamId);
+        setSelectedTeam(updatedTeam);
+      }
+      
       alert('Member removed successfully!');
     } catch (error) {
       console.error('Failed to remove member:', error);

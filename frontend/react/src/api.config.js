@@ -92,9 +92,25 @@ class API {
 
   // Handle API response
   static async handleResponse(response) {
+    // Handle 204 No Content responses
+    if (response.status === 204) {
+      return null;
+    }
+
     const contentType = response.headers.get('content-type');
     const isJson = contentType && contentType.includes('application/json');
-    const data = isJson ? await response.json() : await response.text();
+    
+    // Only try to parse JSON if there's content
+    let data;
+    try {
+      data = isJson ? await response.json() : await response.text();
+    } catch (error) {
+      // If parsing fails and response is ok, return null (empty response)
+      if (response.ok) {
+        return null;
+      }
+      throw error;
+    }
 
     if (!response.ok) {
       // Handle validation errors (return object with field errors)
