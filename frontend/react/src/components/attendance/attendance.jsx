@@ -36,6 +36,7 @@ export default function Attendance() {
 
   // attendanceByDate: { [YYYY-MM-DD]: { [empId]: 'P'|'A'|'L'|'H' } }
   const [attendanceByDate, setAttendanceByDate] = useState({});
+  const [timeByDate, setTimeByDate] = useState({}); // { [date]: { [empId]: { h, m } } }
 
   const getStatus = (dateKey, empId) => attendanceByDate?.[dateKey]?.[empId] || '';
   const setStatus = (dateKey, empId, value) => {
@@ -44,6 +45,17 @@ export default function Attendance() {
       [dateKey]: {
         ...(prev[dateKey] || {}),
         [empId]: value,
+      },
+    }));
+  };
+
+  const getTime = (dateKey, empId) => timeByDate?.[dateKey]?.[empId] || { h: '', m: '', ampm: 'PM' };
+  const setTime = (dateKey, empId, next) => {
+    setTimeByDate((prev) => ({
+      ...prev,
+      [dateKey]: {
+        ...(prev[dateKey] || {}),
+        [empId]: { ...(prev[dateKey]?.[empId] || {}), ...next },
       },
     }));
   };
@@ -74,7 +86,14 @@ export default function Attendance() {
     const byDate = attendanceByDate?.[selectedDate] || {};
     const records = Object.entries(byDate)
       .filter(([, status]) => !!status)
-      .map(([employeeId, status]) => ({ employee_id: Number(employeeId), status }));
+      .map(([employeeId, status]) => {
+        const time = getTime(selectedDate, Number(employeeId));
+        const base = { employee_id: Number(employeeId), status };
+        if (status === 'P') {
+          return { ...base, hours: time.h || '', minutes: time.m || '', am_pm: time.ampm || 'AM' };
+        }
+        return base;
+      });
     return { date: selectedDate, records };
   };
 
@@ -107,10 +126,10 @@ export default function Attendance() {
         <div className="p-8">
           <h1 className="font-bold px-4 text-2xl">Attendance</h1>
 
-          <div className="max-w-5xl mx-auto mt-6 bg-white p-4 rounded-lg shadow">
+          <div className="max-w-5xl mx-auto mt-6 bg-gradient-to-br from-blue-500/50 to-purple-600/50 p-4 rounded-lg shadow">
             <div className="flex flex-wrap items-center gap-4 mb-4">
               <div className="flex items-center gap-2">
-                <label className="text-sm text-gray-700">Date</label>
+                <label className="text-sm text-white">Date</label>
                 <input
                   type="date"
                   value={selectedDate}
@@ -118,7 +137,7 @@ export default function Attendance() {
                   className="rounded-md border border-gray-300 bg-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-              <div className="ml-auto text-sm text-gray-600 flex items-center gap-3">
+              <div className="ml-auto text-sm text-white flex items-center gap-3">
                 <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-500 inline-block"/> P</span>
                 <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-yellow-500 inline-block"/> L</span>
                 <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-500 inline-block"/> A</span>
@@ -136,20 +155,22 @@ export default function Attendance() {
                     <th className="px-4 py-2 text-center text-xs font-semibold text-white">L</th>
                     <th className="px-4 py-2 text-center text-xs font-semibold text-white">A</th>
                     <th className="px-4 py-2 text-center text-xs font-semibold text-white">H</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-white">Time (HH::MM)</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-6 text-center text-sm text-gray-600">Loading employees...</td>
+                      <td colSpan={7} className="px-4 py-6 text-center text-sm text-gray-600">Loading employees...</td>
                     </tr>
                   ) : employees.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-6 text-center text-sm text-gray-600">No employees found</td>
+                      <td colSpan={7} className="px-4 py-6 text-center text-sm text-gray-600">No employees found</td>
                     </tr>
                   ) : employees.map((emp, idx) => {
                     const status = getStatus(selectedDate, emp.id);
                     const color = status === 'P' ? 'bg-green-50' : status === 'A' ? 'bg-red-50' : status === 'L' ? 'bg-yellow-50' : status === 'H' ? 'bg-blue-50' : '';
+                    const tm = getTime(selectedDate, emp.id);
                     return (
                       <tr key={emp.id} className={`hover:bg-gray-50 ${color}`}>
                         <td className="px-4 py-2 text-sm text-gray-700">{idx + 1}</td>
@@ -185,6 +206,49 @@ export default function Attendance() {
                             checked={status === 'H'}
                             onChange={(e) => setStatus(selectedDate, emp.id, e.target.checked ? 'H' : '')}
                           />
+                        </td>
+                        <td className="px-4 py-2 text-center">
+                          {status === 'P' ? (
+                            <div className="inline-flex items-center gap-2">
+                              <input
+                                type="number"
+                                min="1"
+                                max="12"
+                                placeholder="HH"
+                                value={tm.h}
+                                onChange={(e) => {
+                                  const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                  let num = digits === '' ? '' : Math.max(1, Math.min(12, parseInt(digits, 10)));
+                                  setTime(selectedDate, emp.id, { h: num === '' ? '' : String(num).padStart(2, '0') });
+                                }}
+                                className="w-14 px-2 py-1 border rounded"
+                              />
+                              <span className="text-gray-500">::</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max="59"
+                                placeholder="MM"
+                                value={tm.m}
+                                onChange={(e) => {
+                                  const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                  let num = digits === '' ? '' : Math.max(0, Math.min(59, parseInt(digits, 10)));
+                                  setTime(selectedDate, emp.id, { m: num === '' ? '' : String(num).padStart(2, '0') });
+                                }}
+                                className="w-14 px-2 py-1 border rounded"
+                              />
+                              <select
+                                value={tm.ampm || 'AM'}
+                                onChange={(e) => setTime(selectedDate, emp.id, { ampm: e.target.value })}
+                                className="px-2 py-1 border rounded"
+                              >
+                                <option value="AM">AM</option>
+                                <option value="PM">PM</option>
+                              </select>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-gray-400">--</span>
+                          )}
                         </td>
                       </tr>
                     );
