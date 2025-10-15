@@ -159,8 +159,11 @@ class TaskViewSet(viewsets.ModelViewSet):
             # PM can see tasks of their team's projects
             return Task.objects.filter(project__team__members__employee=user).distinct()
         else:
-            # Regular employees see only their own tasks
-            return Task.objects.filter(created_by=user)
+            # Regular employees see tasks they created OR tasks assigned to them
+            from django.db.models import Q
+            return Task.objects.filter(
+                Q(created_by=user) | Q(assigned_to=user)
+            ).distinct()
 
     def perform_create(self, serializer):
         """Create task - HR/PM can assign to team members, employees create their own tasks"""
