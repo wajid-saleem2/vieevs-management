@@ -142,8 +142,8 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 class TaskSerializer(serializers.ModelSerializer):
     """Serializer for Task model (daily todo list)"""
-    created_by = UserSerializer(read_only=True)
-    assigned_to = UserSerializer(read_only=True)
+    created_by = TeamMemberUserSerializer(read_only=True)
+    assigned_to = TeamMemberUserSerializer(read_only=True)
     project = ProjectSerializer(read_only=True)
     project_id = serializers.IntegerField(write_only=True)
     assigned_to_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
@@ -167,21 +167,11 @@ class TaskCreateUpdateSerializer(serializers.ModelSerializer):
         read_only_fields = ['id']
     
     def create(self, validated_data):
-        print("=== TaskCreateUpdateSerializer.create called ===")
-        print(f"validated_data: {validated_data}")
-        
         assigned_to_id = validated_data.pop('assigned_to_id', None)
-        print(f"assigned_to_id: {assigned_to_id}")
-        
         task = Task.objects.create(**validated_data)
-        print(f"Task created: {task.id}, title: {task.title}")
-        
         if assigned_to_id:
             task.assigned_to_id = assigned_to_id
             task.save()
-            print(f"Task assigned to user {assigned_to_id}")
-        
-        print(f"Final task: {task}")
         return task
     
     def update(self, instance, validated_data):

@@ -303,6 +303,7 @@ export default function TodoList() {
                     <th className="px-6 py-4 text-left text-sm font-semibold">Task</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold">Description</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold">Project</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold">Assigned To</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold">Status</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold">Date</th>
                     <th className="px-6 py-4 text-center text-sm font-semibold">Actions</th>
@@ -311,7 +312,7 @@ export default function TodoList() {
                 <tbody className="divide-y divide-gray-200">
                   {filteredTasks.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-6 py-12 text-center">
+                      <td colSpan={7} className="px-6 py-12 text-center">
                         <ListTodo className="w-16 h-16 text-gray-400 mx-auto mb-4" />
                         <p className="text-gray-500 text-lg">No tasks found</p>
                         <p className="text-gray-400 text-sm mt-2">Create your first task to get started!</p>
@@ -337,6 +338,23 @@ export default function TodoList() {
                           </td>
                           <td className="px-6 py-4">
                             <p className="text-sm font-medium text-blue-600">{task.project.name}</p>
+                          </td>
+                          <td className="px-6 py-4">
+                            {task.assigned_to ? (
+                              <div className="flex flex-col">
+                                <p className="text-sm font-medium text-gray-800">
+                                  {task.assigned_to.full_name || task.assigned_to.username || task.assigned_to.email}
+                                </p>
+                                {task.assigned_to.employee_code && (
+                                  <p className="text-xs text-gray-500">Code: {task.assigned_to.employee_code}</p>
+                                )}
+                                <p className="text-xs text-gray-500">
+                                  {task.assigned_to.role_display || task.assigned_to.role}
+                                </p>
+                              </div>
+                            ) : (
+                              <span className="text-sm text-gray-400 italic">Unassigned</span>
+                            )}
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex flex-col gap-2">

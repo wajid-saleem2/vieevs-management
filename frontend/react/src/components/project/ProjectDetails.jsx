@@ -114,9 +114,6 @@ export default function ProjectDetails() {
         status: assignTaskForm.status
       };
       
-      console.log('Sending task data:', taskData);
-      console.log('assignTaskForm state:', assignTaskForm);
-      
       await API.createTask(taskData);
       setShowAssignTaskModal(false);
       resetAssignTaskForm();
@@ -429,15 +426,25 @@ export default function ProjectDetails() {
                                 <p className="text-sm font-medium text-blue-700">
                                   {task.assigned_to.full_name || task.assigned_to.username || task.assigned_to.email}
                                 </p>
-                                <p className="text-xs text-gray-500">{task.assigned_to.role_display}</p>
+                                {task.assigned_to.employee_code && (
+                                  <p className="text-xs text-gray-500">Code: {task.assigned_to.employee_code}</p>
+                                )}
+                                <p className="text-xs text-gray-500">{task.assigned_to.role_display || task.assigned_to.role}</p>
                               </div>
                             ) : (
                               <p className="text-sm text-gray-400 italic">Unassigned</p>
                             )}
                           </td>
                           <td className="px-6 py-4">
-                            <p className="text-sm text-gray-700">{task.created_by?.username || task.created_by?.email}</p>
-                            <p className="text-xs text-gray-500">{task.created_by?.role_display}</p>
+                            <div>
+                              <p className="text-sm font-medium text-gray-700">
+                                {task.created_by?.full_name || task.created_by?.username || task.created_by?.email}
+                              </p>
+                              {task.created_by?.employee_code && (
+                                <p className="text-xs text-gray-500">Code: {task.created_by.employee_code}</p>
+                              )}
+                              <p className="text-xs text-gray-500">{task.created_by?.role_display || task.created_by?.role}</p>
+                            </div>
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex flex-col gap-2">

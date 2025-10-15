@@ -166,10 +166,6 @@ class TaskViewSet(viewsets.ModelViewSet):
         """Create task - HR/PM can assign to team members, employees create their own tasks"""
         from rest_framework.exceptions import PermissionDenied, ValidationError
         
-        print("=== TaskViewSet.perform_create called ===")
-        print(f"User: {self.request.user}, Role: {self.request.user.role}")
-        print(f"Request data: {self.request.data}")
-        
         user = self.request.user
         project_id = self.request.data.get('project')
         assigned_to_id = self.request.data.get('assigned_to_id')
@@ -177,36 +173,26 @@ class TaskViewSet(viewsets.ModelViewSet):
         # Check if project exists
         try:
             project = Project.objects.get(id=project_id)
-            print(f"Project found: {project.name}")
         except Project.DoesNotExist:
-            print("Project not found!")
             raise ValidationError({'error': 'Project not found'})
         
         # HR, Admin, and PM can assign tasks to any team member
         if user.role in ['HR', 'ADMIN', 'PM'] or user.is_superuser:
-            print("User has permission to assign tasks")
             # If assigning to someone, check they're part of the project team
             if assigned_to_id:
                 from accounts.models import User
                 try:
                     assigned_user = User.objects.get(id=assigned_to_id)
-                    print(f"Assigned user: {assigned_user.email}")
                     if not project.team.members.filter(employee=assigned_user).exists():
-                        print("Assigned user is not part of the project team!")
                         raise PermissionDenied('Cannot assign task to user who is not part of the project team')
                 except User.DoesNotExist:
-                    print("Assigned user not found!")
                     raise ValidationError({'error': 'Assigned user not found'})
         else:
-            print("Regular employee creating task")
             # Regular employees can only create tasks for projects they're part of
             if not project.team.members.filter(employee=user).exists():
-                print("User is not part of the project team!")
                 raise PermissionDenied('You can only create tasks for projects your team is working on')
         
-        print("Saving task...")
         serializer.save(created_by=user)
-        print("Task saved successfully!")
 
     def perform_update(self, serializer):
         """Users can only update their own tasks, or HR/Admin/PM can update any task"""
