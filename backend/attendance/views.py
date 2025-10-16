@@ -186,6 +186,48 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         })
     
     @action(detail=False, methods=['get'])
+    def by_month(self, request):
+        """Get attendance for a specific month (21st to 20th)
+        Query params: year (int), month (int) - representing the month containing the 21st
+        Example: year=2025, month=1 gives Jan 21 - Feb 20
+        """
+        try:
+            year = int(request.query_params.get('year'))
+            month = int(request.query_params.get('month'))
+        except (TypeError, ValueError):
+            return Response(
+                {'error': 'Year and month parameters are required (integers)'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Calculate start and end dates for the company month
+        from datetime import date as date_class
+        try:
+            start_date = date_class(year, month, 21)
+            # Calculate end date (20th of next month)
+            if month == 12:
+                end_date = date_class(year + 1, 1, 20)
+            else:
+                end_date = date_class(year, month + 1, 20)
+        except ValueError as e:
+            return Response(
+                {'error': f'Invalid date: {str(e)}'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        queryset = self.get_queryset().filter(
+            date__gte=start_date,
+            date__lte=end_date
+        )
+        
+        serializer = self.get_serializer(queryset, many=True)
+        return Response({
+            'start_date': start_date,
+            'end_date': end_date,
+            'attendances': serializer.data
+        })
+    
+    @action(detail=False, methods=['get'])
     def pending(self, request):
         """Get pending attendance records (for HR/Admin/PM)"""
         user = request.user

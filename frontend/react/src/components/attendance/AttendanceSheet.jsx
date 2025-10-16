@@ -20,6 +20,7 @@ export default function AttendanceSheet() {
   const [attendanceData, setAttendanceData] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(false); // Separate loading for data refresh
   const [currentMonth, setCurrentMonth] = useState({
     start: null,
     end: null
@@ -30,29 +31,64 @@ export default function AttendanceSheet() {
 
   const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
 
+  // Initial load - fetch user and employees once
   useEffect(() => {
-    const userData = API.getCurrentUser();
-    setUser(userData);
+    const initializeComponent = async () => {
+      const userData = API.getCurrentUser();
+      setUser(userData);
+      
+      // Initialize with current company month
+      const today = new Date();
+      let initYear, initMonth;
+      if (today.getDate() < 21) {
+        initYear = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
+        initMonth = today.getMonth() === 0 ? 12 : today.getMonth();
+      } else {
+        initYear = today.getFullYear();
+        initMonth = today.getMonth() + 1;
+      }
+      
+      setSelectedYear(initYear);
+      setSelectedMonth(initMonth);
+      
+      // Fetch employees once (they don't change with month)
+      if (userData && (userData.role === 'HR' || userData.role === 'ADMIN' || userData.role === 'PM' || userData.is_superuser)) {
+        try {
+          const employeesList = await API.getEmployees();
+          const activeEmployees = employeesList.filter(emp => emp.is_active);
+          setEmployees(activeEmployees);
+        } catch (error) {
+          console.error('Failed to fetch employees:', error);
+        }
+      } else if (userData) {
+        setEmployees([{
+          id: userData.id,
+          user: userData.id,
+          full_name: userData.full_name || userData.username,
+          employee_code: userData.employee_code,
+          user_email: userData.email
+        }]);
+      }
+      
+      // Calculate initial month range
+      calculateMonthRange(initYear, initMonth);
+      
+      // Fetch initial attendance data
+      await fetchAttendanceData(initYear, initMonth);
+      
+      setLoading(false);
+    };
     
-    // Initialize with current company month
-    const today = new Date();
-    if (today.getDate() < 21) {
-      // Before 21st, show previous month (e.g., if today is Jan 10, show Dec 21 - Jan 20)
-      setSelectedYear(today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear());
-      setSelectedMonth(today.getMonth() === 0 ? 12 : today.getMonth());
-    } else {
-      // On or after 21st, show current month (e.g., if today is Jan 25, show Jan 21 - Feb 20)
-      setSelectedYear(today.getFullYear());
-      setSelectedMonth(today.getMonth() + 1);
-    }
+    initializeComponent();
   }, []);
 
+  // Only refetch attendance when month changes (not full component refresh)
   useEffect(() => {
-    if (user && selectedYear && selectedMonth) {
+    if (!loading && user && selectedYear && selectedMonth) {
       calculateMonthRange(selectedYear, selectedMonth);
-      fetchData(selectedYear, selectedMonth);
+      fetchAttendanceData(selectedYear, selectedMonth);
     }
-  }, [user, selectedYear, selectedMonth]);
+  }, [selectedYear, selectedMonth]);
 
   const calculateMonthRange = (year, month) => {
     // Start date is 21st of the selected month
@@ -78,56 +114,40 @@ export default function AttendanceSheet() {
     setDateRange(dates);
   };
 
-  const fetchData = async (year, month) => {
-    setLoading(true);
+  const fetchAttendanceData = async (year, month) => {
+    setDataLoading(true);
     try {
-      const [attendances, employeesList] = await Promise.all([
-        API.getAttendanceByMonth(year, month),
-        isHRAdminOrPM ? API.getEmployees() : Promise.resolve([])
-      ]);
-
+      const attendances = await API.getAttendanceByMonth(year, month);
       setAttendanceData(attendances.attendances || []);
-      
-      if (isHRAdminOrPM) {
-        // Filter only active employees
-        const activeEmployees = employeesList.filter(emp => emp.is_active);
-        setEmployees(activeEmployees);
-      } else {
-        // For regular employees, just set themselves
-        setEmployees([{
-          id: user.id,
-          user: user.id,
-          full_name: user.full_name || user.username,
-          employee_code: user.employee_code,
-          user_email: user.email
-        }]);
-      }
     } catch (error) {
       console.error('Failed to fetch attendance data:', error);
     } finally {
-      setLoading(false);
+      setDataLoading(false);
     }
   };
 
   const handlePreviousMonth = () => {
+    if (dataLoading) return; // Prevent navigation while loading
     if (selectedMonth === 1) {
-      setSelectedYear(selectedYear - 1);
+      setSelectedYear(prev => prev - 1);
       setSelectedMonth(12);
     } else {
-      setSelectedMonth(selectedMonth - 1);
+      setSelectedMonth(prev => prev - 1);
     }
   };
 
   const handleNextMonth = () => {
+    if (dataLoading) return; // Prevent navigation while loading
     if (selectedMonth === 12) {
-      setSelectedYear(selectedYear + 1);
+      setSelectedYear(prev => prev + 1);
       setSelectedMonth(1);
     } else {
-      setSelectedMonth(selectedMonth + 1);
+      setSelectedMonth(prev => prev + 1);
     }
   };
 
   const handleCurrentMonth = () => {
+    if (dataLoading) return; // Prevent navigation while loading
     const today = new Date();
     if (today.getDate() < 21) {
       setSelectedYear(today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear());
@@ -141,6 +161,19 @@ export default function AttendanceSheet() {
   const getMonthName = (month) => {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return months[month - 1];
+  };
+
+  const getMonthRangeDisplay = () => {
+    const startMonth = getMonthName(selectedMonth);
+    const endMonth = selectedMonth === 12 ? getMonthName(1) : getMonthName(selectedMonth + 1);
+    const endYear = selectedMonth === 12 ? selectedYear + 1 : selectedYear;
+    
+    // If years are different, show both years
+    if (selectedYear !== endYear) {
+      return `${startMonth} ${selectedYear} - ${endMonth} ${endYear}`;
+    }
+    // If same year, show year once at the end
+    return `${startMonth} - ${endMonth} ${selectedYear}`;
   };
 
   const handleLogout = async () => {
@@ -291,19 +324,32 @@ export default function AttendanceSheet() {
                 <div className="flex items-center gap-2 bg-white rounded-lg shadow px-3 py-1.5">
                   <button
                     onClick={handlePreviousMonth}
-                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                    disabled={dataLoading}
+                    className={`p-1 rounded transition-colors ${
+                      dataLoading 
+                        ? 'opacity-50 cursor-not-allowed' 
+                        : 'hover:bg-gray-100 cursor-pointer'
+                    }`}
                     title="Previous Month"
                   >
                     <ChevronLeft className="w-5 h-5 text-gray-600" />
                   </button>
                   
-                  <span className="px-3 font-semibold text-gray-700 min-w-[100px] text-center">
-                    {getMonthName(selectedMonth)} {selectedYear}
+                  <span className="px-3 font-semibold text-gray-700 min-w-[140px] text-center flex items-center justify-center gap-2">
+                    {dataLoading && (
+                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                    )}
+                    {getMonthRangeDisplay()}
                   </span>
                   
                   <button
                     onClick={handleNextMonth}
-                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                    disabled={dataLoading}
+                    className={`p-1 rounded transition-colors ${
+                      dataLoading 
+                        ? 'opacity-50 cursor-not-allowed' 
+                        : 'hover:bg-gray-100 cursor-pointer'
+                    }`}
                     title="Next Month"
                   >
                     <ChevronRight className="w-5 h-5 text-gray-600" />
@@ -313,7 +359,12 @@ export default function AttendanceSheet() {
                   
                   <button
                     onClick={handleCurrentMonth}
-                    className="px-3 py-1 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                    disabled={dataLoading}
+                    className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
+                      dataLoading
+                        ? 'text-blue-400 cursor-not-allowed opacity-50'
+                        : 'text-blue-600 hover:bg-blue-50 cursor-pointer'
+                    }`}
                     title="Go to Current Month"
                   >
                     Today
@@ -381,7 +432,17 @@ export default function AttendanceSheet() {
           </div>
 
           {/* Attendance Sheet */}
-          <div className="bg-white rounded-lg shadow overflow-hidden">
+          <div className="bg-white rounded-lg shadow overflow-hidden relative">
+            {/* Data Loading Overlay */}
+            {dataLoading && (
+              <div className="absolute inset-0 bg-white/70 backdrop-blur-sm z-30 flex items-center justify-center">
+                <div className="flex items-center gap-3 bg-white px-6 py-3 rounded-lg shadow-lg">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                  <span className="text-gray-700 font-medium">Loading attendance data...</span>
+                </div>
+              </div>
+            )}
+            
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-sm">
                 <thead>
@@ -424,7 +485,7 @@ export default function AttendanceSheet() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
+                <tbody className="divide-y divide-gray-200 transition-opacity duration-200" style={{ opacity: dataLoading ? 0.5 : 1 }}>
                   {employees.length === 0 ? (
                     <tr>
                       <td colSpan={dateRange.length + 2} className="px-6 py-12 text-center text-gray-500">
