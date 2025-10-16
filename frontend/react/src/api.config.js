@@ -494,6 +494,29 @@ class API {
       baseUrl: 'http://localhost:8000/api/attendance' 
     });
   }
+
+  // ========== Working Hours APIs ==========
+  
+  static async getWorkingHours() {
+    return this.request('/working-hours/', { 
+      baseUrl: 'http://localhost:8000/api/attendance' 
+    });
+  }
+
+  static async updateWorkingHours(data) {
+    return this.request('/working-hours/1/', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  static async getPublicWorkingHours() {
+    return this.request('/working-hours/public/', { 
+      baseUrl: 'http://localhost:8000/api/attendance',
+      skipAuth: true  // Public endpoint
+    });
+  }
 }
 
 export default API;

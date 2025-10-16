@@ -11,7 +11,8 @@ import {
     UserCircle,
     FolderKanban,
     UsersRound,
-    Calendar
+    Calendar,
+    Clock
     } from "lucide-react";
 import API from '../../api.config';
 
@@ -160,6 +161,23 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </span>
             {!collapsed && <span>Attendance</span>}
           </NavLink>
+
+          {/* Working Hours Settings - Only for HR/Admin */}
+          {isHROrAdmin && (
+            <NavLink
+              to="/settings/working-hours"
+              className={({ isActive }) =>
+                `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                  collapsed ? "justify-center" : ""
+                }`
+              }
+            >
+              <span className="inline-flex w-5 h-5 items-center justify-center ">
+                <Clock alt="working-hours" className="w-5 h-5 " />
+              </span>
+              {!collapsed && <span>Working Hours</span>}
+            </NavLink>
+          )}
 
           {/* <NavLink
             to="/taskMangement"

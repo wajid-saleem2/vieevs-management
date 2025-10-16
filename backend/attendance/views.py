@@ -1,16 +1,18 @@
 from rest_framework import viewsets, status, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.db.models import Q
 from datetime import datetime, date
 from django.utils import timezone
-from .models import Attendance
+from .models import Attendance, WorkingHours
 from .serializers import (
     AttendanceSerializer,
     AttendanceCreateUpdateSerializer,
-    AttendanceApprovalSerializer
+    AttendanceApprovalSerializer,
+    WorkingHoursSerializer
 )
+import pytz
 
 
 class AttendanceViewSet(viewsets.ModelViewSet):
@@ -60,9 +62,12 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         user = self.request.user
         
         # Get current date and time in Asia/Karachi timezone
-        now = timezone.now()
-        today = now.date()
-        current_time = now.time()
+        
+        karachi_tz = pytz.timezone('Asia/Karachi')
+        now_utc = timezone.now()
+        now_karachi = now_utc.astimezone(karachi_tz)
+        today = now_karachi.date()
+        current_time = now_karachi.time()
         
         # Check if attendance already exists for today
         existing = Attendance.objects.filter(
@@ -290,3 +295,67 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                 'leave': leave
             }
         })
+
+
+class WorkingHoursViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for Working Hours management
+    - All authenticated users can view working hours
+    - Only HR/Admin can update working hours
+    """
+    serializer_class = WorkingHoursSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ['get', 'put', 'patch']  # Only allow GET and PUT/PATCH (no POST/DELETE)
+    
+    def get_queryset(self):
+        """Return the singleton working hours instance"""
+        return WorkingHours.objects.all()
+    
+    def get_object(self):
+        """Get or create the singleton instance"""
+        return WorkingHours.get_instance()
+    
+    def list(self, request, *args, **kwargs):
+        """Return the singleton instance as a single object (not a list)"""
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data)
+    
+    def update(self, request, *args, **kwargs):
+        """Update working hours (HR/Admin only)"""
+        user = request.user
+        
+        # Check permissions
+        if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
+            return Response(
+                {'error': 'Only HR and Admin can update working hours'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=kwargs.get('partial', False))
+        
+        if serializer.is_valid():
+            serializer.save(updated_by=user)
+            return Response(serializer.data)
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def partial_update(self, request, *args, **kwargs):
+        """Partial update working hours"""
+        kwargs['partial'] = True
+        return self.update(request, *args, **kwargs)
+    
+    @action(detail=False, methods=['get'], permission_classes=[AllowAny])
+    def public(self, request):
+        """Public endpoint to get working hours (no authentication required)"""
+        instance = self.get_object()
+        data = {
+            'working_start_time': instance.working_start_time,
+            'working_end_time': instance.working_end_time,
+            'break_start_time': instance.break_start_time,
+            'break_end_time': instance.break_end_time,
+            'working_days': instance.working_days,
+            'total_working_hours': instance.get_total_working_hours()
+        }
+        return Response(data)

@@ -14,6 +14,7 @@ import ProjectManagement from "./components/project/ProjectManagement";
 import ProjectDetails from "./components/project/ProjectDetails";
 import AttendanceManagement from "./components/attendance/AttendanceManagement";
 import AttendanceSheet from "./components/attendance/AttendanceSheet";
+import WorkingHoursSettings from "./components/settings/WorkingHoursSettings";
 
 
 function App() {
@@ -135,6 +136,14 @@ function App() {
           element={
             <ProtectedRoute requireProfileCompletion={true}>
               <AttendanceManagement />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/settings/working-hours" 
+          element={
+            <ProtectedRoute requireProfileCompletion={true}>
+              <WorkingHoursSettings />
             </ProtectedRoute>
           } 
         />
