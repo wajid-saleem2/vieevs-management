@@ -17,6 +17,7 @@ import {
   X,
   CalendarDays
 } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 export default function AttendanceManagement() {
   const navigate = useNavigate();
@@ -59,6 +60,15 @@ export default function AttendanceManagement() {
     } catch (error) {
       console.error('Failed to fetch data:', error);
       setError('Failed to load attendance data');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to load attendance data',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setLoading(false);
     }
@@ -79,59 +89,154 @@ export default function AttendanceManagement() {
     setError('');
 
     try {
-      await API.createAttendance(markForm);
+      const res = await API.createAttendance(markForm);
       setShowMarkModal(false);
       resetMarkForm();
       await fetchData();
-      alert('Attendance marked successfully! Waiting for approval.');
+      const successMsg = (res && (res.message || res.detail)) || 'Attendance marked successfully! Waiting for approval.';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to mark attendance:', error);
       setError(error.message || 'Failed to mark attendance');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to mark attendance',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
   const handleApprove = async (id) => {
-    if (!confirm('Are you sure you want to approve this attendance?')) return;
+    const result = await Swal.fire({
+      title: 'Approve attendance?',
+      text: 'Are you sure you want to approve this attendance?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, approve',
+    });
+    if (!result.isConfirmed) return;
 
     try {
-      await API.approveAttendance(id);
+      const res = await API.approveAttendance(id);
       await fetchData();
-      alert('Attendance approved successfully!');
+      const successMsg = (res && (res.message || res.detail)) || 'Attendance approved successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to approve attendance:', error);
-      alert(error.message || 'Failed to approve attendance');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to approve attendance',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
   const handleReject = async () => {
     if (!rejectReason.trim()) {
-      alert('Please provide a rejection reason');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'warning',
+        title: 'Please provide a rejection reason',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
       return;
     }
 
     try {
-      await API.rejectAttendance(selectedAttendance.id, rejectReason);
+      const res = await API.rejectAttendance(selectedAttendance.id, rejectReason);
       setShowRejectModal(false);
       setSelectedAttendance(null);
       setRejectReason('');
       await fetchData();
-      alert('Attendance rejected!');
+      const successMsg = (res && (res.message || res.detail)) || 'Attendance rejected!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to reject attendance:', error);
-      alert(error.message || 'Failed to reject attendance');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to reject attendance',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this attendance record?')) return;
+    const result = await Swal.fire({
+      title: 'Delete attendance?',
+      text: 'Are you sure you want to delete this attendance record?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, delete',
+    });
+    if (!result.isConfirmed) return;
 
     try {
-      await API.deleteAttendance(id);
+      const res = await API.deleteAttendance(id);
       setAttendances(prev => prev.filter(a => a.id !== id));
-      alert('Attendance deleted successfully!');
+      const successMsg = (res && (res.message || res.detail)) || 'Attendance deleted successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to delete attendance:', error);
-      alert(error.message || 'Failed to delete attendance');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to delete attendance',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
