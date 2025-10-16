@@ -12,7 +12,7 @@ import TodoList from "./components/task/TodoList";
 import TeamManagement from "./components/team/TeamManagement";
 import ProjectManagement from "./components/project/ProjectManagement";
 import ProjectDetails from "./components/project/ProjectDetails";
-import Attendance from "./components/attendance/attendance";
+import AttendanceManagement from "./components/attendance/AttendanceManagement";
 
 
 function App() {
@@ -122,10 +122,10 @@ function App() {
           } 
         />
         <Route 
-          path="/Attendance" 
+          path="/attendance" 
           element={
             <ProtectedRoute requireProfileCompletion={true}>
-              <Attendance />
+              <AttendanceManagement />
             </ProtectedRoute>
           } 
         />

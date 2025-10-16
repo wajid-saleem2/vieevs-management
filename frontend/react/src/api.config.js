@@ -412,6 +412,82 @@ class API {
       baseUrl: 'http://localhost:8000/api/project' 
     });
   }
+
+  // ========== Attendance Management APIs ==========
+  
+  static async getAttendances() {
+    return this.request('/attendance/', { baseUrl: 'http://localhost:8000/api/attendance' });
+  }
+
+  static async getAttendance(id) {
+    return this.request(`/attendance/${id}/`, { baseUrl: 'http://localhost:8000/api/attendance' });
+  }
+
+  static async createAttendance(attendanceData) {
+    return this.request('/attendance/', {
+      method: 'POST',
+      body: JSON.stringify(attendanceData),
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  static async updateAttendance(id, attendanceData) {
+    return this.request(`/attendance/${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(attendanceData),
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  static async deleteAttendance(id) {
+    return this.request(`/attendance/${id}/`, {
+      method: 'DELETE',
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  static async approveAttendance(id) {
+    return this.request(`/attendance/${id}/approve/`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  static async rejectAttendance(id, reason) {
+    return this.request(`/attendance/${id}/reject/`, {
+      method: 'POST',
+      body: JSON.stringify({ 
+        status: 'Rejected',
+        rejection_reason: reason 
+      }),
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  static async getMyAttendance() {
+    return this.request('/attendance/my_attendance/', { 
+      baseUrl: 'http://localhost:8000/api/attendance' 
+    });
+  }
+
+  static async getCurrentMonthAttendance() {
+    return this.request('/attendance/current_month/', { 
+      baseUrl: 'http://localhost:8000/api/attendance' 
+    });
+  }
+
+  static async getPendingAttendance() {
+    return this.request('/attendance/pending/', { 
+      baseUrl: 'http://localhost:8000/api/attendance' 
+    });
+  }
+
+  static async getAttendanceStatistics() {
+    return this.request('/attendance/statistics/', { 
+      baseUrl: 'http://localhost:8000/api/attendance' 
+    });
+  }
 }
 
 export default API;

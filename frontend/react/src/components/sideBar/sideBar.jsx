@@ -10,7 +10,8 @@ import {
     Users,
     UserCircle,
     FolderKanban,
-    UsersRound
+    UsersRound,
+    Calendar
     } from "lucide-react";
 import API from '../../api.config';
 
@@ -145,22 +146,20 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </NavLink>
           )}
 
-        {/* {  this is for the attendance} */}
-          {isHRAdminOrPM && (
-            <NavLink
-              to="/Attendance"
-              className={({ isActive }) =>
-                `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
-                  collapsed ? "justify-center" : ""
-                }`
-              }
-            >
-              <span className="inline-flex w-5 h-5 items-center justify-center ">
-                <ListTodoIcon alt="tasks" className="w-5 h-5 " />
-              </span>
-              {!collapsed && <span>Attendance</span>}
-            </NavLink>
-          )}
+        {/* Attendance - Available for all users */}
+          <NavLink
+            to="/attendance"
+            className={({ isActive }) =>
+              `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                collapsed ? "justify-center" : ""
+              }`
+            }
+          >
+            <span className="inline-flex w-5 h-5 items-center justify-center ">
+              <Calendar alt="attendance" className="w-5 h-5 " />
+            </span>
+            {!collapsed && <span>Attendance</span>}
+          </NavLink>
 
           {/* <NavLink
             to="/taskMangement"
