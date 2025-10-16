@@ -28,6 +28,9 @@ export default function AttendanceManagement() {
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterType, setFilterType] = useState('all');
+  const [filterDate, setFilterDate] = useState('week'); // Changed default to 'week' to show more records including pending
+  const [customDateFrom, setCustomDateFrom] = useState('');
+  const [customDateTo, setCustomDateTo] = useState('');
   const [showMarkModal, setShowMarkModal] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [selectedAttendance, setSelectedAttendance] = useState(null);
@@ -52,9 +55,11 @@ export default function AttendanceManagement() {
     setLoading(true);
     try {
       const [attendancesData, statsData] = await Promise.all([
-        isHRAdminOrPM ? API.getAttendances() : API.getMyAttendance(),
+        API.getAttendances(),
         API.getAttendanceStatistics()
       ]);
+      
+      // Get all attendances (not just current user's)
       setAttendances(attendancesData);
       setStatistics(statsData);
     } catch (error) {
@@ -268,9 +273,46 @@ export default function AttendanceManagement() {
   };
 
   const filteredAttendances = attendances.filter(att => {
+    // Status filter
     const matchesStatus = filterStatus === 'all' || att.status === filterStatus;
+    
+    // Type filter
     const matchesType = filterType === 'all' || att.attendance_type === filterType;
-    return matchesStatus && matchesType;
+    
+    // Date filter
+    let matchesDate = true;
+    const attDate = new Date(att.date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (filterDate === 'today') {
+      const attDateOnly = new Date(attDate);
+      attDateOnly.setHours(0, 0, 0, 0);
+      matchesDate = attDateOnly.getTime() === today.getTime();
+    } else if (filterDate === 'week') {
+      const weekAgo = new Date(today);
+      weekAgo.setDate(today.getDate() - 7);
+      matchesDate = attDate >= weekAgo && attDate <= today;
+    } else if (filterDate === 'month') {
+      const monthAgo = new Date(today);
+      monthAgo.setMonth(today.getMonth() - 1);
+      matchesDate = attDate >= monthAgo && attDate <= today;
+    } else if (filterDate === 'custom' && customDateFrom && customDateTo) {
+      const fromDate = new Date(customDateFrom);
+      const toDate = new Date(customDateTo);
+      toDate.setHours(23, 59, 59, 999);
+      matchesDate = attDate >= fromDate && attDate <= toDate;
+    }
+    
+    // Role-based filter - only if user is loaded
+    let matchesRole = true;
+    if (user && !isHRAdminOrPM) {
+      // Regular employees see only their own attendance
+      const attEmployeeId = att.employee?.id || att.employee;
+      matchesRole = attEmployeeId === user.id;
+    }
+    
+    return matchesStatus && matchesType && matchesDate && matchesRole;
   });
 
   if (loading) {
@@ -388,9 +430,72 @@ export default function AttendanceManagement() {
             </div>
           )}
 
+          {/* Quick Filter Buttons */}
+          {isHRAdminOrPM && (
+            <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 rounded-lg p-4 mb-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-5 h-5 text-yellow-600" />
+                  <span className="font-medium text-gray-800">Quick Actions:</span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      setFilterStatus('Pending');
+                      setFilterDate('all');
+                    }}
+                    className={`px-4 py-2 rounded-lg transition-all ${
+                      filterStatus === 'Pending'
+                        ? 'bg-yellow-500 text-white shadow-md'
+                        : 'bg-white text-gray-700 hover:bg-yellow-100 border border-yellow-300'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4" />
+                      Show Pending ({statistics?.pending || 0})
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setFilterStatus('all');
+                      setFilterDate('today');
+                    }}
+                    className="px-4 py-2 bg-white text-gray-700 hover:bg-blue-50 border border-gray-300 rounded-lg transition-all"
+                  >
+                    Today's Records
+                  </button>
+                  <button
+                    onClick={() => {
+                      setFilterStatus('all');
+                      setFilterDate('week');
+                    }}
+                    className="px-4 py-2 bg-white text-gray-700 hover:bg-blue-50 border border-gray-300 rounded-lg transition-all"
+                  >
+                    This Week
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Filters */}
           <div className="bg-white rounded-lg shadow p-4 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Date</label>
+                <select
+                  value={filterDate}
+                  onChange={(e) => setFilterDate(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="today">Today</option>
+                  <option value="week">Last 7 Days</option>
+                  <option value="month">Last 30 Days</option>
+                  <option value="custom">Custom Range</option>
+                  <option value="all">All Time</option>
+                </select>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
                 <select
@@ -420,6 +525,37 @@ export default function AttendanceManagement() {
                   <option value="Leave">Leave</option>
                 </select>
               </div>
+            </div>
+
+            {/* Custom Date Range */}
+            {filterDate === 'custom' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-200">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">From Date</label>
+                  <input
+                    type="date"
+                    value={customDateFrom}
+                    onChange={(e) => setCustomDateFrom(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">To Date</label>
+                  <input
+                    type="date"
+                    value={customDateTo}
+                    onChange={(e) => setCustomDateTo(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Filter Summary */}
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <p className="text-sm text-gray-600">
+                Showing <span className="font-semibold text-gray-800">{filteredAttendances.length}</span> of <span className="font-semibold text-gray-800">{attendances.length}</span> records
+              </p>
             </div>
           </div>
 
