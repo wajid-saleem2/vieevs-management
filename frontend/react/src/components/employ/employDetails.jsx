@@ -4,6 +4,7 @@ import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { Eye, Edit2, UserPlus, UserX, UserCheck, Search } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 export default function EmployDetails() {
   const navigate = useNavigate();
@@ -32,7 +33,15 @@ export default function EmployDetails() {
       setEmployees(employeesData);
     } catch (error) {
       console.error('Failed to fetch employees:', error);
-      alert('Failed to load employees');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to load employees',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setLoading(false);
     }
@@ -60,20 +69,43 @@ export default function EmployDetails() {
 
   const handleToggleActive = async (employee) => {
     const action = employee.is_active ? 'deactivate' : 'activate';
-    const confirmMessage = employee.is_active 
-      ? `Are you sure you want to deactivate ${employee.full_name}? They will not be able to login.`
-      : `Are you sure you want to activate ${employee.full_name}? They will be able to login again.`;
-    
-    if (window.confirm(confirmMessage)) {
-      try {
-        // Update user's is_active status
-        await API.updateUser(employee.user, { is_active: !employee.is_active });
-        alert(`Employee ${action}d successfully`);
-        fetchEmployees(); // Refresh list
-      } catch (error) {
-        console.error(`Failed to ${action} employee:`, error);
-        alert(`Failed to ${action} employee`);
-      }
+    const result = await Swal.fire({
+      title: employee.is_active ? 'Deactivate employee?' : 'Activate employee?',
+      text: employee.is_active 
+        ? `Are you sure you want to deactivate ${employee.full_name}? They will not be able to login.`
+        : `Are you sure you want to activate ${employee.full_name}? They will be able to login again.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: employee.is_active ? 'Yes, deactivate' : 'Yes, activate',
+    });
+    if (!result.isConfirmed) return;
+
+    try {
+      const res = await API.updateUser(employee.user, { is_active: !employee.is_active });
+      const successMsg = (res && (res.message || res.detail)) || `Employee ${action}d successfully`;
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
+      fetchEmployees();
+    } catch (error) {
+      console.error(`Failed to ${action} employee:`, error);
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || `Failed to ${action} employee`,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
@@ -384,16 +416,34 @@ function CreateEmployeeModal({ onClose, onSuccess }) {
 
     setLoading(true);
     try {
-      await API.createUser({
+      const res = await API.createUser({
         email: formData.email,
         password: formData.password,
         role: formData.role,
       });
-      alert('Employee account created successfully! User will need to complete their profile.');
+      const successMsg = (res && (res.message || res.detail)) || 'Employee account created successfully! User will need to complete their profile.';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
       onSuccess();
     } catch (error) {
       console.error('Failed to create user:', error);
       setError(error.message || 'Failed to create employee account');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to create employee account',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setLoading(false);
     }

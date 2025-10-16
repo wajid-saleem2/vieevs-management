@@ -4,6 +4,7 @@ import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { ArrowLeft, Save, X } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 export default function EditEmployee() {
   const { id } = useParams();
@@ -102,6 +103,15 @@ export default function EditEmployee() {
     } catch (error) {
       console.error('Failed to fetch employee:', error);
       setError('Failed to load employee data');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to load employee data',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setLoading(false);
     }
@@ -178,13 +188,31 @@ export default function EditEmployee() {
       });
 
       // Update employee
-      await API.uploadFile(`/employees/${id}/`, updateData);
+      const res = await API.uploadFile(`/employees/${id}/`, updateData);
 
-      alert('Employee updated successfully!');
+      const successMsg = (res && (res.message || res.detail)) || 'Employee updated successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
       navigate('/employDetails');
     } catch (error) {
       console.error('Update error:', error);
       setError(error.message || 'Failed to update employee');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to update employee',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setSaving(false);
     }

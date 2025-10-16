@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
+import Swal from 'sweetalert2';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -53,6 +54,17 @@ export default function Login() {
       // Check user type and profile completion status
       const user = response.user;
 
+      const successMessage = (response && (response.message || response.detail)) || 'Login successful';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMessage,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
+
       // Admin/Superuser (no role) - go directly to dashboard
       if (!user.role) {
         navigate('/dashboard');
@@ -70,6 +82,16 @@ export default function Login() {
     } catch (err) {
       console.error('Login error:', err);
       setError(err.message || 'Invalid email or password. Please try again.');
+      const errorMessage = err && err.message ? err.message : 'Login failed';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: errorMessage,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setLoading(false);
     }
