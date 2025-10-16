@@ -4,6 +4,7 @@ import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { FolderKanban, Plus, X, Trash2, Edit, Eye } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 export default function ProjectManagement() {
   const navigate = useNavigate();
@@ -62,6 +63,15 @@ export default function ProjectManagement() {
     } catch (error) {
       console.error('Failed to fetch data:', error);
       setError('Failed to load data');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to load data',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setLoading(false);
     }
@@ -82,17 +92,35 @@ export default function ProjectManagement() {
     setError('');
 
     try {
-      await API.createProject({
+      const res = await API.createProject({
         ...projectForm,
         team_id: parseInt(projectForm.team_id)
       });
       setShowCreateModal(false);
       resetForm();
       fetchData();
-      alert('Project created successfully!');
+      const successMsg = (res && (res.message || res.detail)) || 'Project created successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to create project:', error);
       setError(error.message || 'Failed to create project');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to create project',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
@@ -106,28 +134,72 @@ export default function ProjectManagement() {
         updateData.team_id = parseInt(updateData.team_id);
       }
       
-      await API.updateProject(selectedProject.id, updateData);
+      const res = await API.updateProject(selectedProject.id, updateData);
       setShowEditModal(false);
       setSelectedProject(null);
       resetForm();
       fetchData();
-      alert('Project updated successfully!');
+      const successMsg = (res && (res.message || res.detail)) || 'Project updated successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to update project:', error);
       setError(error.message || 'Failed to update project');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to update project',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
   const handleDeleteProject = async (projectId) => {
-    if (!confirm('Are you sure you want to delete this project?')) return;
+    const result = await Swal.fire({
+      title: 'Delete project?',
+      text: 'Are you sure you want to delete this project?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, delete',
+    });
+    if (!result.isConfirmed) return;
 
     try {
-      await API.deleteProject(projectId);
+      const res = await API.deleteProject(projectId);
       fetchData();
-      alert('Project deleted successfully!');
+      const successMsg = (res && (res.message || res.detail)) || 'Project deleted successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to delete project:', error);
-      alert(error.message || 'Failed to delete project');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to delete project',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 

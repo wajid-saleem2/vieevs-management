@@ -17,6 +17,7 @@ import {
   Search,
   X
 } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 export default function ProjectDetails() {
   const navigate = useNavigate();
@@ -83,6 +84,15 @@ export default function ProjectDetails() {
     } catch (error) {
       console.error('Failed to fetch project details:', error);
       setError('Failed to load project details');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to load project details',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setLoading(false);
     }
@@ -99,18 +109,44 @@ export default function ProjectDetails() {
   };
 
   const handleDeleteTask = async (taskId) => {
-    if (!confirm('Are you sure you want to delete this task?')) return;
+    const result = await Swal.fire({
+      title: 'Delete task?',
+      text: 'Are you sure you want to delete this task?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, delete',
+    });
+    if (!result.isConfirmed) return;
 
     try {
-      await API.deleteTask(taskId);
+      const res = await API.deleteTask(taskId);
       
       // Remove the task from local state without refetching
       setTasks(prevTasks => prevTasks.filter(task => task.id !== taskId));
       
-      alert('Task deleted successfully!');
+      const successMsg = (res && (res.message || res.detail)) || 'Task deleted successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to delete task:', error);
-      alert(error.message || 'Failed to delete task');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to delete task',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
@@ -137,10 +173,28 @@ export default function ProjectDetails() {
       
       setShowAssignTaskModal(false);
       resetAssignTaskForm();
-      alert('Task assigned successfully!');
+      const successMsg = (createdTask && (createdTask.message || createdTask.detail)) || 'Task assigned successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to assign task:', error);
       setError(error.message || 'Failed to assign task');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to assign task',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
@@ -177,7 +231,7 @@ export default function ProjectDetails() {
         status: editTaskForm.status
       };
       
-      await API.updateTask(selectedTask.id, taskData);
+      const res = await API.updateTask(selectedTask.id, taskData);
       
       // Refetch the updated task with full nested data
       const updatedTask = await API.getTask(selectedTask.id);
@@ -192,10 +246,28 @@ export default function ProjectDetails() {
       setShowEditTaskModal(false);
       setSelectedTask(null);
       resetEditTaskForm();
-      alert('Task updated successfully!');
+      const successMsg = (res && (res.message || res.detail)) || 'Task updated successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to update task:', error);
       setError(error.message || 'Failed to update task');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to update task',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
@@ -210,7 +282,7 @@ export default function ProjectDetails() {
 
   const handleStatusChange = async (taskId, newStatus) => {
     try {
-      await API.updateTask(taskId, { status: newStatus });
+      const res = await API.updateTask(taskId, { status: newStatus });
       
       // Refetch the task with full nested data
       const updatedTask = await API.getTask(taskId);
@@ -221,9 +293,27 @@ export default function ProjectDetails() {
           task.id === taskId ? updatedTask : task
         )
       );
+      const successMsg = (res && (res.message || res.detail)) || 'Task status updated';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsg,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to update task status:', error);
-      alert(error.message || 'Failed to update task status');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to update task status',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 

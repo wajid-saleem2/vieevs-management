@@ -4,6 +4,7 @@ import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { Users, Plus, X, UserPlus, Trash2, Eye, Edit } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 export default function TeamManagement() {
   const navigate = useNavigate();
@@ -18,6 +19,12 @@ export default function TeamManagement() {
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState(null);
   const [error, setError] = useState('');
+  const [employeeSearchCreate, setEmployeeSearchCreate] = useState('');
+  const [employeeSearchAdd, setEmployeeSearchAdd] = useState('');
+  const [employeeInputCreate, setEmployeeInputCreate] = useState('');
+  const [employeeListOpenCreate, setEmployeeListOpenCreate] = useState(false);
+  const [employeeInputAdd, setEmployeeInputAdd] = useState('');
+  const [employeeListOpenAdd, setEmployeeListOpenAdd] = useState(false);
 
   const [newTeam, setNewTeam] = useState({
     name: '',
@@ -57,6 +64,15 @@ export default function TeamManagement() {
     } catch (error) {
       console.error('Failed to fetch data:', error);
       setError('Failed to load data');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to load data',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } finally {
       setLoading(false);
     }
@@ -77,32 +93,74 @@ export default function TeamManagement() {
     setError('');
 
     try {
-      await API.createTeam(newTeam);
+      const res = await API.createTeam(newTeam);
       setShowCreateModal(false);
       setNewTeam({ name: '', description: '', members: [] });
       fetchData();
-      alert('Team created successfully!');
+      const successMsgCreate = (res && (res.message || res.detail)) || 'Team created successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsgCreate,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to create team:', error);
       setError(error.message || 'Failed to create team');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to create team',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
   const handleAddMemberToNewTeam = () => {
     if (!newMember.employee_id || !newMember.role) {
-      alert('Please select an employee and role');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'Please select an employee and role',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
       return;
     }
 
     const employee = employees.find(emp => emp.user === parseInt(newMember.employee_id));
     if (!employee) {
-      alert('Employee not found');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'Employee not found',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
       return;
     }
 
     // Check if employee is already added
     if (newTeam.members.some(m => m.employee_id === parseInt(newMember.employee_id))) {
-      alert('Employee already added to this team');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: 'Employee already added to this team',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
       return;
     }
 
@@ -135,7 +193,7 @@ export default function TeamManagement() {
     setError('');
 
     try {
-      await API.addTeamMember(selectedTeam.id, {
+      const res = await API.addTeamMember(selectedTeam.id, {
         employee_id: parseInt(newMember.employee_id),
         role: newMember.role
       });
@@ -143,18 +201,45 @@ export default function TeamManagement() {
       setSelectedTeam(null);
       setNewMember({ employee_id: '', role: 'Frontend Developer' });
       fetchData();
-      alert('Member added successfully!');
+      const successMsgAdd = (res && (res.message || res.detail)) || 'Member added successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsgAdd,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to add member:', error);
       setError(error.message || 'Failed to add member');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to add member',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
   const handleRemoveMember = async (teamId, memberId) => {
-    if (!confirm('Are you sure you want to remove this member?')) return;
+    const result = await Swal.fire({
+      title: 'Remove member?',
+      text: 'Are you sure you want to remove this member?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, remove',
+    });
+    if (!result.isConfirmed) return;
 
     try {
-      await API.removeTeamMember(teamId, memberId);
+      const res = await API.removeTeamMember(teamId, memberId);
       
       // Refresh all teams data
       const teamsData = await API.getTeams();
@@ -166,23 +251,66 @@ export default function TeamManagement() {
         setSelectedTeam(updatedTeam);
       }
       
-      alert('Member removed successfully!');
+      const successMsgRemove = (res && (res.message || res.detail)) || 'Member removed successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsgRemove,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to remove member:', error);
-      alert(error.message || 'Failed to remove member');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to remove member',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
   const handleDeleteTeam = async (teamId) => {
-    if (!confirm('Are you sure you want to delete this team?')) return;
+    const result = await Swal.fire({
+      title: 'Delete team?',
+      text: 'Are you sure you want to delete this team?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, delete',
+    });
+    if (!result.isConfirmed) return;
 
     try {
-      await API.deleteTeam(teamId);
+      const res = await API.deleteTeam(teamId);
       fetchData();
-      alert('Team deleted successfully!');
+      const successMsgDelete = (res && (res.message || res.detail)) || 'Team deleted successfully!';
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: successMsgDelete,
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to delete team:', error);
-      alert(error.message || 'Failed to delete team');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to delete team',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
@@ -379,20 +507,50 @@ export default function TeamManagement() {
                     <h3 className="text-lg font-semibold text-gray-800 mb-3">Add Team Members</h3>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-                      <div>
+                      <div className="relative">
                         <label className="block text-sm font-medium text-gray-700 mb-2">Employee</label>
-                        <select
-                          value={newMember.employee_id}
-                          onChange={(e) => setNewMember(prev => ({ ...prev, employee_id: e.target.value }))}
+                        <input
+                          type="text"
+                          value={employeeInputCreate}
+                          onChange={(e) => { setEmployeeInputCreate(e.target.value); setEmployeeListOpenCreate(true); }}
+                          onFocus={() => setEmployeeListOpenCreate(true)}
+                          onBlur={() => setTimeout(() => setEmployeeListOpenCreate(false), 150)}
+                          placeholder="Search employees by name, email, or code..."
                           className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">Select Employee</option>
-                          {employeeRoleUsers.map((emp) => (
-                            <option key={emp.user} value={emp.user}>
-                              {emp.full_name || emp.user_email} ({emp.user_email})
-                            </option>
-                          ))}
-                        </select>
+                        />
+                        {employeeListOpenCreate && (
+                          <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow">
+                            {employeeRoleUsers
+                              .filter((emp) => {
+                                const q = employeeInputCreate.trim().toLowerCase();
+                                if (!q) return true;
+                                const hay = `${emp.full_name || ''} ${emp.user_email || ''} ${emp.employee_code || ''}`.toLowerCase();
+                                return hay.includes(q);
+                              })
+                              .slice(0, 50)
+                              .map((emp) => (
+                                <button
+                                  type="button"
+                                  key={emp.user}
+                                  onMouseDown={() => {
+                                    setNewMember(prev => ({ ...prev, employee_id: String(emp.user) }));
+                                    setEmployeeInputCreate(emp.full_name || emp.user_email);
+                                    setEmployeeListOpenCreate(false);
+                                  }}
+                                  className={`block w-full text-left px-3 py-2 hover:bg-gray-50 ${String(newMember.employee_id) === String(emp.user) ? 'bg-blue-50' : ''}`}
+                                >
+                                  <div className="text-sm font-medium text-gray-800">{emp.full_name || emp.user_email}</div>
+                                  <div className="text-xs text-gray-500">{emp.user_email}{emp.employee_code ? ` • ${emp.employee_code}` : ''}</div>
+                                </button>
+                              ))}
+                            {employeeRoleUsers.length === 0 && (
+                              <div className="px-3 py-2 text-sm text-gray-400">No employees</div>
+                            )}
+                          </div>
+                        )}
+                        {newMember.employee_id && (
+                          <p className="mt-2 text-xs text-gray-500">Selected ID: {newMember.employee_id}</p>
+                        )}
                       </div>
 
                       <div>
@@ -497,23 +655,52 @@ export default function TeamManagement() {
 
               <form onSubmit={handleAddMemberToExistingTeam}>
                 <div className="space-y-4">
-                  <div>
+                  <div className="relative">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Employee <span className="text-red-500">*</span>
                     </label>
-                    <select
-                      value={newMember.employee_id}
-                      onChange={(e) => setNewMember(prev => ({ ...prev, employee_id: e.target.value }))}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      required
-                    >
-                      <option value="">Select Employee</option>
-                      {employeeRoleUsers.map((emp) => (
-                        <option key={emp.user} value={emp.user}>
-                          {emp.full_name || emp.user_email} ({emp.user_email})
-                        </option>
-                      ))}
-                    </select>
+                    <input
+                      type="text"
+                      value={employeeSearchAdd}
+                      onChange={(e) => { setEmployeeSearchAdd(e.target.value); setEmployeeListOpenAdd(true); }}
+                      onFocus={() => setEmployeeListOpenAdd(true)}
+                      onBlur={() => setTimeout(() => setEmployeeListOpenAdd(false), 150)}
+                      placeholder="Search employees by name, email, or code..."
+                      className="w-full mb-2 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    {employeeListOpenAdd && (
+                      <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow">
+                        {employeeRoleUsers
+                          .filter((emp) => {
+                            const q = employeeSearchAdd.trim().toLowerCase();
+                            if (!q) return true;
+                            const hay = `${emp.full_name || ''} ${emp.user_email || ''} ${emp.employee_code || ''}`.toLowerCase();
+                            return hay.includes(q);
+                          })
+                          .slice(0, 50)
+                          .map((emp) => (
+                            <button
+                              type="button"
+                              key={emp.user}
+                              onMouseDown={() => {
+                                setNewMember(prev => ({ ...prev, employee_id: String(emp.user) }));
+                                setEmployeeSearchAdd(emp.full_name || emp.user_email);
+                                setEmployeeListOpenAdd(false);
+                              }}
+                              className={`block w-full text-left px-3 py-2 hover:bg-gray-50 ${String(newMember.employee_id) === String(emp.user) ? 'bg-blue-50' : ''}`}
+                            >
+                              <div className="text-sm font-medium text-gray-800">{emp.full_name || emp.user_email}</div>
+                              <div className="text-xs text-gray-500">{emp.user_email}{emp.employee_code ? ` • ${emp.employee_code}` : ''}</div>
+                            </button>
+                          ))}
+                        {employeeRoleUsers.length === 0 && (
+                          <div className="px-3 py-2 text-sm text-gray-400">No employees</div>
+                        )}
+                      </div>
+                    )}
+                    {newMember.employee_id && (
+                      <p className="mt-2 text-xs text-gray-500">Selected ID: {newMember.employee_id}</p>
+                    )}
                   </div>
 
                   <div>
