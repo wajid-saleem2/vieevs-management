@@ -276,6 +276,78 @@ export default function AttendanceSheet() {
     return day === 0 || day === 6; // Sunday or Saturday
   };
 
+  // Build and download CSV that mirrors the rendered table
+  const handleDownloadCSV = () => {
+    if (!employees || employees.length === 0 || !dateRange || dateRange.length === 0) return;
+
+    // Helper: CSV escape
+    const esc = (v) => {
+      const s = String(v ?? '');
+      if (/[",\n]/.test(s)) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    };
+
+    const rows = [];
+
+    // Header row 1: Days of week
+    const headerDays = ['Employee'];
+    for (const d of dateRange) {
+      headerDays.push(getDayName(d));
+    }
+    headerDays.push('Stats');
+    rows.push(headerDays);
+
+    // Header row 2: Dates (day of month)
+    const headerDates = ['Name / Code'];
+    for (const d of dateRange) {
+      headerDates.push(formatDate(d));
+    }
+    headerDates.push('P/A/L');
+    rows.push(headerDates);
+
+    // Data rows: one per employee
+    for (const employee of employees) {
+      const empId = employee.user || employee.id;
+      const stats = calculateStats(empId);
+      const row = [];
+
+      // Employee label
+      const name = employee.full_name || employee.user_email || '';
+      const code = employee.employee_code ? ` (${employee.employee_code})` : '';
+      row.push(`${name}${code}`);
+
+      // Per-date symbols matching UI logic
+      for (const d of dateRange) {
+        const attendance = getAttendanceForDate(empId, d);
+        const weekend = isWeekend(d);
+        const symbol = getAttendanceSymbol(attendance);
+        row.push(weekend && !attendance ? '🏖️' : symbol);
+      }
+
+      // Stats column P/A/L
+      row.push(`${stats.present}/${stats.absent}/${stats.leave}`);
+
+      rows.push(row);
+    }
+
+    // Convert to CSV string
+    const csv = rows.map(r => r.map(esc).join(',')).join('\n');
+
+    // Download
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const rangeLabel = getMonthRangeDisplay().replace(/\s+/g, '_');
+    a.href = url;
+    a.download = `attendance_${rangeLabel}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex bg-gray-100">
@@ -389,6 +461,19 @@ export default function AttendanceSheet() {
                   Manage Approvals
                 </button>
               )}
+              <button
+                onClick={handleDownloadCSV}
+                disabled={dataLoading || employees.length === 0}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                  dataLoading || employees.length === 0
+                    ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                    : 'bg-white text-gray-700 hover:bg-gray-100 shadow'
+                }`}
+                title="Download attendance as CSV"
+              >
+                <Download className="w-5 h-5" />
+                Download
+              </button>
             </div>
           </div>
 
