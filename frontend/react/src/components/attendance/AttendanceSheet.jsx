@@ -654,7 +654,7 @@ export default function AttendanceSheet() {
           </div>
 
           {/* Summary Stats */}
-          {isHRAdminOrPM && (
+          {/* {isHRAdminOrPM && (
             <div className="mt-6 grid grid-cols-1 md:grid-cols-5 gap-4">
               <div className="bg-white rounded-lg shadow p-4">
                 <h3 className="text-sm text-gray-600 mb-1">Total Employees</h3>
@@ -685,7 +685,7 @@ export default function AttendanceSheet() {
                 </p>
               </div>
             </div>
-          )}
+          )} */}
         </div>
       </main>
     </div>
