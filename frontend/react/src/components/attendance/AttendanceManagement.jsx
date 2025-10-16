@@ -210,13 +210,22 @@ export default function AttendanceManagement() {
                 Company Month: {statistics?.month_range?.start} to {statistics?.month_range?.end}
               </p>
             </div>
-            <button
-              onClick={() => setShowMarkModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
-            >
-              <Plus className="w-5 h-5" />
-              Mark Attendance
-            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={() => navigate('/attendance')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                <Calendar className="w-5 h-5" />
+                View Sheet
+              </button>
+              <button
+                onClick={() => setShowMarkModal(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+              >
+                <Plus className="w-5 h-5" />
+                Mark Attendance
+              </button>
+            </div>
           </div>
 
           {/* Statistics Cards */}
