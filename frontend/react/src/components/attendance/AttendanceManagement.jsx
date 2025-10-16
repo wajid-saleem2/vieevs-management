@@ -29,7 +29,7 @@ export default function AttendanceManagement() {
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterType, setFilterType] = useState('all');
-  const [filterDate, setFilterDate] = useState('week'); // Changed default to 'week' to show more records including pending
+  const [filterDate, setFilterDate] = useState('Today'); // Changed default to 'week' to show more records including pending
   const [customDateFrom, setCustomDateFrom] = useState('');
   const [customDateTo, setCustomDateTo] = useState('');
   const [showMarkModal, setShowMarkModal] = useState(false);
