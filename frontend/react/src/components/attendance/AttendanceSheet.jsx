@@ -25,33 +25,45 @@ export default function AttendanceSheet() {
     end: null
   });
   const [dateRange, setDateRange] = useState([]);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
 
   const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
 
   useEffect(() => {
     const userData = API.getCurrentUser();
     setUser(userData);
+    
+    // Initialize with current company month
+    const today = new Date();
+    if (today.getDate() < 21) {
+      // Before 21st, show previous month (e.g., if today is Jan 10, show Dec 21 - Jan 20)
+      setSelectedYear(today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear());
+      setSelectedMonth(today.getMonth() === 0 ? 12 : today.getMonth());
+    } else {
+      // On or after 21st, show current month (e.g., if today is Jan 25, show Jan 21 - Feb 20)
+      setSelectedYear(today.getFullYear());
+      setSelectedMonth(today.getMonth() + 1);
+    }
   }, []);
 
   useEffect(() => {
-    if (user) {
-      calculateCurrentMonth();
-      fetchData();
+    if (user && selectedYear && selectedMonth) {
+      calculateMonthRange(selectedYear, selectedMonth);
+      fetchData(selectedYear, selectedMonth);
     }
-  }, [user]);
+  }, [user, selectedYear, selectedMonth]);
 
-  const calculateCurrentMonth = () => {
-    const today = new Date();
-    let startDate, endDate;
-
-    // If today is before 21st, month started on 21st of last month
-    if (today.getDate() < 21) {
-      startDate = new Date(today.getFullYear(), today.getMonth() - 1, 21);
-      endDate = new Date(today.getFullYear(), today.getMonth(), 20);
+  const calculateMonthRange = (year, month) => {
+    // Start date is 21st of the selected month
+    const startDate = new Date(year, month - 1, 21);
+    
+    // End date is 20th of the next month
+    let endDate;
+    if (month === 12) {
+      endDate = new Date(year + 1, 0, 20);
     } else {
-      // If today is 21st or after, month started on 21st of this month
-      startDate = new Date(today.getFullYear(), today.getMonth(), 21);
-      endDate = new Date(today.getFullYear(), today.getMonth() + 1, 20);
+      endDate = new Date(year, month, 20);
     }
 
     setCurrentMonth({ start: startDate, end: endDate });
@@ -66,11 +78,11 @@ export default function AttendanceSheet() {
     setDateRange(dates);
   };
 
-  const fetchData = async () => {
+  const fetchData = async (year, month) => {
     setLoading(true);
     try {
       const [attendances, employeesList] = await Promise.all([
-        API.getCurrentMonthAttendance(),
+        API.getAttendanceByMonth(year, month),
         isHRAdminOrPM ? API.getEmployees() : Promise.resolve([])
       ]);
 
@@ -95,6 +107,40 @@ export default function AttendanceSheet() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePreviousMonth = () => {
+    if (selectedMonth === 1) {
+      setSelectedYear(selectedYear - 1);
+      setSelectedMonth(12);
+    } else {
+      setSelectedMonth(selectedMonth - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (selectedMonth === 12) {
+      setSelectedYear(selectedYear + 1);
+      setSelectedMonth(1);
+    } else {
+      setSelectedMonth(selectedMonth + 1);
+    }
+  };
+
+  const handleCurrentMonth = () => {
+    const today = new Date();
+    if (today.getDate() < 21) {
+      setSelectedYear(today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear());
+      setSelectedMonth(today.getMonth() === 0 ? 12 : today.getMonth());
+    } else {
+      setSelectedYear(today.getFullYear());
+      setSelectedMonth(today.getMonth() + 1);
+    }
+  };
+
+  const getMonthName = (month) => {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[month - 1];
   };
 
   const handleLogout = async () => {
@@ -235,10 +281,45 @@ export default function AttendanceSheet() {
                 <Calendar className="w-8 h-8 text-blue-600" />
                 Attendance Sheet
               </h1>
-              <p className="text-gray-600 mt-1">
-                {currentMonth.start?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} - {' '}
-                {currentMonth.end?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-              </p>
+              <div className="flex items-center gap-4 mt-2">
+                <p className="text-gray-600">
+                  {currentMonth.start?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} - {' '}
+                  {currentMonth.end?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                </p>
+                
+                {/* Month Navigation */}
+                <div className="flex items-center gap-2 bg-white rounded-lg shadow px-3 py-1.5">
+                  <button
+                    onClick={handlePreviousMonth}
+                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                    title="Previous Month"
+                  >
+                    <ChevronLeft className="w-5 h-5 text-gray-600" />
+                  </button>
+                  
+                  <span className="px-3 font-semibold text-gray-700 min-w-[100px] text-center">
+                    {getMonthName(selectedMonth)} {selectedYear}
+                  </span>
+                  
+                  <button
+                    onClick={handleNextMonth}
+                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                    title="Next Month"
+                  >
+                    <ChevronRight className="w-5 h-5 text-gray-600" />
+                  </button>
+                  
+                  <div className="w-px h-6 bg-gray-300 mx-1"></div>
+                  
+                  <button
+                    onClick={handleCurrentMonth}
+                    className="px-3 py-1 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                    title="Go to Current Month"
+                  >
+                    Today
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="flex gap-3">
               <button

@@ -477,6 +477,12 @@ class API {
     });
   }
 
+  static async getAttendanceByMonth(year, month) {
+    return this.request(`/attendance/by_month/?year=${year}&month=${month}`, { 
+      baseUrl: 'http://localhost:8000/api/attendance' 
+    });
+  }
+
   static async getPendingAttendance() {
     return this.request('/attendance/pending/', { 
       baseUrl: 'http://localhost:8000/api/attendance' 
