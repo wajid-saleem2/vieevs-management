@@ -323,7 +323,7 @@ export default function AttendanceSheet() {
         const attendance = getAttendanceForDate(empId, d);
         const weekend = isWeekend(d);
         const symbol = getAttendanceSymbol(attendance);
-        row.push(weekend && !attendance ? '🏖️' : symbol);
+        row.push(weekend && !attendance ? 'Off' : symbol);
       }
 
       // Stats column P/A/L
@@ -598,15 +598,40 @@ export default function AttendanceSheet() {
                             const colorClass = getCellColor(attendance);
                             const weekend = isWeekend(date);
                             
+                            // Build detailed tooltip
+                            let tooltipText = '';
+                            if (attendance) {
+                              tooltipText = `${attendance.attendance_type} - ${attendance.status}`;
+                              if (attendance.check_in_time) {
+                                tooltipText += `\nCheck In: ${attendance.check_in_time}`;
+                                if (attendance.is_late) {
+                                  tooltipText += ` (Late by ${attendance.late_by_minutes} mins)`;
+                                }
+                              }
+                              if (attendance.check_out_time) {
+                                tooltipText += `\nCheck Out: ${attendance.check_out_time}`;
+                                if (attendance.is_early_leave) {
+                                  tooltipText += ` (Early by ${attendance.early_leave_by_minutes} mins)`;
+                                }
+                              }
+                            } else {
+                              tooltipText = 'No record';
+                            }
+                            
                             return (
                               <td 
                                 key={dateIdx} 
                                 className={`px-2 py-3 text-center border-r border-gray-200 font-bold ${
                                   weekend ? 'bg-gray-50' : colorClass
-                                }`}
-                                title={attendance ? `${attendance.attendance_type} - ${attendance.status}` : 'No record'}
+                                } ${attendance?.is_late ? 'border-l-4 border-l-red-500' : ''}`}
+                                title={tooltipText}
                               >
-                                {weekend && !attendance ? '🏖️' : symbol}
+                                <div className="relative">
+                                  {weekend && !attendance ? 'Off' : symbol}
+                                  {attendance?.is_late && (
+                                    <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" title="Late"></span>
+                                  )}
+                                </div>
                               </td>
                             );
                           })}

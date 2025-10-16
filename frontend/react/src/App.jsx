@@ -14,7 +14,6 @@ import ProjectManagement from "./components/project/ProjectManagement";
 import ProjectDetails from "./components/project/ProjectDetails";
 import AttendanceManagement from "./components/attendance/AttendanceManagement";
 import AttendanceSheet from "./components/attendance/AttendanceSheet";
-import Salary from "./components/salary/Salary";
 
 
 function App() {
@@ -136,14 +135,6 @@ function App() {
           element={
             <ProtectedRoute requireProfileCompletion={true}>
               <AttendanceManagement />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/salary" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <Salary />
             </ProtectedRoute>
           } 
         />

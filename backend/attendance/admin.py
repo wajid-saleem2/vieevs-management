@@ -1,5 +1,45 @@
 from django.contrib import admin
-from .models import Attendance
+from .models import Attendance, WorkingHours
+
+
+@admin.register(WorkingHours)
+class WorkingHoursAdmin(admin.ModelAdmin):
+    list_display = [
+        'working_start_time', 'working_end_time', 
+        'break_start_time', 'break_end_time',
+        'overtime_threshold', 'updated_by', 'updated_at'
+    ]
+    readonly_fields = ['created_at', 'updated_at']
+    
+    fieldsets = (
+        ('Working Hours', {
+            'fields': ('working_start_time', 'working_end_time')
+        }),
+        ('Break Time', {
+            'fields': ('break_start_time', 'break_end_time'),
+            'description': 'Optional break time during working hours'
+        }),
+        ('Working Days', {
+            'fields': ('working_days',),
+            'description': 'List of working days (e.g., ["Monday", "Tuesday", ...])'
+        }),
+        ('Thresholds', {
+            'fields': ('overtime_threshold', 'late_threshold', 'early_leave_threshold'),
+            'description': 'Configure thresholds for overtime, late arrival, and early leave'
+        }),
+        ('Audit Trail', {
+            'fields': ('updated_by', 'created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    def has_add_permission(self, request):
+        """Prevent creating multiple instances"""
+        return not WorkingHours.objects.exists()
+    
+    def has_delete_permission(self, request, obj=None):
+        """Prevent deleting the singleton instance"""
+        return False
 
 
 @admin.register(Attendance)

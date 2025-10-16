@@ -25,6 +25,7 @@ export default function AttendanceManagement() {
   const [user, setUser] = useState(null);
   const [attendances, setAttendances] = useState([]);
   const [statistics, setStatistics] = useState(null);
+  const [workingHours, setWorkingHours] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterType, setFilterType] = useState('all');
@@ -54,14 +55,16 @@ export default function AttendanceManagement() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [attendancesData, statsData] = await Promise.all([
+      const [attendancesData, statsData, workingHoursData] = await Promise.all([
         API.getAttendances(),
-        API.getAttendanceStatistics()
+        API.getAttendanceStatistics(),
+        API.getWorkingHours()
       ]);
       
       // Get all attendances (not just current user's)
       setAttendances(attendancesData);
       setStatistics(statsData);
+      setWorkingHours(workingHoursData);
     } catch (error) {
       console.error('Failed to fetch data:', error);
       setError('Failed to load attendance data');
@@ -613,10 +616,37 @@ export default function AttendanceManagement() {
                             </span>
                           </td>
                           <td className="px-6 py-4">
-                            <p className="text-sm text-gray-600">{att.check_in_time || '-'}</p>
+                            <div className="space-y-1">
+                              <p className="text-sm text-gray-800 font-medium">{att.check_in_time || '-'}</p>
+                              {att.working_hours_info && att.check_in_time && (
+                                <p className="text-xs text-gray-500">
+                                  Expected: {att.working_hours_info.start_time}
+                                </p>
+                              )}
+                              {att.is_late && (
+                                <p className="text-xs text-red-600 font-medium flex items-center gap-1">
+                                  <AlertCircle className="w-3 h-3" />
+                                  Late by {att.late_by_minutes} mins
+                                </p>
+                              )}
+                            </div>
                           </td>
                           <td className="px-6 py-4">
-                            <p className="text-sm text-gray-600">{att.check_out_time || '-'}</p>
+                            <div className="space-y-1">
+                              <p className="text-sm text-gray-800 font-medium">{att.check_out_time || '-'}</p>
+                              {att.working_hours_info && att.check_out_time && (
+                                <p className="text-xs text-gray-500">
+                                  Expected: {att.working_hours_info.end_time}
+                                  {att.working_hours_info.is_overnight_shift && ' (Next Day)'}
+                                </p>
+                              )}
+                              {att.is_early_leave && (
+                                <p className="text-xs text-orange-600 font-medium flex items-center gap-1">
+                                  <AlertCircle className="w-3 h-3" />
+                                  Early by {att.early_leave_by_minutes} mins
+                                </p>
+                              )}
+                            </div>
                           </td>
                           <td className="px-6 py-4">
                             <span className={`inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-full ${statusColors[att.status]}`}>
@@ -706,6 +736,27 @@ export default function AttendanceManagement() {
 
               <form onSubmit={handleMarkAttendance}>
                 <div className="space-y-4">
+                  {/* Working Hours Info */}
+                  {workingHours && (
+                    <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                      <h3 className="text-sm font-semibold text-purple-900 mb-2">Company Working Hours</h3>
+                      <div className="space-y-1">
+                        <p className="text-sm text-purple-800">
+                          <strong>Time:</strong> {workingHours.working_start_time?.substring(0, 5)} - {workingHours.working_end_time?.substring(0, 5)}
+                          {workingHours.is_overnight_shift && <span className="ml-2 text-xs bg-orange-200 text-orange-800 px-2 py-1 rounded">Overnight Shift</span>}
+                        </p>
+                        <p className="text-sm text-purple-800">
+                          <strong>Late Threshold:</strong> {workingHours.late_threshold} minutes after start time
+                        </p>
+                        {workingHours.break_start_time && workingHours.break_end_time && (
+                          <p className="text-sm text-purple-800">
+                            <strong>Break Time:</strong> {workingHours.break_start_time?.substring(0, 5)} - {workingHours.break_end_time?.substring(0, 5)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
                   {/* Auto Info Display */}
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                     <p className="text-sm text-blue-800 mb-2">
