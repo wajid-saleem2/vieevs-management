@@ -517,6 +517,105 @@ class API {
       skipAuth: true  // Public endpoint
     });
   }
+
+  // ========== Finance/Salary APIs ==========
+  
+  // Salary Calculations
+  static async getSalaryCalculations() {
+    return this.request('/salary-calculations/', { 
+      baseUrl: 'http://localhost:8000/api/finance' 
+    });
+  }
+
+  static async getSalaryCalculation(id) {
+    return this.request(`/salary-calculations/${id}/`, { 
+      baseUrl: 'http://localhost:8000/api/finance' 
+    });
+  }
+
+  static async createSalaryCalculation(data) {
+    return this.request('/salary-calculations/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: 'http://localhost:8000/api/finance',
+    });
+  }
+
+  static async updateSalaryCalculation(id, data) {
+    return this.request(`/salary-calculations/${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+      baseUrl: 'http://localhost:8000/api/finance',
+    });
+  }
+
+  static async deleteSalaryCalculation(id) {
+    return this.request(`/salary-calculations/${id}/`, {
+      method: 'DELETE',
+      baseUrl: 'http://localhost:8000/api/finance',
+    });
+  }
+
+  static async calculateAllSalaries(data) {
+    return this.request('/salary-calculations/calculate_all/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: 'http://localhost:8000/api/finance',
+    });
+  }
+
+  static async recalculateSalary(id) {
+    return this.request(`/salary-calculations/${id}/recalculate/`, {
+      method: 'POST',
+      baseUrl: 'http://localhost:8000/api/finance',
+    });
+  }
+
+  static async getSalaryBreakdown(monthStart, monthEnd) {
+    const params = monthStart && monthEnd ? `?month_start=${monthStart}&month_end=${monthEnd}` : '';
+    return this.request(`/salary-calculations/breakdown/${params}`, { 
+      baseUrl: 'http://localhost:8000/api/finance' 
+    });
+  }
+
+  static async getCurrentMonthSalaries() {
+    return this.request('/salary-calculations/current_month/', { 
+      baseUrl: 'http://localhost:8000/api/finance' 
+    });
+  }
+
+  static async getUnpaidSalaries() {
+    return this.request('/salary-calculations/unpaid/', { 
+      baseUrl: 'http://localhost:8000/api/finance' 
+    });
+  }
+
+  // Salary Payments
+  static async getSalaryPayments() {
+    return this.request('/salary-payments/', { 
+      baseUrl: 'http://localhost:8000/api/finance' 
+    });
+  }
+
+  static async getSalaryPayment(id) {
+    return this.request(`/salary-payments/${id}/`, { 
+      baseUrl: 'http://localhost:8000/api/finance' 
+    });
+  }
+
+  static async createSalaryPayment(data) {
+    return this.request('/salary-payments/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: 'http://localhost:8000/api/finance',
+    });
+  }
+
+  static async getRecentPayments() {
+    return this.request('/salary-payments/recent/', { 
+      baseUrl: 'http://localhost:8000/api/finance' 
+    });
+  }
 }
 
 export default API;

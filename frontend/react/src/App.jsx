@@ -15,7 +15,7 @@ import ProjectDetails from "./components/project/ProjectDetails";
 import AttendanceManagement from "./components/attendance/AttendanceManagement";
 import AttendanceSheet from "./components/attendance/AttendanceSheet";
 import WorkingHoursSettings from "./components/settings/WorkingHoursSettings";
-import Salary from "./components/salary/Salary";
+import SalaryManagement from "./components/salary/SalaryManagement";
 
 function App() {
   return (
@@ -152,7 +152,7 @@ function App() {
           path="/salary" 
           element={
             <ProtectedRoute requireProfileCompletion={true}>
-              <Salary />
+              <SalaryManagement />
             </ProtectedRoute>
           } 
         />
