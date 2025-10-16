@@ -27,7 +27,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
 
   const sidetab =
     "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ";
-  const active = "bg-white/20 text-white ";
+  const active = "bg-white/20 text-white";
 
   // Check if user is HR or Admin
   const isHROrAdmin = user?.role === 'HR' || user?.role_display === 'Administrator'
@@ -37,7 +37,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
     <div
       className={`${
         collapsed ? "w-20" : "w-64"
-      } h-full-screen bg-gradient-to-br from-blue-500 to-purple-600 text-white flex flex-col justify-between relative`}
+      } h-screen sticky top-0 bg-gradient-to-br from-blue-500 to-purple-600 text-white flex flex-col justify-between `}
     >
       <div className="p-4">
         <div
