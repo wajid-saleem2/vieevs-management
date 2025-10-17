@@ -188,8 +188,16 @@ class SalaryCalculation(models.Model):
             is_late=True
         ).count()
         
+        # Calculate unmarked days (days with no attendance record)
+        # These should be counted as absents
+        marked_days = present_count + absent_count + half_day_count + leave_count
+        unmarked_days = self.total_working_days - marked_days
+        
+        # Total absents = marked absents + unmarked days
+        total_absent_count = absent_count + unmarked_days
+        
         self.present_days = present_count
-        self.absent_days = absent_count
+        self.absent_days = total_absent_count  # Include unmarked days
         self.half_days = half_day_count
         self.leave_days = leave_count
         self.late_count = late_count
@@ -199,7 +207,7 @@ class SalaryCalculation(models.Model):
         self.late_converted_to_absent = late_absents
         
         # Total absents including late-converted absents
-        total_absents = absent_count + late_absents
+        total_absents = total_absent_count + late_absents
         
         # Calculate deductible absents (1 absent is allowed)
         if total_absents > self.allowed_absents:
@@ -213,25 +221,31 @@ class SalaryCalculation(models.Model):
         else:
             self.per_day_salary = Decimal('0.00')
         
-        # Calculate effective working days
+        # Calculate days actually worked (for earned salary calculation)
         # Present days + (Half days × 0.5) + Leave days (counted as present)
-        effective_days = Decimal(str(present_count)) + (Decimal(str(half_day_count)) * Decimal('0.5')) + Decimal(str(leave_count))
+        days_worked = Decimal(str(present_count)) + (Decimal(str(half_day_count)) * Decimal('0.5')) + Decimal(str(leave_count))
         
-        # Deduct absent days from effective working days
-        effective_days -= Decimal(str(self.deductible_absents))
+        # Calculate earned salary (for display/tracking purposes)
+        self.earned_salary = self.per_day_salary * days_worked
         
-        # Make sure effective days doesn't go below 0
-        if effective_days < 0:
-            effective_days = Decimal('0.00')
+        # Calculate actual deductible absents considering half days
+        # If employee worked 1.5 days out of 21, they were absent for 19.5 days
+        actual_absent_days = Decimal(str(self.total_working_days)) - days_worked
         
-        # Calculate earned salary
-        self.earned_salary = self.per_day_salary * effective_days
+        # Deductible absents = actual absents - allowed (but not less than 0)
+        deductible_absent_days = actual_absent_days - Decimal(str(self.allowed_absents))
+        if deductible_absent_days < 0:
+            deductible_absent_days = Decimal('0.00')
         
-        # Calculate deduction
-        self.deduction_amount = self.base_salary - self.earned_salary
+        # Calculate deduction amount
+        self.deduction_amount = self.per_day_salary * deductible_absent_days
         
-        # Final salary
-        self.final_salary = self.earned_salary
+        # Calculate final salary (base salary - deduction)
+        self.final_salary = self.base_salary - self.deduction_amount
+        
+        # Make sure final salary doesn't go below 0
+        if self.final_salary < 0:
+            self.final_salary = Decimal('0.00')
         
         # Make sure final salary doesn't exceed base salary
         if self.final_salary > self.base_salary:
