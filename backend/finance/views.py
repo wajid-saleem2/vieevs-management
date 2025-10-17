@@ -30,13 +30,17 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         
-        # HR, Admin can see all salary calculations
+        # HR, Admin can see all salary calculations for users with employee_profile
         if user.role in ['HR', 'ADMIN'] or user.is_superuser:
-            return SalaryCalculation.objects.all()
+            return SalaryCalculation.objects.filter(
+                employee__employee_profile__isnull=False  # Only users with employee profile
+            ).select_related('employee', 'calculated_by')
         
         # Employees see only their own salary calculations
         else:
-            return SalaryCalculation.objects.filter(employee=user)
+            return SalaryCalculation.objects.filter(
+                employee=user
+            ).select_related('employee', 'calculated_by')
     
     def perform_create(self, serializer):
         """Create salary calculation with calculated_by field"""
@@ -66,16 +70,41 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Get all active employees
+        # Convert string dates to date objects if needed
+        from datetime import datetime
+        if isinstance(month_start, str):
+            month_start = datetime.strptime(month_start, '%Y-%m-%d').date()
+        if isinstance(month_end, str):
+            month_end = datetime.strptime(month_end, '%Y-%m-%d').date()
+        
+        # Get all active users with employee profile and salary configured
         from accounts.models import User
-        employees = User.objects.filter(is_active=True)
+        employees = User.objects.filter(
+            is_active=True
+        ).exclude(
+            employee_profile__isnull=True  # Must have employee profile
+        ).exclude(
+            employee_profile__salary__isnull=True  # Must have salary set
+        ).exclude(
+            employee_profile__salary=0  # Salary must be > 0
+        )
         
         created_count = 0
         updated_count = 0
+        skipped_count = 0
         errors = []
         
         for employee in employees:
             try:
+                # Verify employee has salary
+                if not hasattr(employee, 'employee_profile') or not employee.employee_profile.salary:
+                    skipped_count += 1
+                    errors.append({
+                        'employee': employee.email,
+                        'error': 'No salary configured'
+                    })
+                    continue
+                
                 # Check if salary calculation already exists
                 salary_calc, created = SalaryCalculation.objects.get_or_create(
                     employee=employee,
@@ -103,6 +132,7 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
             'message': 'Salary calculation completed',
             'created': created_count,
             'updated': updated_count,
+            'skipped': skipped_count,
             'total': created_count + updated_count,
             'errors': errors
         })
@@ -143,7 +173,9 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
         month_start = request.query_params.get('month_start')
         month_end = request.query_params.get('month_end')
         
-        queryset = SalaryCalculation.objects.all()
+        queryset = SalaryCalculation.objects.filter(
+            employee__employee_profile__isnull=False  # Only users with employee profile
+        )
         
         if month_start and month_end:
             queryset = queryset.filter(month_start=month_start, month_end=month_end)

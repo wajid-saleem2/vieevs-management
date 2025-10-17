@@ -118,17 +118,34 @@ export default function SalaryManagement() {
         const response = await API.calculateAllSalaries(result.value);
         await fetchData();
         
+        // Build detailed message
+        let messageHtml = `
+          <div class="text-left space-y-2">
+            <p><strong>✅ Created:</strong> ${response.created} new salary records</p>
+            <p><strong>🔄 Updated:</strong> ${response.updated} existing records</p>
+            ${response.skipped ? `<p><strong>⏭️ Skipped:</strong> ${response.skipped} (no salary configured)</p>` : ''}
+            <p><strong>📊 Total Processed:</strong> ${response.total}</p>
+        `;
+        
+        if (response.errors && response.errors.length > 0) {
+          messageHtml += `
+            <div class="mt-4 p-3 bg-red-50 border border-red-200 rounded">
+              <p class="font-bold text-red-800 mb-2">❌ Errors (${response.errors.length}):</p>
+              <ul class="list-disc list-inside text-sm text-red-700 space-y-1">
+          `;
+          response.errors.forEach(err => {
+            messageHtml += `<li><strong>${err.employee}:</strong> ${err.error}</li>`;
+          });
+          messageHtml += `</ul></div>`;
+        }
+        
+        messageHtml += `</div>`;
+        
         Swal.fire({
-          icon: 'success',
-          title: 'Success!',
-          html: `
-            <div class="text-left">
-              <p><strong>Created:</strong> ${response.created}</p>
-              <p><strong>Updated:</strong> ${response.updated}</p>
-              <p><strong>Total:</strong> ${response.total}</p>
-              ${response.errors.length > 0 ? `<p class="text-red-600"><strong>Errors:</strong> ${response.errors.length}</p>` : ''}
-            </div>
-          `,
+          icon: response.errors && response.errors.length > 0 ? 'warning' : 'success',
+          title: response.errors && response.errors.length > 0 ? 'Completed with Errors' : 'Success!',
+          html: messageHtml,
+          width: '600px'
         });
       } catch (error) {
         Swal.fire({
