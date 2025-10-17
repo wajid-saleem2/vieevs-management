@@ -604,6 +604,24 @@ class API {
   }
 
   static async createSalaryPayment(data) {
+    // Handle FormData differently (for file uploads)
+    if (data instanceof FormData) {
+      const url = 'http://localhost:8000/api/finance/salary-payments/';
+      const token = this.getToken();
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          // Don't set Content-Type for FormData - browser will set it with boundary
+        },
+        body: data,
+      });
+      
+      return this.handleResponse(response);
+    }
+    
+    // Handle regular JSON data
     return this.request('/salary-payments/', {
       method: 'POST',
       body: JSON.stringify(data),

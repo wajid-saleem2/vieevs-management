@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
+import SalaryPaymentModal from './SalaryPaymentModal';
 import API from '../../api.config';
 import { 
   DollarSign, 
@@ -16,7 +17,8 @@ import {
   Eye,
   RefreshCw,
   Download,
-  Filter
+  Filter,
+  CreditCard
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
@@ -33,6 +35,7 @@ export default function SalaryManagement() {
   const [filterPaid, setFilterPaid] = useState('all');
   const [showCalculateModal, setShowCalculateModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedSalary, setSelectedSalary] = useState(null);
 
   const isHROrAdmin = user?.role === 'HR' || user?.role === 'ADMIN' || user?.is_superuser;
@@ -195,6 +198,15 @@ export default function SalaryManagement() {
   const handleViewDetails = async (salary) => {
     setSelectedSalary(salary);
     setShowDetailsModal(true);
+  };
+
+  const handleMakePayment = (salary) => {
+    setSelectedSalary(salary);
+    setShowPaymentModal(true);
+  };
+
+  const handlePaymentSuccess = () => {
+    fetchData(); // Refresh data after payment
   };
 
   // Filter salaries
@@ -461,13 +473,22 @@ export default function SalaryManagement() {
                               <Eye className="w-4 h-4" />
                             </button>
                             {isHROrAdmin && !salary.is_paid && (
-                              <button
-                                onClick={() => handleRecalculate(salary.id)}
-                                className="p-2 bg-purple-500 text-white rounded hover:bg-purple-600 transition-colors"
-                                title="Recalculate"
-                              >
-                                <RefreshCw className="w-4 h-4" />
-                              </button>
+                              <>
+                                <button
+                                  onClick={() => handleRecalculate(salary.id)}
+                                  className="p-2 bg-purple-500 text-white rounded hover:bg-purple-600 transition-colors"
+                                  title="Recalculate"
+                                >
+                                  <RefreshCw className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => handleMakePayment(salary)}
+                                  className="p-2 bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
+                                  title="Make Payment"
+                                >
+                                  <CreditCard className="w-4 h-4" />
+                                </button>
+                              </>
                             )}
                           </div>
                         </td>
@@ -649,6 +670,14 @@ export default function SalaryManagement() {
           </div>
         </div>
       )}
+
+      {/* Payment Modal */}
+      <SalaryPaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        salaryCalculation={selectedSalary}
+        onPaymentSuccess={handlePaymentSuccess}
+      />
     </div>
   );
 }
