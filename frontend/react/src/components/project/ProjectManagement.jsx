@@ -28,6 +28,10 @@ export default function ProjectManagement() {
     deadline: '',
     status: 'Planning'
   });
+  const [createTeamQuery, setCreateTeamQuery] = useState('');
+  const [editTeamQuery, setEditTeamQuery] = useState('');
+  const [showCreateTeamDropdown, setShowCreateTeamDropdown] = useState(false);
+  const [showEditTeamDropdown, setShowEditTeamDropdown] = useState(false);
 
   const statusOptions = [
     'Planning',
@@ -213,6 +217,7 @@ export default function ProjectManagement() {
       deadline: project.deadline,
       status: project.status
     });
+    setEditTeamQuery(project.team.name || '');
     setShowEditModal(true);
   };
 
@@ -446,19 +451,43 @@ export default function ProjectManagement() {
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Assign to Team <span className="text-red-500">*</span>
                     </label>
-                    <select
-                      value={projectForm.team_id}
-                      onChange={(e) => setProjectForm(prev => ({ ...prev, team_id: e.target.value }))}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      required
-                    >
-                      <option value="">Select Team</option>
-                      {teams.map((team) => (
-                        <option key={team.id} value={team.id}>
-                          {team.name} ({team.member_count} members)
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={createTeamQuery}
+                        onChange={(e) => {
+                          setCreateTeamQuery(e.target.value);
+                          setShowCreateTeamDropdown(true);
+                        }}
+                        onFocus={() => setShowCreateTeamDropdown(true)}
+                        placeholder="Search team..."
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      {showCreateTeamDropdown && (
+                        <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow max-h-56 overflow-auto">
+                          {teams
+                            .filter(t => t.name.toLowerCase().includes(createTeamQuery.toLowerCase()))
+                            .map(team => (
+                              <button
+                                type="button"
+                                key={team.id}
+                                className={`w-full text-left px-4 py-2 hover:bg-gray-50 ${projectForm.team_id === String(team.id) ? 'bg-blue-50' : ''}`}
+                                onClick={() => {
+                                  setProjectForm(prev => ({ ...prev, team_id: String(team.id) }));
+                                  setCreateTeamQuery(team.name);
+                                  setShowCreateTeamDropdown(false);
+                                }}
+                              >
+                                {team.name} <span className="text-xs text-gray-500">({team.member_count} members)</span>
+                              </button>
+                            ))}
+                          {teams.filter(t => t.name.toLowerCase().includes(createTeamQuery.toLowerCase())).length === 0 && (
+                            <div className="px-4 py-3 text-sm text-gray-500">No teams found</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <input type="hidden" required value={projectForm.team_id} readOnly />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -589,19 +618,43 @@ export default function ProjectManagement() {
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Assign to Team <span className="text-red-500">*</span>
                     </label>
-                    <select
-                      value={projectForm.team_id}
-                      onChange={(e) => setProjectForm(prev => ({ ...prev, team_id: e.target.value }))}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      required
-                    >
-                      <option value="">Select Team</option>
-                      {teams.map((team) => (
-                        <option key={team.id} value={team.id}>
-                          {team.name} ({team.member_count} members)
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={editTeamQuery}
+                        onChange={(e) => {
+                          setEditTeamQuery(e.target.value);
+                          setShowEditTeamDropdown(true);
+                        }}
+                        onFocus={() => setShowEditTeamDropdown(true)}
+                        placeholder="Search team..."
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      {showEditTeamDropdown && (
+                        <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow max-h-56 overflow-auto">
+                          {teams
+                            .filter(t => t.name.toLowerCase().includes(editTeamQuery.toLowerCase()))
+                            .map(team => (
+                              <button
+                                type="button"
+                                key={team.id}
+                                className={`w-full text-left px-4 py-2 hover:bg-gray-50 ${projectForm.team_id === String(team.id) ? 'bg-blue-50' : ''}`}
+                                onClick={() => {
+                                  setProjectForm(prev => ({ ...prev, team_id: String(team.id) }));
+                                  setEditTeamQuery(team.name);
+                                  setShowEditTeamDropdown(false);
+                                }}
+                              >
+                                {team.name} <span className="text-xs text-gray-500">({team.member_count} members)</span>
+                              </button>
+                            ))}
+                          {teams.filter(t => t.name.toLowerCase().includes(editTeamQuery.toLowerCase())).length === 0 && (
+                            <div className="px-4 py-3 text-sm text-gray-500">No teams found</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <input type="hidden" required value={projectForm.team_id} readOnly />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

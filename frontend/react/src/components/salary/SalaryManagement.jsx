@@ -240,7 +240,10 @@ export default function SalaryManagement() {
       <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
       
       <div className="flex-1 flex flex-col overflow-hidden">
-        <NavBar user={user} handleLogout={handleLogout} />
+        <NavBar 
+                    onMenuToggle={() => setCollapsed(v => !v)}
+                    collapsed={collapsed} 
+        user={user} handleLogout={handleLogout} />
         
         <main className="flex-1 overflow-y-auto bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
           {/* Header */}
