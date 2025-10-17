@@ -109,11 +109,11 @@ export default function PaymentHistory() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <NavBar user={user} handleLogout={handleLogout} />
         
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
           {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-r from-green-500 to-emerald-600 rounded-lg">
+              <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg">
                 <DollarSign className="w-8 h-8 text-white" />
               </div>
               Payment History
@@ -163,7 +163,7 @@ export default function PaymentHistory() {
           <div className="bg-white rounded-lg shadow overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gradient-to-r from-green-500 to-emerald-600">
+                <thead className="bg-gradient-to-br from-blue-500 to-purple-600">
                   <tr>
                     <th className="px-6 py-3 text-left text-sm font-semibold text-white">Employee</th>
                     <th className="px-6 py-3 text-left text-sm font-semibold text-white">Month</th>
@@ -250,10 +250,10 @@ export default function PaymentHistory() {
 
       {/* Payment Details Modal */}
       {showDetailsModal && selectedPayment && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             {/* Header */}
-            <div className="bg-gradient-to-r from-green-500 to-emerald-600 text-white p-6 rounded-t-lg">
+            <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-6 rounded-t-lg">
               <h2 className="text-2xl font-bold flex items-center gap-2">
                 <DollarSign className="w-7 h-7" />
                 Payment Details
