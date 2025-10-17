@@ -9,12 +9,15 @@ class SalaryCalculationSerializer(serializers.ModelSerializer):
     calculated_by = UserSerializer(read_only=True)
     employee_name = serializers.SerializerMethodField()
     employee_code = serializers.SerializerMethodField()
+    employee_bank_name = serializers.SerializerMethodField()
+    employee_account_number = serializers.SerializerMethodField()
     month_display = serializers.SerializerMethodField()
     
     class Meta:
         model = SalaryCalculation
         fields = [
             'id', 'employee', 'employee_name', 'employee_code',
+            'employee_bank_name', 'employee_account_number',
             'month_start', 'month_end', 'month_display',
             'total_working_days', 'present_days', 'absent_days',
             'half_days', 'leave_days', 'late_count',
@@ -43,6 +46,18 @@ class SalaryCalculationSerializer(serializers.ModelSerializer):
         """Get employee code"""
         if hasattr(obj.employee, 'employee_profile'):
             return obj.employee.employee_profile.employee_code
+        return None
+    
+    def get_employee_bank_name(self, obj):
+        """Get employee bank name"""
+        if hasattr(obj.employee, 'employee_profile'):
+            return obj.employee.employee_profile.bank_name
+        return None
+    
+    def get_employee_account_number(self, obj):
+        """Get employee account number"""
+        if hasattr(obj.employee, 'employee_profile'):
+            return obj.employee.employee_profile.account_number
         return None
     
     def get_month_display(self, obj):

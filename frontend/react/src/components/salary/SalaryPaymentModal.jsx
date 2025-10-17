@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   DollarSign, 
@@ -17,8 +17,8 @@ import Swal from 'sweetalert2';
 const SalaryPaymentModal = ({ isOpen, onClose, salaryCalculation, onPaymentSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    salary_calculation: salaryCalculation?.id || '',
-    amount_paid: salaryCalculation?.final_salary || '',
+    salary_calculation: '',
+    amount_paid: '',
     payment_date: new Date().toISOString().split('T')[0],
     payment_method: 'Bank Transfer',
     transaction_reference: '',
@@ -27,6 +27,23 @@ const SalaryPaymentModal = ({ isOpen, onClose, salaryCalculation, onPaymentSucce
     notes: ''
   });
   const [paymentProof, setPaymentProof] = useState(null);
+
+  // Initialize form data when modal opens or salaryCalculation changes
+  useEffect(() => {
+    if (isOpen && salaryCalculation) {
+      setFormData({
+        salary_calculation: salaryCalculation.id || '',
+        amount_paid: salaryCalculation.final_salary || '',
+        payment_date: new Date().toISOString().split('T')[0],
+        payment_method: 'Bank Transfer',
+        transaction_reference: '',
+        bank_name: salaryCalculation.employee_bank_name || '',
+        account_number: salaryCalculation.employee_account_number || '',
+        notes: ''
+      });
+      setPaymentProof(null);
+    }
+  }, [isOpen, salaryCalculation]);
 
   if (!isOpen || !salaryCalculation) return null;
 
@@ -62,6 +79,23 @@ const SalaryPaymentModal = ({ isOpen, onClose, salaryCalculation, onPaymentSucce
       // Validate amount
       if (parseFloat(formData.amount_paid) <= 0) {
         throw new Error('Payment amount must be greater than zero');
+      }
+
+      // Warn if bank details are missing for Bank Transfer
+      if (formData.payment_method === 'Bank Transfer' && (!formData.bank_name || !formData.account_number)) {
+        const result = await Swal.fire({
+          icon: 'warning',
+          title: 'Bank Details Missing',
+          text: 'Bank name or account number not found in employee profile. Do you want to continue anyway?',
+          showCancelButton: true,
+          confirmButtonText: 'Yes, continue',
+          cancelButtonText: 'Cancel'
+        });
+        
+        if (!result.isConfirmed) {
+          setLoading(false);
+          return;
+        }
       }
 
       // Create FormData for file upload
@@ -180,19 +214,25 @@ const SalaryPaymentModal = ({ isOpen, onClose, salaryCalculation, onPaymentSucce
               <DollarSign className="w-4 h-4 inline mr-1" />
               Amount Paid <span className="text-red-500">*</span>
             </label>
-            <input
-              type="number"
-              name="amount_paid"
-              value={formData.amount_paid}
-              onChange={handleInputChange}
-              required
-              min="0.01"
-              step="0.01"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              placeholder="Enter amount"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              Final salary is PKR {parseFloat(salaryCalculation.final_salary).toLocaleString()}
+            <div className="relative">
+              <input
+                type="number"
+                name="amount_paid"
+                value={formData.amount_paid}
+                readOnly
+                required
+                min="0.01"
+                step="0.01"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed text-gray-700 font-semibold"
+                placeholder="Enter amount"
+              />
+              <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                <CheckCircle2 className="w-5 h-5 text-green-500" />
+              </div>
+            </div>
+            <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" />
+              Amount locked at final salary: PKR {parseFloat(salaryCalculation.final_salary).toLocaleString()}
             </p>
           </div>
 
@@ -258,14 +298,24 @@ const SalaryPaymentModal = ({ isOpen, onClose, salaryCalculation, onPaymentSucce
                   <Building2 className="w-4 h-4 inline mr-1" />
                   Bank Name
                 </label>
-                <input
-                  type="text"
-                  name="bank_name"
-                  value={formData.bank_name}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                  placeholder="Enter bank name"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    name="bank_name"
+                    value={formData.bank_name || 'Not provided in employee profile'}
+                    readOnly
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed text-gray-700"
+                    placeholder="Bank name from employee profile"
+                  />
+                  {formData.bank_name && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <CheckCircle2 className="w-5 h-5 text-green-500" />
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-blue-600 mt-1">
+                  Auto-filled from employee profile
+                </p>
               </div>
 
               <div>
@@ -273,14 +323,24 @@ const SalaryPaymentModal = ({ isOpen, onClose, salaryCalculation, onPaymentSucce
                   <Hash className="w-4 h-4 inline mr-1" />
                   Account Number
                 </label>
-                <input
-                  type="text"
-                  name="account_number"
-                  value={formData.account_number}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                  placeholder="Enter account number"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    name="account_number"
+                    value={formData.account_number || 'Not provided in employee profile'}
+                    readOnly
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed text-gray-700"
+                    placeholder="Account number from employee profile"
+                  />
+                  {formData.account_number && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <CheckCircle2 className="w-5 h-5 text-green-500" />
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-blue-600 mt-1">
+                  Auto-filled from employee profile
+                </p>
               </div>
             </>
           )}
