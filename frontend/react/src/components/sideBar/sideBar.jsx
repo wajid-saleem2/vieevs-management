@@ -45,17 +45,19 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
     >
       <div className="p-2">
         <div
-      className={`font-bold mb-6 fill-white pb-4 border-b border-white/20 ${
+      className={`font-bold mb-6 fill-white pt-4 pb-6 border-b border-white/20 ${
         collapsed ? " text-center text-lg fill-white" : " text-xl"
       }`}
     >
       {collapsed ? (
-        "V"
+        <div className="py-6">
+          <span className="block text-center">V</span>
+        </div>
       ) : (
         <img
           src={logo}
           alt="VEEIVS Logo"
-          className="mx-auto transition-all duration-300 h-[36px] w-[278px] mt-[33px] mr-[11px] ml-[11px] invert brightness-0"
+          className="mx-auto transition-all duration-300 h-[36px] w-[278px] mt-[33px] mr-[11px] ml-[11px] mb-4 invert brightness-0"
           style={{ filter: 'brightness(0) invert(1)' }}
         />
 
