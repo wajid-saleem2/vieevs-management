@@ -282,7 +282,7 @@ export default function ProjectManagement() {
             {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
               >
                 <Plus className="w-5 h-5" />
                 Create Project
@@ -316,7 +316,7 @@ export default function ProjectManagement() {
             <div className="max-h-[65vh] overflow-y-auto">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                  <thead className="bg-[#0077FF] text-white">
                     <tr>
                       <th className="px-6 py-3 text-left text-sm font-semibold">Project</th>
                       <th className="px-6 py-3 text-left text-sm font-semibold">Team</th>
@@ -396,7 +396,7 @@ export default function ProjectManagement() {
 
       {/* Create Project Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -549,7 +549,7 @@ export default function ProjectManagement() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                    className="flex-1 px-4 py-2 bg-[#0077FF] text-white rounded-lg transition-all"
                   >
                     Create Project
                   </button>
@@ -562,7 +562,7 @@ export default function ProjectManagement() {
 
       {/* Edit Project Modal */}
       {showEditModal && selectedProject && (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
 import API from '../../api.config';
-import { Eye, Edit2, UserPlus, UserX, UserCheck, Search } from 'lucide-react';
+import { Eye, Edit2, UserPlus, UserX, UserCheck, Search, Plus, SlidersHorizontal } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 export default function EmployDetails() {
@@ -19,6 +19,25 @@ export default function EmployDetails() {
   const [roleFilter, setRoleFilter] = useState('ALL'); // ALL | HR | PROJECT_MANAGER | EMPLOYEE
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+  const [showFilterModal, setShowFilterModal] = useState(false);
+
+  const getAvatarUrl = (emp) => {
+    return (
+      emp?.profile_image ||
+      emp?.profile_photo ||
+      emp?.avatar ||
+      emp?.photo ||
+      emp?.passport_photo ||
+      emp?.passport_photo_url ||
+      ''
+    );
+  };
+
+  const getInitials = (name) => {
+    if (!name) return '?';
+    const parts = name.trim().split(/\s+/).slice(0, 2);
+    return parts.map(p => p[0]?.toUpperCase() || '').join('') || '?';
+  };
 
   useEffect(() => {
     const userData = API.getCurrentUser();
@@ -172,16 +191,9 @@ export default function EmployDetails() {
           {/* Header */}
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-3xl font-bold text-gray-800">Employee Details</h1>
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg"
-            >
-              <UserPlus className="w-5 h-5" />
-              Create Employee Account
-            </button>
           </div>
 
-          {/* Search + Filters */}
+          {/* Persistent Search Bar */}
           <div className="mb-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative w-full sm:max-w-md">
@@ -194,38 +206,147 @@ export default function EmployDetails() {
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-              <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className=" w-full sm:w-48 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="flex items-center gap-3 px-6 py-3 bg-[#FFB502] text-white rounded-lg transition-colors shadow-lg hover:brightness-95"
                 >
-                  <option value="ALL">All Accounts</option>
-                  <option value="ACTIVE">Active Users</option>
-                  <option value="INACTIVE">Inactive Users</option>
-                </select>
-                <select
-                  value={profileFilter}
-                  onChange={(e) => setProfileFilter(e.target.value)}
-                  className=" w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+                    <Plus className="w-4 h-4 text-white" />
+                  </span>
+                  Add New Employee
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFilterModal(true)}
+                  className="flex items-center gap-2 px-5 py-3 rounded-lg bg-[#eaf3ff] text-gray-900 border border-[#cfe3ff] hover:bg-[#ddecff]"
                 >
-                  <option value="ALL">All Profiles</option>
-                  <option value="COMPLETE">Complete Profile</option>
-                  <option value="INCOMPLETE">Incomplete Profile</option>
-                </select>
-                <select
-                  value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value)}
-                  className="w-full sm:w-56 rounded-lg border border-gray-300 px-3 py-2 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  <SlidersHorizontal className="w-5 h-5" />
+                  <span className="font-semibold">Filter</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setProfileFilter('ALL'); setRoleFilter('ALL'); }}
+                  className="px-4 py-3 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
                 >
-                  <option value="ALL">All Roles</option>
-                  <option value="HR">HR</option>
-                  <option value="PROJECT_MANAGER">Project Manager</option>
-                  <option value="EMPLOYEE">Employee</option>
-                </select>
+                  Clear Filters
+                </button>
               </div>
             </div>
           </div>
+
+          {/* Filter Modal Triggered by Filter button */}
+          {showFilterModal && (
+            <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xl font-semibold text-gray-800">Filter</h3>
+                  <button onClick={() => setShowFilterModal(false)} className="px-3 py-1 rounded-md border text-gray-700 hover:bg-gray-100">Close</button>
+                </div>
+                <div className="space-y-6">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <input
+                      type="text"
+                      placeholder="Search by name, email, designation, or employee code..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-sm font-medium text-gray-700 mb-2">Account Status</p>
+                      <label className="flex items-center gap-2 mb-2">
+                        <input
+                          type="checkbox"
+                          checked={statusFilter === 'ACTIVE'}
+                          onChange={() => setStatusFilter(statusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE')}
+                        />
+                        <span>Active Users</span>
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={statusFilter === 'INACTIVE'}
+                          onChange={() => setStatusFilter(statusFilter === 'INACTIVE' ? 'ALL' : 'INACTIVE')}
+                        />
+                        <span>Inactive Users</span>
+                      </label>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-700 mb-2">Profile Status</p>
+                      <label className="flex items-center gap-2 mb-2">
+                        <input
+                          type="checkbox"
+                          checked={profileFilter === 'COMPLETE'}
+                          onChange={() => setProfileFilter(profileFilter === 'COMPLETE' ? 'ALL' : 'COMPLETE')}
+                        />
+                        <span>Complete Profile</span>
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={profileFilter === 'INCOMPLETE'}
+                          onChange={() => setProfileFilter(profileFilter === 'INCOMPLETE' ? 'ALL' : 'INCOMPLETE')}
+                        />
+                        <span>Incomplete Profile</span>
+                      </label>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <p className="text-sm font-medium text-gray-700 mb-2">Role</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={roleFilter === 'HR'}
+                            onChange={() => setRoleFilter(roleFilter === 'HR' ? 'ALL' : 'HR')}
+                          />
+                          <span>HR</span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={roleFilter === 'PROJECT_MANAGER'}
+                            onChange={() => setRoleFilter(roleFilter === 'PROJECT_MANAGER' ? 'ALL' : 'PROJECT_MANAGER')}
+                          />
+                          <span>Project Manager</span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={roleFilter === 'EMPLOYEE'}
+                            onChange={() => setRoleFilter(roleFilter === 'EMPLOYEE' ? 'ALL' : 'EMPLOYEE')}
+                          />
+                          <span>Employee</span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={roleFilter === 'ALL'}
+                            onChange={() => setRoleFilter('ALL')}
+                          />
+                          <span>All Roles</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-6 flex items-center justify-between">
+                  <button
+                    onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setProfileFilter('ALL'); setRoleFilter('ALL'); }}
+                    className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
+                  >
+                    Clear Filters
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setShowFilterModal(false)} className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100">Cancel</button>
+                    <button onClick={() => setShowFilterModal(false)} className="px-4 py-2 rounded-lg bg-[#0077ff] text-white">Apply</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Employee Table */}
           {loading ? (
@@ -242,7 +363,7 @@ export default function EmployDetails() {
             <div className="bg-white rounded-lg shadow overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                  <thead className="bg-[#0077ff] text-white">
                     <tr>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Employee Code</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Name</th>
@@ -260,14 +381,27 @@ export default function EmployDetails() {
                       <tr 
                         key={employee.id} 
                         className={`hover:bg-gray-50 transition-colors ${
-                          index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                          index % 2 === 0 ? 'bg-white' : 'bg-[#e4f1ff]'
                         }`}
                       >
                         <td className="px-6 py-4 text-sm text-gray-900 font-medium">
                           {employee.employee_code || 'N/A'}
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-900">
-                          {employee.full_name || 'Not Provided'}
+                          <div className="flex items-center gap-3">
+                            {getAvatarUrl(employee) ? (
+                              <img
+                                src={getAvatarUrl(employee)}
+                                alt={employee.full_name || 'Profile'}
+                                className="w-9 h-9 rounded-full object-cover border"
+                              />
+                            ) : (
+                              <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-semibold border">
+                                {getInitials(employee.full_name)}
+                              </div>
+                            )}
+                            <span>{employee.full_name || 'Not Provided'}</span>
+                          </div>
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-700">
                           {employee.designation || 'Not Assigned'}
@@ -282,7 +416,7 @@ export default function EmployDetails() {
                           {employee.user_role || 'N/A'}
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
+                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-md ${
                             employee.is_active 
                               ? 'bg-green-100 text-green-800' 
                               : 'bg-red-100 text-red-800'
@@ -291,9 +425,9 @@ export default function EmployDetails() {
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
+                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-md ${
                             employee.is_profile_completed 
-                              ? 'bg-blue-100 text-blue-800' 
+                              ? 'bg-[#a6d0ff] text-blue-800' 
                               : 'bg-yellow-100 text-yellow-800'
                           }`}>
                             {employee.is_profile_completed ? 'Complete' : 'Incomplete'}
@@ -358,7 +492,7 @@ export default function EmployDetails() {
                   <button
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     disabled={currentPage === totalPages}
-                    className={`px-4 py-2 rounded border text-sm ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed rounded-lg' : 'bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg'}`}
+                    className={`px-4 py-2 rounded border text-sm ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed rounded-lg' : 'bg-[#FFB502] text-white rounded-lg'}`}
                   >
                     Next
                   </button>
@@ -450,7 +584,7 @@ function CreateEmployeeModal({ onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
         <h2 className="text-2xl font-bold text-gray-800 mb-4">Create Employee Account</h2>
         
@@ -529,7 +663,7 @@ function CreateEmployeeModal({ onClose, onSuccess }) {
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all disabled:opacity-50"
+              className="flex-1 px-4 py-2 bg-[#0077ff] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all disabled:opacity-50"
               disabled={loading}
             >
               {loading ? 'Creating...' : 'Create Account'}

@@ -363,7 +363,7 @@ export default function TeamManagement() {
             {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
               >
                 <Plus className="w-5 h-5" />
                 Create Team
@@ -387,7 +387,7 @@ export default function TeamManagement() {
             <div className="max-h-[65vh] overflow-y-auto">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                  <thead className="bg-[#0077FF] text-white">
                     <tr>
                       <th className="px-6 py-3 text-left text-sm font-semibold">Team</th>
                       <th className="px-6 py-3 text-left text-sm font-semibold">Members</th>
@@ -453,7 +453,7 @@ export default function TeamManagement() {
 
       {/* Create Team Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -626,7 +626,7 @@ export default function TeamManagement() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                    className="flex-1 px-4 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
                   >
                     Create Team
                   </button>
@@ -639,7 +639,7 @@ export default function TeamManagement() {
 
       {/* Add Member to Existing Team Modal */}
       {showAddMemberModal && selectedTeam && (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -768,7 +768,7 @@ export default function TeamManagement() {
 
       {/* View Team Details Modal */}
       {showViewModal && selectedTeam && (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -802,7 +802,7 @@ export default function TeamManagement() {
                   <div className="max-h-60 overflow-y-auto">
                     <div className="overflow-x-auto">
                       <table className="min-w-full text-sm">
-                        <thead className="bg-gradient-to-br from-blue-500 to-purple-600 ">
+                        <thead className="bg-[#0077FF] ">
                           <tr className="text-left text-white">
                             <th className="px-4 py-2 font-semibold">Name</th>
                             <th className="px-4 py-2 font-semibold">Role</th>

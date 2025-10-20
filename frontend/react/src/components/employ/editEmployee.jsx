@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
 import API from '../../api.config';
-import { ArrowLeft, Save, X } from 'lucide-react';
+import { ArrowLeft, Save, X, User2Icon, Contact, Banknote, ClipboardCheck, FileUp, CheckCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 export default function EditEmployee() {
@@ -219,11 +219,11 @@ export default function EditEmployee() {
   };
 
   const tabs = [
-    { id: 'personal', label: 'Personal Info' },
-    { id: 'contact', label: 'Contact Details' },
-    { id: 'bank', label: 'Bank Info' },
-    { id: 'professional', label: 'Professional' },
-    { id: 'documents', label: 'Documents' },
+    { id: 'personal', label: 'Personal Information', Icon: User2Icon },
+    { id: 'contact', label: 'Contact Information', Icon: Contact },
+    { id: 'bank', label: 'Banking Details', Icon: Banknote },
+    { id: 'professional', label: 'Employment Details', Icon: ClipboardCheck },
+    { id: 'documents', label: 'Documents Upload', Icon: FileUp },
   ];
 
   if (loading) {
@@ -278,22 +278,23 @@ export default function EditEmployee() {
 
           {/* Form */}
           <form onSubmit={handleSubmit}>
-            <div className="bg-white rounded-lg shadow overflow-hidden">
+            <div className="bg-white rounded-2xl shadow overflow-hidden">
               {/* Tabs */}
               <div className="border-b border-gray-200">
-                <div className="flex overflow-x-auto">
-                  {tabs.map((tab) => (
+                <div className="flex overflow-x-auto px-4">
+                  {tabs.map(({ id, label, Icon }) => (
                     <button
-                      key={tab.id}
+                      key={id}
                       type="button"
-                      onClick={() => setCurrentTab(tab.id)}
-                      className={`px-6 py-4 text-sm font-medium whitespace-nowrap transition-colors ${
-                        currentTab === tab.id
-                          ? 'border-b-2 border-blue-500 text-blue-600'
-                          : 'text-gray-600 hover:text-gray-800'
-                      }`}
+                      onClick={() => setCurrentTab(id)}
+                      className={`relative inline-flex items-center gap-8 px-5 py-4 text-sm whitespace-nowrap transition-colors
+                        ${currentTab === id ? 'text-black font-semibold' : 'text-black'}`}
                     >
-                      {tab.label}
+                      {Icon ? <Icon className="w-4 h-4" /> : null}
+                      <span>{label}</span>
+                      {currentTab === id && (
+                        <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-blue-500 rounded"></span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -305,7 +306,32 @@ export default function EditEmployee() {
                 {currentTab === 'personal' && (
                   <div className="space-y-4">
                     <h2 className="text-xl font-semibold text-gray-800 mb-4">Personal Information</h2>
-                    
+                    {/* Avatar / Passport Photo */}
+                    <div className="flex items-start gap-4 mb-2">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Passport Size Photo</label>
+                        <label className="flex items-center justify-center w-24 h-24 rounded-xl border border-dashed border-blue-300 bg-white hover:border-blue-500 cursor-pointer overflow-hidden">
+                          {previewUrls.passport_photo || existingFiles.passport_photo ? (
+                            <img
+                              src={previewUrls.passport_photo || existingFiles.passport_photo}
+                              alt="Passport"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <FileUp className="w-6 h-6 text-blue-600" />
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleFileChange('passport_photo', e.target.files[0])}
+                            className="hidden"
+                          />
+                        </label>
+                        {(files.passport_photo || existingFiles.passport_photo) && (
+                          <p className="mt-2 text-xs text-gray-600">{files.passport_photo ? files.passport_photo.name : 'Existing photo'}</p>
+                        )}
+                      </div>
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -607,149 +633,54 @@ export default function EditEmployee() {
 
                 {/* Documents */}
                 {currentTab === 'documents' && (
-                  <div className="space-y-4">
-                    <h2 className="text-xl font-semibold text-gray-800 mb-4">Documents</h2>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* CNIC Front */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          CNIC Front
-                        </label>
-                        {existingFiles.cnic_front && !files.cnic_front && (
-                          <div className="mb-2">
-                            <img 
-                              src={existingFiles.cnic_front} 
-                              alt="Current CNIC Front" 
-                              className="w-32 h-32 object-cover rounded border"
-                            />
-                            <p className="text-xs text-gray-500 mt-1">Current file</p>
+                  <div className="space-y-6">
+                    <h2 className="text-xl font-semibold text-gray-800">Documents Upload</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {[
+                        {key:'resume', label:'Upload Resume (CV)', accept:'.pdf,.doc,.docx'},
+                        {key:'education_certificate', label:'Upload Education Certificate', accept:'.pdf,.doc,.docx,.jpg,.jpeg,.png'},
+                        {key:'cnic_front', label:'Upload CNIC Front', accept:'image/*'},
+                        {key:'cnic_back', label:'Upload CNIC Back', accept:'image/*'},
+                      ].map((cfg) => {
+                        const selected = files[cfg.key];
+                        const existing = existingFiles[cfg.key];
+                        const statusText = selected ? selected.name : (existing ? 'Existing file' : 'No file selected');
+                        const isUploaded = !!selected || !!existing;
+                        return (
+                          <div key={cfg.key}>
+                            <p className="text-sm font-medium text-gray-700 mb-2">{cfg.label}</p>
+                            <label className="block w-full rounded-xl border border-dashed border-blue-300 p-6 text-center hover:border-blue-500 transition cursor-pointer">
+                              <div className="mx-auto mb-2 w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center">
+                                <FileUp className="w-5 h-5" />
+                              </div>
+                              <p className="text-gray-600 text-sm">
+                                Drag & Drop or <span className="text-blue-600 underline">choose file</span> to upload
+                              </p>
+                              <p className="text-xs text-gray-400 mt-1">Supported formats: {cfg.accept.replaceAll('image/*', 'jpeg, png')}</p>
+                              <input
+                                type="file"
+                                accept={cfg.accept}
+                                onChange={(e) => {
+                                  const file = e.target.files && e.target.files[0];
+                                  if (!file) return;
+                                  handleFileChange(cfg.key, file);
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            <div className="mt-2 flex items-center gap-2 text-sm">
+                              {isUploaded ? (
+                                <>
+                                  <CheckCircle className="w-4 h-4 text-green-500" />
+                                  <span className="text-gray-700">{statusText}</span>
+                                </>
+                              ) : (
+                                <span className="text-gray-400">{statusText}</span>
+                              )}
+                            </div>
                           </div>
-                        )}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handleFileChange('cnic_front', e.target.files[0])}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                        {previewUrls.cnic_front && (
-                          <img 
-                            src={previewUrls.cnic_front} 
-                            alt="Preview" 
-                            className="mt-2 w-32 h-32 object-cover rounded border"
-                          />
-                        )}
-                      </div>
-
-                      {/* CNIC Back */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          CNIC Back
-                        </label>
-                        {existingFiles.cnic_back && !files.cnic_back && (
-                          <div className="mb-2">
-                            <img 
-                              src={existingFiles.cnic_back} 
-                              alt="Current CNIC Back" 
-                              className="w-32 h-32 object-cover rounded border"
-                            />
-                            <p className="text-xs text-gray-500 mt-1">Current file</p>
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handleFileChange('cnic_back', e.target.files[0])}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                        {previewUrls.cnic_back && (
-                          <img 
-                            src={previewUrls.cnic_back} 
-                            alt="Preview" 
-                            className="mt-2 w-32 h-32 object-cover rounded border"
-                          />
-                        )}
-                      </div>
-
-                      {/* Passport Photo */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Passport Photo
-                        </label>
-                        {existingFiles.passport_photo && !files.passport_photo && (
-                          <div className="mb-2">
-                            <img 
-                              src={existingFiles.passport_photo} 
-                              alt="Current Photo" 
-                              className="w-32 h-32 object-cover rounded border"
-                            />
-                            <p className="text-xs text-gray-500 mt-1">Current file</p>
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handleFileChange('passport_photo', e.target.files[0])}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                        {previewUrls.passport_photo && (
-                          <img 
-                            src={previewUrls.passport_photo} 
-                            alt="Preview" 
-                            className="mt-2 w-32 h-32 object-cover rounded border"
-                          />
-                        )}
-                      </div>
-
-                      {/* Resume */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Resume
-                        </label>
-                        {existingFiles.resume && !files.resume && (
-                          <div className="mb-2">
-                            <a 
-                              href={existingFiles.resume} 
-                              target="_blank" 
-                              rel="noreferrer"
-                              className="text-blue-600 hover:underline text-sm"
-                            >
-                              View current resume
-                            </a>
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          accept=".pdf,.doc,.docx"
-                          onChange={(e) => handleFileChange('resume', e.target.files[0])}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-
-                      {/* Education Certificate */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Education Certificate
-                        </label>
-                        {existingFiles.education_certificate && !files.education_certificate && (
-                          <div className="mb-2">
-                            <a 
-                              href={existingFiles.education_certificate} 
-                              target="_blank" 
-                              rel="noreferrer"
-                              className="text-blue-600 hover:underline text-sm"
-                            >
-                              View current certificate
-                            </a>
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                          onChange={(e) => handleFileChange('education_certificate', e.target.files[0])}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -762,13 +693,13 @@ export default function EditEmployee() {
                   onClick={() => navigate('/employDetails')}
                   className="flex items-center gap-2 px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4 text-bold" />
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center gap-2 px-6 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all disabled:opacity-50"
+                  className="flex items-center gap-2 px-6 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all disabled:opacity-50"
                 >
                   <Save className="w-4 h-4" />
                   {saving ? 'Saving...' : 'Save Changes'}

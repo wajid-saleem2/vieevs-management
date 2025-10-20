@@ -43,7 +43,7 @@ export default function AddEmployee() {
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
       <main className="flex-1 flex flex-col">
         <NavBar onMenuToggle={() => setCollapsed((v) => !v)} collapsed={collapsed} />
-        <div className="p-8">
+        <div className="p-8 ">
           <h1 className="font-bold px-4">Create Account</h1>
           <div className="max-w-3xl mx-auto mt-6 bg-white p-6 rounded-lg shadow">
             {error && (
@@ -101,13 +101,13 @@ export default function AddEmployee() {
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 bg-gradient-to-br from-blue-300 to-purple-300"
+                  className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 bg-[#0077ff]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-md text-white bg-gradient-to-br from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
+                  className="px-4 py-2 rounded-md text-white bg-[#0077ff]"
                 >
                   Sign Up
                 </button>

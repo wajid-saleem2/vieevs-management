@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import API from '../../api.config';
 import Swal from 'sweetalert2';
+import logo from '../../assets/logo.svg';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -11,6 +13,8 @@ export default function Login() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -104,24 +108,25 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">Welcome Back</h1>
-          <p className="text-gray-600 mt-2">
-            Employee Management System
-          </p>
+    <div className="min-h-screen bg-white flex items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <div className="mb-8">
+          <img src={logo} alt="VEEIVS" className="h-22 w-auto mb-10" />
+          <h1 className="mt-6 text-3xl font-extrabold text-gray-900 flex items-center gap-2">
+            Welcome <span role="img" aria-label="waving hand">👋</span>
+          </h1>
+          <p className="text-gray-400 mt-1">Please login here</p>
         </div>
 
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r">
-            <p className="text-red-800 text-sm font-medium">{error}</p>
+          <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-600 text-sm">{error}</p>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+          <div className="relative">
+            <label className="absolute top-2 left-4 px-1 text-xs font-semibold text-blue-600 pointer-events-none">
               Email Address
             </label>
             <input
@@ -129,33 +134,53 @@ export default function Login() {
               value={formData.email}
               onChange={(e) => handleChange('email', e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="you@company.com"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+              placeholder="email@example.com"
+              className="w-full h-16 px-4 pt-5 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-blue-600 placeholder-blue-400"
               disabled={loading}
               autoComplete="email"
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+          <div className="relative">
+            <label className="absolute top-2 left-4 px-1 text-xs font-semibold text-blue-600 pointer-events-none">
               Password
             </label>
             <input
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               value={formData.password}
               onChange={(e) => handleChange('password', e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Enter your password"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+              placeholder="••••••••••"
+              className="w-full h-16 px-4 pt-5 pr-12 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-blue-600 placeholder-blue-400/50"
               disabled={loading}
               autoComplete="current-password"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((s) => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 p-0 border-0 outline-none focus:outline-none focus:ring-0 ring-0 shadow-none appearance-none accent-gray-400"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <EyeOff className="w-5 h-5 bg-blue-100 text-gray-600" /> : <Eye className="w-5 h-5 bg-none bg-blue-100 text-gray-600" />}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between text-sm mt-2">
+            <label className="inline-flex items-center gap-3 select-none">
+              <input
+                type="checkbox"
+                className="h-5 w-5 rounded border-gray-300 accent-blue-600"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+              <span className="text-gray-700">Remember Me</span>
+            </label>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-6 bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full mt-6 bg-blue-600 text-white py-3 px-6 rounded-2xl font-semibold hover:bg-blue-700 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
               <span className="flex items-center justify-center">
@@ -163,24 +188,13 @@ export default function Login() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                Signing in...
+                Logging in...
               </span>
             ) : (
-              'Sign In'
+              'Log In'
             )}
           </button>
         </form>
-
-        <div className="mt-6 text-center text-sm text-gray-600">
-          <p>Don't have an account? Contact your HR manager.</p>
-        </div>
-
-        {/* Development Helper - Remove in production */}
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          <p className="text-xs text-gray-500 text-center font-mono">
-            🔧 Dev Mode: Test with your Django superuser or HR account
-          </p>
-        </div>
       </div>
     </div>
   );

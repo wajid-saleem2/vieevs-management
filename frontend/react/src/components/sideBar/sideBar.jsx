@@ -1,5 +1,7 @@
  import { NavLink, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import logo from '../../assets/logo.svg';
+
 import {
   Clock,
    ClipboardCheck,
@@ -28,8 +30,8 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
   }, []);
 
   const sidetab =
-    "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ";
-  const active = "bg-white/20 text-white";
+    "flex items-center gap-3 px-4 py-3 transition-all duration-200 border-l-4 border-transparent";
+  const active = " bg-[#316fba]  text-[#FFB800] border-l-[#FFB800]   rounded-r-lg hover-text-[#FFB800]";
 
   // Check if user is HR or Admin
   const isHROrAdmin = user?.role === 'HR' || user?.role_display === 'Administrator'
@@ -38,17 +40,34 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
   return (
     <div
       className={`${
-        collapsed ? "w-20" : "w-64"
-      } h-screen sticky top-0 bg-gradient-to-br from-[#0077FF] to-[#100c7A] text-white flex flex-col justify-between `}
+        collapsed ? "w-20" : "w-[300px]"
+      } h-screen sticky top-0 bg-gradient-to-br from-[#0077FF] to-[#100c7A] text-white flex flex-col justify-between rounded-tl-[2px] rounded-bl-[2px] gap-[29px] `}
     >
-      <div className="p-4">
+      <div className="p-2">
         <div
+      className={`font-bold mb-6 fill-white pb-4 border-b border-white/20 ${
+        collapsed ? " text-center text-lg fill-white" : " text-xl"
+      }`}
+    >
+      {collapsed ? (
+        "V"
+      ) : (
+        <img
+          src={logo}
+          alt="VEEIVS Logo"
+          className="mx-auto transition-all duration-300 h-[36px] w-[278px] mt-[33px] mr-[11px] ml-[11px] invert brightness-0"
+          style={{ filter: 'brightness(0) invert(1)' }}
+        />
+
+      )}
+    </div>
+        {/* <div
           className={`font-bold mb-6 ${
             collapsed ? "text-center text-lg" : "text-xl"
           }`}
         >
           {collapsed ? "V" : "VEEIVS"}
-        </div>
+        </div> */}
         <nav className="space-y-2">
           <NavLink
             to="/dashboard"
@@ -280,22 +299,29 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
         </nav>
       </div>
 
-      <div className="p-4">
+      <div className="p-4 border-t border-white/20 text-center align-center justify-center">
         <button
           onClick={() => navigate("/")}
-          className={`w-full ${
-            collapsed ? "px-0" : "px-4"
-          } py-2 text-left rounded-lg bg-white/10 hover:bg-white/20`}
+          className={`w-full ${collapsed ? "px-1 " : "px-4 "} py-2 hover:bg-white/10 transition-colors   `}
         >
           {collapsed ? (
-            <span className="flex justify-center">
-              <LogOut alt="logout" className="w-5 h-5 " />
+            <span className="flex justify-center p-3 ">
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-md border bg-[#FFB502]">
+                <LogOut alt="logout" className="w-5 h-5 text-white" />
+              </span>
             </span>
           ) : (
-            "Sign Out"
+            <span className="flex items-center gap-5 text-white ">
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-md border bg-[#FFB502]">
+                <LogOut alt="logout" className="w-5 h-5 text-white" />
+              </span>
+              <span className="font-bold text-[12px] leading-5 tracking-normal">Logout</span>
+              <span className="text-white text-lg leading-none px-14">&gt;</span>
+            </span>
           )}
         </button>
       </div>
     </div>
   );
 }
+
