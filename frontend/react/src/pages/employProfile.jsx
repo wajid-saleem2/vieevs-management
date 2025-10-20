@@ -85,8 +85,7 @@ const ViewProfile = () => {
           <NavBar
             onMenuToggle={() => setCollapsed((v) => !v)}
             collapsed={collapsed}
-            user={currentUser}
-            onLogout={handleLogout}
+           
           />
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
@@ -94,7 +93,7 @@ const ViewProfile = () => {
               {isHROrAdmin ? (
                 <button
                   onClick={() => navigate('/employDetails')}
-                  className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                  className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all tranquat"
                 >
                   Back to Employees
                 </button>

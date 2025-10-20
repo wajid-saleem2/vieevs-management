@@ -186,7 +186,7 @@ export default function WorkingHoursSettings() {
             onMenuToggle={() => setCollapsed(v => !v)}
             collapsed={collapsed}
             user={user}
-            onLogout={handleLogout}
+           
           />
           <div className="flex-1 flex items-center justify-center">
             <p className="text-lg text-gray-600">Loading settings...</p>

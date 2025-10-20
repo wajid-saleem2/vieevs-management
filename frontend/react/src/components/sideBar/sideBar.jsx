@@ -1,4 +1,4 @@
- import { NavLink, useNavigate } from 'react-router-dom';
+ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import logo from '../../assets/logo.svg';
 
@@ -23,6 +23,7 @@ import API from '../../api.config';
 export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
+  const location = useLocation();
 
   useEffect(() => {
     const currentUser = API.getCurrentUser();
@@ -31,7 +32,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
 
   const sidetab =
     "flex items-center gap-3 px-4 py-3 transition-all duration-200 border-l-4 border-transparent";
-  const active = " bg-[#316fba]  text-[#FFB800] border-l-[#FFB800]   rounded-r-lg hover-text-[#FFB800]";
+  const active = " bg-[#316fba] text-[#FFB800] border-l-[#FFB800] rounded-r-lg";
 
   // Check if user is HR or Admin
   const isHROrAdmin = user?.role === 'HR' || user?.role_display === 'Administrator'
@@ -229,7 +230,19 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </NavLink>
           )}
 
-
+          <NavLink
+            to="/settings"
+            className={() =>
+              `${sidetab} ${location.pathname.startsWith('/settings') ? active : "hover:bg-white/10"} ${
+                collapsed ? "justify-center" : ""
+              }`
+            }
+          >
+            <span className="inline-flex w-5 h-5 items-center justify-center ">
+              <Settings alt="settings" className="w-5 h-5 " />
+            </span>
+            {!collapsed && <span>Settings</span>}
+          </NavLink>
 
           {/* <NavLink
             to="/taskMangement"

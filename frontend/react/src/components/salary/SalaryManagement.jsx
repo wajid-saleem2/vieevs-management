@@ -222,8 +222,12 @@ export default function SalaryManagement() {
     return (
       <div className="flex h-screen bg-gray-100">
         <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <NavBar user={user} handleLogout={handleLogout} />
+        <div className="flex-1 flex flex-col overflow-visible">
+          <NavBar 
+          onMenuToggle={() => setCollapsed(v => !v)}
+          collapsed={collapsed}
+          user={user}
+          />
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
@@ -239,7 +243,7 @@ export default function SalaryManagement() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
       
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-visible">
         <NavBar 
                     onMenuToggle={() => setCollapsed(v => !v)}
                     collapsed={collapsed} 
