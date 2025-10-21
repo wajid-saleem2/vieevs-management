@@ -385,24 +385,36 @@ class AttendanceRecord(models.Model):
         # Convert to datetime for comparison
         today = date.today()
         shift_start_dt = datetime.combine(today, shift_start)
+        shift_end_dt = datetime.combine(today, emp_hours.working_end_time)
         check_in_dt = datetime.combine(today, check_in)
         
-        # Handle overnight shift check-in
-        if emp_hours.is_overnight_shift and check_in < shift_start:
-            # Check-in is next day
-            check_in_dt = datetime.combine(today + timedelta(days=1), check_in)
-        
-        # Calculate late minutes
-        if check_in_dt > shift_start_dt:
-            late_minutes = int((check_in_dt - shift_start_dt).total_seconds() / 60)
+        # Handle overnight shift times
+        if emp_hours.is_overnight_shift:
+            # Shift end is next day for overnight shifts
+            shift_end_dt = datetime.combine(today + timedelta(days=1), emp_hours.working_end_time)
             
-            if late_minutes > emp_hours.late_threshold:
-                self.is_late = True
-                self.late_by_minutes = late_minutes
+            # For overnight shifts (e.g., 7:30 PM to 5:00 AM):
+            # - If check-in is before noon (morning), it's next day
+            # - If check-in is after noon (evening), it's today
+            if check_in < time(12, 0):  # Morning check-in (before noon)
+                check_in_dt = datetime.combine(today + timedelta(days=1), check_in)
+        
+        # Calculate late minutes - only if check-in is BEFORE shift end time
+        if check_in_dt <= shift_end_dt:
+            if check_in_dt > shift_start_dt:
+                late_minutes = int((check_in_dt - shift_start_dt).total_seconds() / 60)
+                
+                if late_minutes > emp_hours.late_threshold:
+                    self.is_late = True
+                    self.late_by_minutes = late_minutes
+                else:
+                    self.is_late = False
+                    self.late_by_minutes = 0
             else:
                 self.is_late = False
                 self.late_by_minutes = 0
         else:
+            # Check-in after shift ended - not late, but absent/missed shift
             self.is_late = False
             self.late_by_minutes = 0
         

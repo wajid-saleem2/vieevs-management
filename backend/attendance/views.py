@@ -173,7 +173,12 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
                     check_out_str = row.get('Last', '').strip()
                     verify_mode = row.get('VerifyMode', 'FP').strip()
                     
-                    # Validate required fields
+                    # Skip completely empty rows (don't count as failed)
+                    if not user_id and not date_str and not check_in_str:
+                        total_records -= 1  # Don't count empty rows
+                        continue
+                    
+                    # Validate required fields (for non-empty rows)
                     if not user_id or not date_str or not check_in_str:
                         errors.append({
                             'row': row_num,
