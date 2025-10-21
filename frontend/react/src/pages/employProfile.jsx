@@ -183,7 +183,7 @@ const ViewProfile = () => {
 
             {/* Tabs Navigation */}
             <div className="border-b border-gray-200">
-              <div className="flex overflow-x-auto px-4">
+              <div className="flex  ">
                 <TabButton 
                   icon={<User className="w-4 h-4" />}
                   label="Personal Information" 
@@ -337,7 +337,7 @@ function TabButton({ icon, label, active, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`relative inline-flex items-center gap-8 px-5 py-4 text-sm whitespace-nowrap transition-colors ${
+      className={`relative inline-flex items-center gap-2 px-5 py-4 text-sm whitespace-nowrap transition-colors ${
         active ? 'text-black font-semibold' : 'text-black'
       }`}
     >
