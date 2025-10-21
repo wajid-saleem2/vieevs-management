@@ -194,13 +194,13 @@ export default function TaskMangement() {
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 bg-gradient-to-br from-blue-300 to-purple-300"
+                  className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 bg-blue-300"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-md text-white bg-gradient-to-br from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
+                  className="px-4 py-2 rounded-md text-white bg-[#0077FF] hover:from-blue-600 hover:to-purple-700"
                 >
                   Assign Task
                 </button>

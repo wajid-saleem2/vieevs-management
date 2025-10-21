@@ -428,7 +428,7 @@ export default function Salary() {
                 <div className="bg-white rounded-lg shadow overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                      <thead className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
+                          <thead className="bg-[#0077FF] text-white">
                         <tr>
                           <th className="text-left px-4 py-2">Employee</th>
                           <th className="text-left px-4 py-2">Code</th>

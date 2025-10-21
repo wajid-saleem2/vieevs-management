@@ -481,7 +481,7 @@ export default function EmployDetails() {
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className={`px-4 py-2 rounded border text-sm ${currentPage === 1 ? 'opacity-50 cursor-not-allowed rounded-lg' : ' bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg'}`}
+                        className={`px-4 py-2 rounded border text-sm ${currentPage === 1 ? 'opacity-50 cursor-not-allowed rounded-lg' : ' bg-[#0077FF] text-white rounded-lg'}`}
                   >
                     Prev
                   </button>

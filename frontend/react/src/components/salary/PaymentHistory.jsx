@@ -167,7 +167,7 @@ export default function PaymentHistory() {
           <div className="bg-white rounded-lg shadow overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gradient-to-br from-blue-500 to-purple-600">
+                <thead className="bg-[#0077FF]">
                   <tr>
                     <th className="px-6 py-3 text-left text-sm font-semibold text-white">Employee</th>
                     <th className="px-6 py-3 text-left text-sm font-semibold text-white">Month</th>

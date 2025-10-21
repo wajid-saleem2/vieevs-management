@@ -316,7 +316,7 @@ export default function TodoList() {
           <div className="bg-white rounded-lg shadow-md overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
+                <thead className="bg-[#0077FF] text-white">
                   <tr>
                     <th className="px-6 py-4 text-left text-sm font-semibold">Task</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold">Description</th>
