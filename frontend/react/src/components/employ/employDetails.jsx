@@ -185,7 +185,6 @@ export default function EmployDetails() {
           onMenuToggle={() => setCollapsed((v) => !v)}
           collapsed={collapsed}
           user={user}
-          onLogout={handleLogout}
         />
         <div className="p-8">
           {/* Header */}

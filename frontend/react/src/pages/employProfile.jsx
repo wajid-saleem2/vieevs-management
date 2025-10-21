@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import API from "../api.config";
 import Sidebar from "../components/sideBar/sideBar";
 import NavBar from "../components/navbar/navBar";
-import { ArrowLeft, Mail, Phone, MapPin, Building2, Calendar, User, CreditCard } from "lucide-react";
+import { ArrowLeft, Mail, Phone, MapPin, Building2, Calendar, User, CreditCard, Eye, Download, Briefcase, FileText } from "lucide-react";
 
 const ViewProfile = () => {
   const { id } = useParams();
@@ -13,6 +13,7 @@ const ViewProfile = () => {
   const [error, setError] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  const [activeTab, setActiveTab] = useState("personal");
 
   useEffect(() => {
     const userData = API.getCurrentUser();
@@ -126,7 +127,7 @@ const ViewProfile = () => {
           onMenuToggle={() => setCollapsed((v) => !v)}
           collapsed={collapsed}
           user={currentUser}
-          onLogout={handleLogout}
+
         />
         
         <div className="p-8">
@@ -147,95 +148,110 @@ const ViewProfile = () => {
             </h1>
           </div>
 
-          <div className="bg-white shadow-lg rounded-2xl overflow-hidden">
+          <div className="bg-white rounded-2xl shadow overflow-hidden">
             {/* Profile Header */}
-            <div className="bg-gradient-to-r from-blue-500 to-purple-600 p-6 text-white">
-              <div className="flex items-center gap-6">
+            <div className="p-8 border-b">
+              <div className="flex items-start gap-6">
                 {employee.passport_photo ? (
                   <img 
                     src={employee.passport_photo} 
                     alt={employee.full_name}
-                    className="w-24 h-24 rounded-full border-4 border-white object-cover"
+                    className="w-24 h-24 rounded-lg object-cover"
                   />
                 ) : (
-                  <div className="w-24 h-24 rounded-full border-4 border-white bg-white/20 flex items-center justify-center">
-                    <User className="w-12 h-12" />
+                  <div className="w-24 h-24 rounded-lg bg-gray-200 flex items-center justify-center">
+                    <User className="w-12 h-12 text-gray-400" />
                   </div>
                 )}
-                <div>
-                  <h2 className="text-2xl font-bold">{employee.full_name || 'Not Provided'}</h2>
-                  <p className="text-blue-100">{employee.designation || 'Not Assigned'}</p>
-                  <p className="text-sm text-blue-100 mt-1">Employee Code: {employee.employee_code || 'N/A'}</p>
+                <div className="flex-1">
+                  <h2 className="text-2xl font-bold text-gray-900">{employee.full_name || 'Not Provided'}</h2>
+                  <div className="flex items-center gap-2 text-gray-600 mt-2">
+                    <Briefcase className="w-4 h-4" />
+                    <p className="text-sm">{employee.designation || 'Not Assigned'}</p>
+                  </div>
+                  <div className="flex items-center gap-2 text-gray-600 mt-1">
+                    <Mail className="w-4 h-4" />
+                    <p className="text-sm">{employee.personal_email || 'No email provided'}</p>
+                  </div>
+                  <div className="mt-2">
+                    <span className="text-sm text-gray-500">Employee Code: </span>
+                    <span className="text-sm font-semibold text-gray-900">{employee.employee_code || 'N/A'}</span>
+                  </div>
                 </div>
               </div>
             </div>
 
+            {/* Tabs Navigation */}
+            <div className="border-b border-gray-200">
+              <div className="flex overflow-x-auto px-4">
+                <TabButton 
+                  icon={<User className="w-4 h-4" />}
+                  label="Personal Information" 
+                  active={activeTab === "personal"} 
+                  onClick={() => setActiveTab("personal")} 
+                />
+                <TabButton 
+                  icon={<Phone className="w-4 h-4" />}
+                  label="Contact Information" 
+                  active={activeTab === "contact"} 
+                  onClick={() => setActiveTab("contact")} 
+                />
+                <TabButton 
+                  icon={<Building2 className="w-4 h-4" />}
+                  label="Banking Details" 
+                  active={activeTab === "banking"} 
+                  onClick={() => setActiveTab("banking")} 
+                />
+                <TabButton 
+                  icon={<Briefcase className="w-4 h-4" />}
+                  label="Employment Details" 
+                  active={activeTab === "employment"} 
+                  onClick={() => setActiveTab("employment")} 
+                />
+                <TabButton 
+                  icon={<FileText className="w-4 h-4" />}
+                  label="Documents Upload" 
+                  active={activeTab === "documents"} 
+                  onClick={() => setActiveTab("documents")} 
+                />
+              </div>
+            </div>
+
+            {/* Tab Content */}
             <div className="p-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Personal Information */}
-                <div className="bg-gray-50 p-5 rounded-lg">
-                  <h3 className="text-lg font-semibold text-blue-600 mb-4 flex items-center gap-2">
-                    <User className="w-5 h-5" />
-                    Personal Information
-                  </h3>
-                  <div className="space-y-3">
+              {activeTab === "personal" && (
+                <div className="max-w-3xl">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                     <InfoRow label="Full Name" value={employee.full_name} />
                     <InfoRow label="Father's Name" value={employee.father_name} />
-                    {employee.mother_name && <InfoRow label="Mother's Name" value={employee.mother_name} />}
-                    <InfoRow label="CNIC Number" value={employee.cnic_number} icon={<CreditCard className="w-4 h-4" />} />
+                    <InfoRow label="Mother's Name" value={employee.mother_name} />
+                    <InfoRow label="CNIC Number" value={employee.cnic_number} />
                     {employee.date_of_birth && (
                       <InfoRow 
                         label="Date of Birth" 
                         value={new Date(employee.date_of_birth).toLocaleDateString()}
-                        icon={<Calendar className="w-4 h-4" />}
                       />
                     )}
                     {employee.gender && <InfoRow label="Gender" value={employee.gender} />}
                   </div>
                 </div>
+              )}
 
-                {/* Contact Information */}
-                <div className="bg-gray-50 p-5 rounded-lg">
-                  <h3 className="text-lg font-semibold text-blue-600 mb-4 flex items-center gap-2">
-                    <Phone className="w-5 h-5" />
-                    Contact Details
-                  </h3>
-                  <div className="space-y-3">
-                    <InfoRow 
-                      label="Phone Number" 
-                      value={employee.phone_number} 
-                      icon={<Phone className="w-4 h-4" />}
-                    />
-                    <InfoRow 
-                      label="Emergency Contact" 
-                      value={employee.emergency_contact} 
-                      icon={<Phone className="w-4 h-4" />}
-                    />
-                    <InfoRow 
-                      label="Email" 
-                      value={employee.personal_email} 
-                      icon={<Mail className="w-4 h-4" />}
-                    />
-                    <InfoRow 
-                      label="Permanent Address" 
-                      value={employee.address} 
-                      icon={<MapPin className="w-4 h-4" />}
-                    />
-                    <InfoRow 
-                      label="Present Address" 
-                      value={employee.present_address} 
-                      icon={<MapPin className="w-4 h-4" />}
-                    />
+              {activeTab === "contact" && (
+                <div className="max-w-3xl">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                    <InfoRow label="Phone Number" value={employee.phone_number} />
+                    <InfoRow label="Emergency Contact" value={employee.emergency_contact} />
+                    <InfoRow label="Email" value={employee.personal_email} />
+                    <InfoRow label="Permanent Address" value={employee.address} />
+                    <InfoRow label="Present Address" value={employee.present_address} />
                   </div>
                 </div>
+              )}
 
-                {/* Bank Information */}
-                <div className="bg-gray-50 p-5 rounded-lg">
-                  <h3 className="text-lg font-semibold text-blue-600 mb-4 flex items-center gap-2">
-                    <Building2 className="w-5 h-5" />
-                    Bank Information
-                  </h3>
-                  <div className="space-y-3">
+              {activeTab === "banking" && (
+                <div className="max-w-3xl">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                     <InfoRow label="Bank Name" value={employee.bank_name} />
                     <InfoRow label="Branch Name" value={employee.branch_name} />
                     <InfoRow label="Branch Code" value={employee.branch_code} />
@@ -243,23 +259,19 @@ const ViewProfile = () => {
                     <InfoRow label="IBAN" value={employee.iban} />
                   </div>
                 </div>
+              )}
 
-                {/* Employment Details */}
-                <div className="bg-gray-50 p-5 rounded-lg">
-                  <h3 className="text-lg font-semibold text-blue-600 mb-4 flex items-center gap-2">
-                    <Building2 className="w-5 h-5" />
-                    Employment Details
-                  </h3>
-                  <div className="space-y-3">
+              {activeTab === "employment" && (
+                <div className="max-w-3xl">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                     <InfoRow label="Department" value={employee.department} />
                     <InfoRow label="Designation" value={employee.designation} />
                     <InfoRow 
                       label="Joining Date" 
                       value={employee.joining_date ? new Date(employee.joining_date).toLocaleDateString() : null}
-                      icon={<Calendar className="w-4 h-4" />}
                     />
                     <InfoRow label="Employee Code" value={employee.employee_code} />
-                    <div className="pt-2">
+                    <div className="col-span-2">
                       <span className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${
                         employee.is_profile_completed 
                           ? 'bg-green-100 text-green-800' 
@@ -270,56 +282,48 @@ const ViewProfile = () => {
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
 
-              {/* Documents Section */}
-              <div className="mt-6">
-                <h3 className="text-lg font-semibold text-blue-600 mb-4">Documents</h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {employee.cnic_front && (
-                    <DocumentCard 
-                      title="CNIC Front" 
-                      url={employee.cnic_front} 
-                      type="image"
-                    />
-                  )}
-                  {employee.cnic_back && (
-                    <DocumentCard 
-                      title="CNIC Back" 
-                      url={employee.cnic_back} 
-                      type="image"
-                    />
-                  )}
-                  {employee.passport_photo && (
-                    <DocumentCard 
-                      title="Passport Photo" 
-                      url={employee.passport_photo} 
-                      type="image"
-                    />
-                  )}
-                  {employee.resume && (
-                    <DocumentCard 
-                      title="Resume" 
-                      url={employee.resume} 
-                      type="document"
-                    />
-                  )}
-                  {employee.education_certificate && (
-                    <DocumentCard 
-                      title="Education Certificate" 
-                      url={employee.education_certificate} 
-                      type="document"
-                    />
-                  )}
-                  {employee.contract_paper && (
-                    <DocumentCard 
-                      title="Contract Paper" 
-                      url={employee.contract_paper} 
-                      type="document"
-                    />
+              {activeTab === "documents" && (
+                <div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl">
+                    {employee.resume && (
+                      <DocumentRow 
+                        title="Resume.pdf" 
+                        url={employee.resume}
+                      />
+                    )}
+                    {employee.contract_paper && (
+                      <DocumentRow 
+                        title="Appointment Letter.pdf" 
+                        url={employee.contract_paper}
+                      />
+                    )}
+                    {employee.education_certificate && (
+                      <DocumentRow 
+                        title="Experience Letter.pdf" 
+                        url={employee.education_certificate}
+                      />
+                    )}
+                    {employee.cnic_front && (
+                      <DocumentRow 
+                        title="CNIC Front.pdf" 
+                        url={employee.cnic_front}
+                      />
+                    )}
+                    {employee.cnic_back && (
+                      <DocumentRow 
+                        title="CNIC Back.pdf" 
+                        url={employee.cnic_back}
+                      />
+                    )}
+                  </div>
+                  {!employee.resume && !employee.contract_paper && !employee.education_certificate && 
+                   !employee.cnic_front && !employee.cnic_back && (
+                    <p className="text-gray-500 text-center py-8">No documents uploaded yet</p>
                   )}
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -329,42 +333,66 @@ const ViewProfile = () => {
 };
 
 // Helper Components
-function InfoRow({ label, value, icon }) {
+function TabButton({ icon, label, active, onClick }) {
   return (
-    <div className="flex justify-between items-start">
-      <span className="text-sm font-medium text-gray-600 flex items-center gap-2">
-        {icon}
-        {label}:
+    <button
+      onClick={onClick}
+      className={`relative inline-flex items-center gap-8 px-5 py-4 text-sm whitespace-nowrap transition-colors ${
+        active ? 'text-black font-semibold' : 'text-black'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+      {active && (
+        <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-blue-500 rounded"></span>
+      )}
+    </button>
+  );
+}
+
+function InfoRow({ label, value }) {
+  return (
+    <div className="py-3">
+      <span className="text-sm font-medium text-gray-600 block mb-1">
+        {label}
       </span>
-      <span className="text-sm text-gray-900 text-right max-w-xs">
+      <span className="text-sm text-gray-900">
         {value || 'Not Provided'}
       </span>
     </div>
   );
 }
 
-function DocumentCard({ title, url, type }) {
+function DocumentRow({ title, url }) {
+  const handleDownload = () => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = title;
+    link.target = '_blank';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
-    <div className="border border-gray-200 rounded-lg p-3 hover:shadow-md transition-shadow">
-      <p className="font-medium text-sm text-gray-700 mb-2">{title}</p>
-      {type === 'image' ? (
-        <a href={url} target="_blank" rel="noreferrer">
-          <img 
-            src={url} 
-            alt={title} 
-            className="w-full h-32 object-cover rounded cursor-pointer hover:opacity-75"
-          />
-        </a>
-      ) : (
-        <a 
-          href={url} 
-          target="_blank" 
-          rel="noreferrer" 
-          className="block text-blue-600 hover:text-blue-700 text-sm underline"
+    <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+      <span className="text-sm text-gray-900">{title}</span>
+      <div className="flex items-center gap-3">
+        <button 
+          onClick={() => window.open(url, '_blank')}
+          className="text-gray-600 hover:text-blue-600 transition-colors"
+          title="View"
         >
-          View Document →
-        </a>
-      )}
+          <Eye className="w-5 h-5" />
+        </button>
+        <button 
+          onClick={handleDownload}
+          className="text-gray-600 hover:text-blue-600 transition-colors"
+          title="Download"
+        >
+          <Download className="w-5 h-5" />
+        </button>
+      </div>
     </div>
   );
 }

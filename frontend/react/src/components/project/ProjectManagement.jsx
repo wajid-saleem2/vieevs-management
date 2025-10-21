@@ -282,9 +282,12 @@ export default function ProjectManagement() {
             {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-[#ffb634] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
               >
-                <Plus className="w-5 h-5" />
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+                  <Plus className="w-5 h-5" />
+                </span>
+
                 Create Project
               </button>
             )}
@@ -329,11 +332,11 @@ export default function ProjectManagement() {
                   </thead>
                   <tbody className="divide-y divide-gray-200">
                     {filteredProjects.map((project, index) => (
-                      <tr key={project.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                      <tr key={project.id} className={`text-sm font-medium hover:bg-gray-50 transition-colors justify-center items-center ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
                         <td className="px-6 py-4 text-sm text-gray-900 font-medium line-clamp-1" title={project.name}>{project.name}</td>
                         <td className="px-6 py-4 text-sm text-gray-700">{project.team.name}</td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${statusColors[project.status]}`}>
+                          <span className={`inline-flex px-4 py-2 text-xs font-semibold rounded-full ${statusColors[project.status]}`}>
                             {project.status}
                           </span>
                         </td>
@@ -549,7 +552,7 @@ export default function ProjectManagement() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-[#0077FF] text-white rounded-lg transition-all"
+                    className="flex-1 px-4 py-2 bg-[#ffb634] text-white rounded-lg transition-all"
                   >
                     Create Project
                   </button>
@@ -717,7 +720,7 @@ export default function ProjectManagement() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                    className="flex-1 px-4 py-2 bg-[#ffb634] text-white rounded-lg hover:bg-blue-600 transition-colors"
                   >
                     Update Project
                   </button>

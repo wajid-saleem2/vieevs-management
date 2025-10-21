@@ -585,9 +585,12 @@ export default function ProjectDetails() {
                   {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
                     <button
                       onClick={() => setShowAssignTaskModal(true)}
-                      className="flex items-center gap-2 px-4 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
+                      className="flex items-center gap-2 px-4 py-2 bg-[#ffb634] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
                     >
-                      <Plus className="w-4 h-4" />
+
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+                        <Plus className="w-4 h-4 text-white" />
+                      </span>
                       Assign Task
                     </button>
                   )}
@@ -707,7 +710,7 @@ export default function ProjectDetails() {
                             <div className="flex items-center justify-center gap-2">
                               <button
                                 onClick={() => handleEditTask(task)}
-                                className="p-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+                                className="p-2 bg-[#ffb634] text-white rounded  transition-colors"
                                 title="Edit Task"
                               >
                                 <Edit className="w-4 h-4" />
@@ -955,7 +958,7 @@ export default function ProjectDetails() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                    className="flex-1 px-4 py-2 bg-[#ffb634] text-white rounded-lg  transition-all"
                   >
                     Update Task
                   </button>

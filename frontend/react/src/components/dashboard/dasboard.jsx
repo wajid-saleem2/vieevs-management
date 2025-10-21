@@ -35,7 +35,6 @@ export default function Dashboard() {
           onMenuToggle={() => setCollapsed((v) => !v)} 
           collapsed={collapsed}
           user={user}
-          onLogout={handleLogout}
         />
         <div className="p-8">
           <div className="mb-6">
