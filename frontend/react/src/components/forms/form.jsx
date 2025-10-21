@@ -636,14 +636,14 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
     <div className="min-h-screen bg-gray-100 py-8">
       <div className="max-w-5xl mx-auto px-4">
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow overflow-hidden">
-          <div className="border-b border-gray-200">
-            <div className="flex overflow-x-auto px-4">
+          <div className="border-b border-gray-200 bg-gray-200">
+            <div className="flex overflow-auto text-sm  text-white">
               {tabs.map(({ id, label, Icon }) => (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setCurrentStep(id)}
-                  className={`relative inline-flex items-center gap-2 px-5 py-4 text-sm whitespace-nowrap transition-colors ${currentStep === id ? 'text-blue-600 font-semibold' : 'text-black'}`}
+                  // onClick={() => setCurrentStep(id)}
+                  className={`relative inline-flex items-center px-2 py-4 text-sm whitespace-nowrap transition-colors ${currentStep === id ? 'text-blue-600 font-semibold' : 'text-black'}`}
                 >
                   {Icon ? <Icon className="w-4 h-4" /> : null}
                   <span>{label}</span>

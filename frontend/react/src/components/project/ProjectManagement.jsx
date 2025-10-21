@@ -332,7 +332,7 @@ export default function ProjectManagement() {
                   </thead>
                   <tbody className="divide-y divide-gray-200">
                     {filteredProjects.map((project, index) => (
-                      <tr key={project.id} className={`text-sm font-medium hover:bg-gray-50 transition-colors justify-center items-center ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                      <tr key={project.id} className={`text-sm font-medium hover:bg-gray-50 transition-colors justify-center items-center ${index % 2 === 0 ? 'bg-white' : 'bg-blue-100'}`}>
                         <td className="px-6 py-4 text-sm text-gray-900 font-medium line-clamp-1" title={project.name}>{project.name}</td>
                         <td className="px-6 py-4 text-sm text-gray-700">{project.team.name}</td>
                         <td className="px-6 py-4">
