@@ -117,8 +117,9 @@ export default function AttendanceSheet() {
   const fetchAttendanceData = async (year, month) => {
     setDataLoading(true);
     try {
-      const attendances = await API.getAttendanceByMonth(year, month);
-      setAttendanceData(attendances.attendances || []);
+      // Get all attendance records (the new API returns all records)
+      const attendances = await API.getAttendances();
+      setAttendanceData(attendances || []);
     } catch (error) {
       console.error('Failed to fetch attendance data:', error);
     } finally {
@@ -190,7 +191,8 @@ export default function AttendanceSheet() {
     const dateStr = date.toISOString().split('T')[0];
     return attendanceData.find(att => {
       const attDate = new Date(att.date).toISOString().split('T')[0];
-      const attEmployeeId = att.employee?.id || att.employee;
+      // Handle both employee object and employee ID
+      const attEmployeeId = att.employee?.id || att.employee || att.employee_id;
       return attDate === dateStr && attEmployeeId === employeeId;
     });
   };
@@ -198,69 +200,46 @@ export default function AttendanceSheet() {
   const getAttendanceSymbol = (attendance) => {
     if (!attendance) return '-';
     
-    // Only show symbol if approved
-    if (attendance.status === 'Approved') {
-      switch (attendance.attendance_type) {
-        case 'Present':
-          return 'P';
-        case 'Absent':
-          return 'A';
-        case 'Leave':
-          return 'L';
-        case 'Half Day':
-          return 'H';
-        case 'Work From Home':
-          return 'W';
-        default:
-          return '-';
-      }
-    } else if (attendance.status === 'Pending') {
-      return '⏳';
-    } else if (attendance.status === 'Rejected') {
-      return '✗';
+    // New system: no status field, just show attendance type
+    switch (attendance.attendance_type) {
+      case 'Present':
+        return 'P';
+      case 'Absent':
+        return 'A';
+      case 'Leave':
+        return 'L';
+      default:
+        return '-';
     }
-    return '-';
   };
 
   const getCellColor = (attendance) => {
     if (!attendance) return 'bg-white';
     
-    if (attendance.status === 'Approved') {
-      switch (attendance.attendance_type) {
-        case 'Present':
-          return 'bg-green-100 text-green-800';
-        case 'Absent':
-          return 'bg-red-100 text-red-800';
-        case 'Leave':
-          return 'bg-yellow-100 text-yellow-800';
-        case 'Half Day':
-          return 'bg-orange-100 text-orange-800';
-        case 'Work From Home':
-          return 'bg-purple-100 text-purple-800';
-        default:
-          return 'bg-white';
-      }
-    } else if (attendance.status === 'Pending') {
-      return 'bg-blue-100 text-blue-800';
-    } else if (attendance.status === 'Rejected') {
-      return 'bg-red-100 text-red-800';
+    // New system: no status field, just attendance type
+    switch (attendance.attendance_type) {
+      case 'Present':
+        return 'bg-green-100 text-green-800';
+      case 'Absent':
+        return 'bg-red-100 text-red-800';
+      case 'Leave':
+        return 'bg-yellow-100 text-yellow-800';
+      default:
+        return 'bg-white';
     }
-    return 'bg-white';
   };
 
   const calculateStats = (employeeId) => {
     const employeeAttendances = attendanceData.filter(att => {
-      const attEmployeeId = att.employee?.id || att.employee;
-      return attEmployeeId === employeeId && att.status === 'Approved';
+      const attEmployeeId = att.employee?.id || att.employee || att.employee_id;
+      return attEmployeeId === employeeId;
     });
 
     const present = employeeAttendances.filter(a => a.attendance_type === 'Present').length;
     const absent = employeeAttendances.filter(a => a.attendance_type === 'Absent').length;
     const leave = employeeAttendances.filter(a => a.attendance_type === 'Leave').length;
-    const halfDay = employeeAttendances.filter(a => a.attendance_type === 'Half Day').length;
-    const wfh = employeeAttendances.filter(a => a.attendance_type === 'Work From Home').length;
 
-    return { present, absent, leave, halfDay, wfh, total: employeeAttendances.length };
+    return { present, absent, leave, total: employeeAttendances.length };
   };
 
   const formatDate = (date) => {
@@ -450,7 +429,7 @@ export default function AttendanceSheet() {
                 className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
               >
                 <Clock className="w-5 h-5" />
-                Mark Attendance
+                Manage Attendance
               </button>
               {isHRAdminOrPM && (
                 <button
@@ -458,7 +437,7 @@ export default function AttendanceSheet() {
                   className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-green-500 to-teal-600 text-white rounded-lg hover:from-green-600 hover:to-teal-700 transition-all"
                 >
                   <CheckCircle2 className="w-5 h-5" />
-                  Manage Approvals
+                  Upload CSV
                 </button>
               )}
               <button
@@ -492,22 +471,6 @@ export default function AttendanceSheet() {
               <div className="flex items-center gap-2">
                 <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded font-semibold">L</span>
                 <span className="text-gray-600">Leave</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 bg-orange-100 text-orange-800 rounded font-semibold">H</span>
-                <span className="text-gray-600">Half Day</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 bg-purple-100 text-purple-800 rounded font-semibold">W</span>
-                <span className="text-gray-600">Work From Home</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded font-semibold">⏳</span>
-                <span className="text-gray-600">Pending</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 bg-red-100 text-red-800 rounded font-semibold">✗</span>
-                <span className="text-gray-600">Rejected</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="px-3 py-1 bg-gray-100 text-gray-800 rounded font-semibold">-</span>

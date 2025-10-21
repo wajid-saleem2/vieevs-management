@@ -1,361 +1,381 @@
-from rest_framework import viewsets, status, serializers
+from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from django.db.models import Q
+from rest_framework.permissions import IsAuthenticated
+from django.db.models import Sum, Count, Q
 from datetime import datetime, date
-from django.utils import timezone
-from .models import Attendance, WorkingHours
+import csv
+import io
+
+from .models import EmployeeWorkingHours, CSVUploadLog, BiometricAttendance, AttendanceRecord
 from .serializers import (
-    AttendanceSerializer,
-    AttendanceCreateUpdateSerializer,
-    AttendanceApprovalSerializer,
-    WorkingHoursSerializer
+    EmployeeWorkingHoursSerializer,
+    CSVUploadLogSerializer,
+    BiometricAttendanceSerializer,
+    AttendanceRecordSerializer,
+    AttendanceRecordCreateSerializer,
+    AttendanceSummarySerializer
 )
-import pytz
 
 
-class AttendanceViewSet(viewsets.ModelViewSet):
+class EmployeeWorkingHoursViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for Attendance management
-    - Employees can create and view their own attendance
-    - HR/Admin/PM can view all attendance and approve/reject
+    ViewSet for Employee Working Hours
+    HR/Admin can manage individual employee working hours
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = EmployeeWorkingHoursSerializer
+    
+    def get_queryset(self):
+        user = self.request.user
+        
+        if user.role in ['HR', 'ADMIN'] or user.is_superuser:
+            return EmployeeWorkingHours.objects.all()
+        else:
+            # Employees can only see their own working hours
+            return EmployeeWorkingHours.objects.filter(employee=user)
+    
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+class CSVUploadLogViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet for CSV Upload Logs
+    HR/Admin can view upload history
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = CSVUploadLogSerializer
+    
+    def get_queryset(self):
+        user = self.request.user
+        
+        if user.role in ['HR', 'ADMIN'] or user.is_superuser:
+            return CSVUploadLog.objects.all()
+        else:
+            return CSVUploadLog.objects.none()
+
+
+class BiometricAttendanceViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet for Biometric Attendance
+    Read-only view of raw biometric data
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = BiometricAttendanceSerializer
+    
+    def get_queryset(self):
+        user = self.request.user
+        
+        if user.role in ['HR', 'ADMIN'] or user.is_superuser:
+            return BiometricAttendance.objects.all()
+        else:
+            # Employees can see their own biometric records
+            return BiometricAttendance.objects.filter(employee=user)
+
+
+class AttendanceRecordViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for Attendance Records
+    Supports both CSV upload and manual entry
     """
     permission_classes = [IsAuthenticated]
     
     def get_serializer_class(self):
         if self.action in ['create', 'update', 'partial_update']:
-            return AttendanceCreateUpdateSerializer
-        elif self.action in ['approve', 'reject']:
-            return AttendanceApprovalSerializer
-        return AttendanceSerializer
+            return AttendanceRecordCreateSerializer
+        return AttendanceRecordSerializer
     
     def get_queryset(self):
         user = self.request.user
         
-        # HR, Admin can see all attendance
         if user.role in ['HR', 'ADMIN'] or user.is_superuser:
-            return Attendance.objects.all()
-        
-        # PM can see attendance of their team members
-        elif user.role == 'PM':
-            # Get all team members where PM is part of the team
-            from project.models import Team
-            team_ids = Team.objects.filter(
-                Q(created_by=user) | Q(members__employee=user)
-            ).values_list('id', flat=True)
-            
-            # Get employees from these teams
-            from project.models import TeamMember
-            employee_ids = TeamMember.objects.filter(
-                team_id__in=team_ids
-            ).values_list('employee_id', flat=True)
-            
-            return Attendance.objects.filter(employee_id__in=employee_ids)
-        
-        # Regular employees see only their own attendance
+            return AttendanceRecord.objects.all().select_related('employee', 'created_by')
         else:
-            return Attendance.objects.filter(employee=user)
+            # Employees see only their own attendance
+            return AttendanceRecord.objects.filter(employee=user)
     
     def perform_create(self, serializer):
-        """Create attendance for the logged-in employee with auto date and time"""
-        user = self.request.user
-        
-        # Get current date and time in Asia/Karachi timezone
-        
-        karachi_tz = pytz.timezone('Asia/Karachi')
-        now_utc = timezone.now()
-        now_karachi = now_utc.astimezone(karachi_tz)
-        today = now_karachi.date()
-        current_time = now_karachi.time()
-        
-        # Check if attendance already exists for today
-        existing = Attendance.objects.filter(
-            employee=user,
-            date=today
-        ).first()
-        
-        if existing:
-            raise serializers.ValidationError({
-                'date': f'Attendance already marked for today ({today})'
-            })
-        
-        # Save with auto-filled date and check_in_time
+        """Manual attendance entry"""
         serializer.save(
-            employee=user, 
-            status='Pending',
-            date=today,
-            check_in_time=current_time
+            source='Manual',
+            created_by=self.request.user
         )
     
-    def perform_update(self, serializer):
-        """Only allow employees to update their own pending attendance"""
-        attendance = self.get_object()
-        user = self.request.user
-        
-        # Employees can only update their own attendance if it's still pending
-        if attendance.employee != user:
-            from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied('You can only update your own attendance')
-        
-        if attendance.status != 'Pending':
-            from rest_framework.exceptions import ValidationError
-            raise ValidationError(f'Cannot update attendance that has been {attendance.status.lower()}')
-        
-        serializer.save()
-    
-    @action(detail=True, methods=['post'])
-    def approve(self, request, pk=None):
-        """Approve attendance (HR/Admin/PM only)"""
-        user = request.user
-        
-        # Check permission
-        if user.role not in ['HR', 'ADMIN', 'PM'] and not user.is_superuser:
-            return Response(
-                {'error': 'Only HR, Admin, and PM can approve attendance'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
-        attendance = self.get_object()
-        
-        if attendance.status != 'Pending':
-            return Response(
-                {'error': f'Attendance is already {attendance.status}'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        attendance.status = 'Approved'
-        attendance.approved_by = user
-        attendance.approved_at = datetime.now()
-        attendance.rejection_reason = None
-        attendance.save()
-        
-        serializer = AttendanceSerializer(attendance)
-        return Response(serializer.data)
-    
-    @action(detail=True, methods=['post'])
-    def reject(self, request, pk=None):
-        """Reject attendance (HR/Admin/PM only)"""
-        user = request.user
-        
-        # Check permission
-        if user.role not in ['HR', 'ADMIN', 'PM'] and not user.is_superuser:
-            return Response(
-                {'error': 'Only HR, Admin, and PM can reject attendance'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
-        attendance = self.get_object()
-        
-        if attendance.status != 'Pending':
-            return Response(
-                {'error': f'Attendance is already {attendance.status}'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        serializer = AttendanceApprovalSerializer(data=request.data)
-        if serializer.is_valid():
-            attendance.status = 'Rejected'
-            attendance.approved_by = user
-            attendance.approved_at = datetime.now()
-            attendance.rejection_reason = serializer.validated_data.get('rejection_reason')
-            attendance.save()
-            
-            response_serializer = AttendanceSerializer(attendance)
-            return Response(response_serializer.data)
-        
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    @action(detail=False, methods=['get'])
-    def my_attendance(self, request):
-        """Get current user's attendance"""
-        attendances = Attendance.objects.filter(employee=request.user)
-        serializer = self.get_serializer(attendances, many=True)
-        return Response(serializer.data)
-    
-    @action(detail=False, methods=['get'])
-    def current_month(self, request):
-        """Get attendance for the current company month (21st to 20th)"""
-        start_date, end_date = Attendance.get_current_month_range()
-        
-        queryset = self.get_queryset().filter(
-            date__gte=start_date,
-            date__lte=end_date
-        )
-        
-        serializer = self.get_serializer(queryset, many=True)
-        return Response({
-            'start_date': start_date,
-            'end_date': end_date,
-            'attendances': serializer.data
-        })
-    
-    @action(detail=False, methods=['get'])
-    def by_month(self, request):
-        """Get attendance for a specific month (21st to 20th)
-        Query params: year (int), month (int) - representing the month containing the 21st
-        Example: year=2025, month=1 gives Jan 21 - Feb 20
+    @action(detail=False, methods=['post'])
+    def upload_csv(self, request):
         """
-        try:
-            year = int(request.query_params.get('year'))
-            month = int(request.query_params.get('month'))
-        except (TypeError, ValueError):
-            return Response(
-                {'error': 'Year and month parameters are required (integers)'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        # Calculate start and end dates for the company month
-        from datetime import date as date_class
-        try:
-            start_date = date_class(year, month, 21)
-            # Calculate end date (20th of next month)
-            if month == 12:
-                end_date = date_class(year + 1, 1, 20)
-            else:
-                end_date = date_class(year, month + 1, 20)
-        except ValueError as e:
-            return Response(
-                {'error': f'Invalid date: {str(e)}'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        queryset = self.get_queryset().filter(
-            date__gte=start_date,
-            date__lte=end_date
-        )
-        
-        serializer = self.get_serializer(queryset, many=True)
-        return Response({
-            'start_date': start_date,
-            'end_date': end_date,
-            'attendances': serializer.data
-        })
-    
-    @action(detail=False, methods=['get'])
-    def pending(self, request):
-        """Get pending attendance records (for HR/Admin/PM)"""
-        user = request.user
-        
-        if user.role not in ['HR', 'ADMIN', 'PM'] and not user.is_superuser:
-            return Response(
-                {'error': 'Only HR, Admin, and PM can view pending attendance'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
-        queryset = self.get_queryset().filter(status='Pending')
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
-    
-    @action(detail=False, methods=['get'])
-    def statistics(self, request):
-        """Get attendance statistics for current month"""
-        user = request.user
-        start_date, end_date = Attendance.get_current_month_range()
-        
-        # Employees see only their own stats
-        if user.role == 'Employee':
-            queryset = Attendance.objects.filter(
-                employee=user,
-                date__gte=start_date,
-                date__lte=end_date
-            )
-        else:
-            queryset = self.get_queryset().filter(
-                date__gte=start_date,
-                date__lte=end_date
-            )
-        
-        total = queryset.count()
-        pending = queryset.filter(status='Pending').count()
-        approved = queryset.filter(status='Approved').count()
-        rejected = queryset.filter(status='Rejected').count()
-        
-        # Count by attendance type (only approved)
-        present = queryset.filter(status='Approved', attendance_type='Present').count()
-        absent = queryset.filter(status='Approved', attendance_type='Absent').count()
-        half_day = queryset.filter(status='Approved', attendance_type='Half Day').count()
-        wfh = queryset.filter(status='Approved', attendance_type='Work From Home').count()
-        leave = queryset.filter(status='Approved', attendance_type='Leave').count()
-        
-        return Response({
-            'month_range': {
-                'start': start_date,
-                'end': end_date
-            },
-            'total': total,
-            'pending': pending,
-            'approved': approved,
-            'rejected': rejected,
-            'by_type': {
-                'present': present,
-                'absent': absent,
-                'half_day': half_day,
-                'work_from_home': wfh,
-                'leave': leave
-            }
-        })
-
-
-class WorkingHoursViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet for Working Hours management
-    - All authenticated users can view working hours
-    - Only HR/Admin can update working hours
-    """
-    serializer_class = WorkingHoursSerializer
-    permission_classes = [IsAuthenticated]
-    http_method_names = ['get', 'put', 'patch']  # Only allow GET and PUT/PATCH (no POST/DELETE)
-    
-    def get_queryset(self):
-        """Return the singleton working hours instance"""
-        return WorkingHours.objects.all()
-    
-    def get_object(self):
-        """Get or create the singleton instance"""
-        return WorkingHours.get_instance()
-    
-    def list(self, request, *args, **kwargs):
-        """Return the singleton instance as a single object (not a list)"""
-        instance = self.get_object()
-        serializer = self.get_serializer(instance)
-        return Response(serializer.data)
-    
-    def update(self, request, *args, **kwargs):
-        """Update working hours (HR/Admin only)"""
+        Upload CSV file from biometric machine
+        CSV Format: User ID, Name, Date, First, Last, VerifyMode
+        """
         user = request.user
         
         # Check permissions
         if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
             return Response(
-                {'error': 'Only HR and Admin can update working hours'},
+                {'error': 'Only HR and Admin can upload CSV files'},
                 status=status.HTTP_403_FORBIDDEN
             )
         
-        instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=kwargs.get('partial', False))
+        # Get uploaded file
+        if 'file' not in request.FILES:
+            return Response(
+                {'error': 'No file uploaded'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         
-        if serializer.is_valid():
-            serializer.save(updated_by=user)
-            return Response(serializer.data)
+        csv_file = request.FILES['file']
         
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        # Validate file extension
+        if not csv_file.name.endswith('.csv'):
+            return Response(
+                {'error': 'Please upload a CSV file'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Create upload log
+        upload_log = CSVUploadLog.objects.create(
+            uploaded_by=user,
+            file_name=csv_file.name,
+            status='Processing'
+        )
+        
+        try:
+            # Read CSV file
+            decoded_file = csv_file.read().decode('utf-8')
+            io_string = io.StringIO(decoded_file)
+            
+            # Read CSV with DictReader, then normalize field names (strip spaces)
+            reader = csv.DictReader(io_string)
+            # Normalize fieldnames by stripping spaces
+            reader.fieldnames = [field.strip() if field else field for field in reader.fieldnames]
+            
+            total_records = 0
+            successful_records = 0
+            failed_records = 0
+            errors = []
+            
+            for row_num, row in enumerate(reader, start=2):  # Start from 2 (header is 1)
+                total_records += 1
+                
+                try:
+                    # Extract data from CSV (headers are now normalized)
+                    user_id = row.get('User ID', '').strip()
+                    name = row.get('Name', '').strip()
+                    date_str = row.get('Date', '').strip()
+                    check_in_str = row.get('First', '').strip()
+                    check_out_str = row.get('Last', '').strip()
+                    verify_mode = row.get('VerifyMode', 'FP').strip()
+                    
+                    # Validate required fields
+                    if not user_id or not date_str or not check_in_str:
+                        errors.append({
+                            'row': row_num,
+                            'user_id': user_id,
+                            'error': 'Missing required fields (User ID, Date, or First)'
+                        })
+                        failed_records += 1
+                        continue
+                    
+                    # Parse date (DD-MM-YY format)
+                    try:
+                        date_obj = datetime.strptime(date_str, '%d-%m-%y').date()
+                    except ValueError:
+                        errors.append({
+                            'row': row_num,
+                            'user_id': user_id,
+                            'error': f'Invalid date format: {date_str}. Expected DD-MM-YY'
+                        })
+                        failed_records += 1
+                        continue
+                    
+                    # Parse check-in time
+                    try:
+                        check_in_time = datetime.strptime(check_in_str, '%H:%M:%S').time()
+                    except ValueError:
+                        try:
+                            check_in_time = datetime.strptime(check_in_str, '%H:%M').time()
+                        except ValueError:
+                            errors.append({
+                                'row': row_num,
+                                'user_id': user_id,
+                                'error': f'Invalid check-in time format: {check_in_str}'
+                            })
+                            failed_records += 1
+                            continue
+                    
+                    # Parse check-out time (optional)
+                    check_out_time = None
+                    if check_out_str:
+                        try:
+                            check_out_time = datetime.strptime(check_out_str, '%H:%M:%S').time()
+                        except ValueError:
+                            try:
+                                check_out_time = datetime.strptime(check_out_str, '%H:%M').time()
+                            except ValueError:
+                                # Ignore invalid check-out time
+                                pass
+                    
+                    # Match employee by user_id
+                    employee = BiometricAttendance.match_employee_by_code(user_id)
+                    
+                    if not employee:
+                        errors.append({
+                            'row': row_num,
+                            'user_id': user_id,
+                            'error': f'No employee found for user_id {user_id}'
+                        })
+                        failed_records += 1
+                        # Continue to save biometric data even if employee not found
+                    
+                    # Create BiometricAttendance record
+                    biometric_record = BiometricAttendance.objects.create(
+                        user_id=user_id,
+                        employee=employee,
+                        employee_name=name,
+                        date=date_obj,
+                        check_in_time=check_in_time,
+                        check_out_time=check_out_time,
+                        verify_mode=verify_mode,
+                        upload_batch=upload_log
+                    )
+                    
+                    # If employee found, create/update AttendanceRecord
+                    if employee:
+                        # Check if attendance already exists
+                        attendance, created = AttendanceRecord.objects.get_or_create(
+                            employee=employee,
+                            date=date_obj,
+                            defaults={
+                                'attendance_type': 'Present',
+                                'source': 'Biometric',
+                                'biometric_data': biometric_record,
+                                'check_in_time': check_in_time,
+                                'check_out_time': check_out_time,
+                                'created_by': user
+                            }
+                        )
+                        
+                        if not created:
+                            # Update existing record
+                            attendance.check_in_time = check_in_time
+                            attendance.check_out_time = check_out_time
+                            attendance.biometric_data = biometric_record
+                            attendance.source = 'Biometric'
+                            attendance.save()
+                        
+                        # Mark biometric record as processed
+                        biometric_record.is_processed = True
+                        biometric_record.save()
+                        
+                        successful_records += 1
+                    
+                except Exception as e:
+                    errors.append({
+                        'row': row_num,
+                        'user_id': user_id if 'user_id' in locals() else 'Unknown',
+                        'error': str(e)
+                    })
+                    failed_records += 1
+            
+            # Update upload log
+            upload_log.total_records = total_records
+            upload_log.successful_records = successful_records
+            upload_log.failed_records = failed_records
+            upload_log.errors = errors
+            
+            if failed_records == 0:
+                upload_log.status = 'Success'
+            elif successful_records == 0:
+                upload_log.status = 'Failed'
+            else:
+                upload_log.status = 'Partial'
+            
+            upload_log.save()
+            
+            return Response({
+                'success': True,
+                'upload_id': upload_log.id,
+                'total_records': total_records,
+                'successful': successful_records,
+                'failed': failed_records,
+                'errors': errors,
+                'status': upload_log.status
+            }, status=status.HTTP_200_OK)
+            
+        except Exception as e:
+            upload_log.status = 'Failed'
+            upload_log.errors = [{'error': str(e)}]
+            upload_log.save()
+            
+            return Response(
+                {'error': f'Failed to process CSV: {str(e)}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
     
-    def partial_update(self, request, *args, **kwargs):
-        """Partial update working hours"""
-        kwargs['partial'] = True
-        return self.update(request, *args, **kwargs)
-    
-    @action(detail=False, methods=['get'], permission_classes=[AllowAny])
-    def public(self, request):
-        """Public endpoint to get working hours (no authentication required)"""
-        instance = self.get_object()
-        data = {
-            'working_start_time': instance.working_start_time,
-            'working_end_time': instance.working_end_time,
-            'break_start_time': instance.break_start_time,
-            'break_end_time': instance.break_end_time,
-            'working_days': instance.working_days,
-            'total_working_hours': instance.get_total_working_hours()
+    @action(detail=False, methods=['get'])
+    def summary(self, request):
+        """Get attendance summary for current month"""
+        user = request.user
+        
+        # Get date range
+        start_date, end_date = AttendanceRecord.get_current_month_range()
+        
+        # Get attendance records for date range
+        if user.role in ['HR', 'ADMIN'] or user.is_superuser:
+            # Admin sees all employees
+            employee_id = request.query_params.get('employee_id')
+            if employee_id:
+                queryset = AttendanceRecord.objects.filter(
+                    employee_id=employee_id,
+                    date__gte=start_date,
+                    date__lte=end_date
+                )
+            else:
+                queryset = AttendanceRecord.objects.filter(
+                    date__gte=start_date,
+                    date__lte=end_date
+                )
+        else:
+            # Employee sees only their own
+            queryset = AttendanceRecord.objects.filter(
+                employee=user,
+                date__gte=start_date,
+                date__lte=end_date
+            )
+        
+        # Calculate statistics
+        total_working_days = (end_date - start_date).days + 1
+        present_days = queryset.filter(attendance_type='Present').count()
+        absent_days = queryset.filter(attendance_type='Absent').count()
+        leave_days = queryset.filter(attendance_type='Leave').count()
+        late_count = queryset.filter(is_late=True).count()
+        total_hours = queryset.aggregate(total=Sum('total_hours_worked'))['total'] or 0
+        
+        summary_data = {
+            'total_working_days': total_working_days,
+            'present_days': present_days,
+            'absent_days': absent_days,
+            'leave_days': leave_days,
+            'late_count': late_count,
+            'total_hours_worked': total_hours
         }
-        return Response(data)
+        
+        serializer = AttendanceSummarySerializer(summary_data)
+        return Response(serializer.data)
+    
+    @action(detail=False, methods=['get'])
+    def download_sample_csv(self, request):
+        """Download sample CSV template"""
+        from django.http import HttpResponse
+        
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="attendance_sample.csv"'
+        
+        writer = csv.writer(response)
+        writer.writerow(['User ID', 'Name', 'Date', 'First', 'Last', 'VerifyMode'])
+        writer.writerow(['22', 'John Doe', '12-10-25', '09:15:00', '17:30:00', 'FP'])
+        writer.writerow(['4', 'Jane Smith', '12-10-25', '08:50:00', '', 'FP'])
+        writer.writerow(['25', 'Mike Johnson', '12-10-25', '19:00:00', '03:30:00', 'FP'])
+        
+        return response

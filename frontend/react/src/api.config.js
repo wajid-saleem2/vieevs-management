@@ -413,18 +413,19 @@ class API {
     });
   }
 
-  // ========== Attendance Management APIs ==========
+  // ========== Attendance Management APIs (NEW BIOMETRIC SYSTEM) ==========
   
+  // Attendance Records
   static async getAttendances() {
-    return this.request('/attendance/', { baseUrl: 'http://localhost:8000/api/attendance' });
+    return this.request('/records/', { baseUrl: 'http://localhost:8000/api/attendance' });
   }
 
   static async getAttendance(id) {
-    return this.request(`/attendance/${id}/`, { baseUrl: 'http://localhost:8000/api/attendance' });
+    return this.request(`/records/${id}/`, { baseUrl: 'http://localhost:8000/api/attendance' });
   }
 
   static async createAttendance(attendanceData) {
-    return this.request('/attendance/', {
+    return this.request('/records/', {
       method: 'POST',
       body: JSON.stringify(attendanceData),
       baseUrl: 'http://localhost:8000/api/attendance',
@@ -432,89 +433,109 @@ class API {
   }
 
   static async updateAttendance(id, attendanceData) {
-    return this.request(`/attendance/${id}/`, {
-      method: 'PUT',
+    return this.request(`/records/${id}/`, {
+      method: 'PATCH',
       body: JSON.stringify(attendanceData),
       baseUrl: 'http://localhost:8000/api/attendance',
     });
   }
 
   static async deleteAttendance(id) {
-    return this.request(`/attendance/${id}/`, {
+    return this.request(`/records/${id}/`, {
       method: 'DELETE',
       baseUrl: 'http://localhost:8000/api/attendance',
     });
   }
 
-  static async approveAttendance(id) {
-    return this.request(`/attendance/${id}/approve/`, {
+  // CSV Upload for Biometric Data
+  static async uploadAttendanceCSV(file) {
+    const url = 'http://localhost:8000/api/attendance/records/upload_csv/';
+    const token = this.getToken();
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const response = await fetch(url, {
       method: 'POST',
-      body: JSON.stringify({}),
-      baseUrl: 'http://localhost:8000/api/attendance',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        // Don't set Content-Type - browser will set it with boundary
+      },
+      body: formData,
     });
+    
+    return this.handleResponse(response);
   }
 
-  static async rejectAttendance(id, reason) {
-    return this.request(`/attendance/${id}/reject/`, {
-      method: 'POST',
-      body: JSON.stringify({ 
-        status: 'Rejected',
-        rejection_reason: reason 
-      }),
-      baseUrl: 'http://localhost:8000/api/attendance',
+  // Download Sample CSV
+  static async downloadSampleCSV() {
+    const url = 'http://localhost:8000/api/attendance/records/download_sample_csv/';
+    const token = this.getToken();
+    
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
     });
+    
+    if (response.ok) {
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = 'attendance_sample.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(downloadUrl);
+    } else {
+      throw new Error('Failed to download sample CSV');
+    }
   }
 
-  static async getMyAttendance() {
-    return this.request('/attendance/my_attendance/', { 
+  // Get Attendance Summary
+  static async getAttendanceSummary(employeeId = null) {
+    const params = employeeId ? `?employee_id=${employeeId}` : '';
+    return this.request(`/records/summary/${params}`, { 
       baseUrl: 'http://localhost:8000/api/attendance' 
     });
   }
 
-  static async getCurrentMonthAttendance() {
-    return this.request('/attendance/current_month/', { 
+  // Get Upload History
+  static async getUploadHistory() {
+    return this.request('/upload-logs/', { 
       baseUrl: 'http://localhost:8000/api/attendance' 
     });
   }
 
-  static async getAttendanceByMonth(year, month) {
-    return this.request(`/attendance/by_month/?year=${year}&month=${month}`, { 
+  // Get Biometric Records
+  static async getBiometricRecords() {
+    return this.request('/biometric/', { 
       baseUrl: 'http://localhost:8000/api/attendance' 
     });
   }
 
-  static async getPendingAttendance() {
-    return this.request('/attendance/pending/', { 
-      baseUrl: 'http://localhost:8000/api/attendance' 
-    });
-  }
-
-  static async getAttendanceStatistics() {
-    return this.request('/attendance/statistics/', { 
-      baseUrl: 'http://localhost:8000/api/attendance' 
-    });
-  }
-
-  // ========== Working Hours APIs ==========
-  
+  // Working Hours Management
   static async getWorkingHours() {
     return this.request('/working-hours/', { 
       baseUrl: 'http://localhost:8000/api/attendance' 
     });
   }
 
-  static async updateWorkingHours(data) {
-    return this.request('/working-hours/1/', {
-      method: 'PUT',
+  static async createWorkingHours(data) {
+    return this.request('/working-hours/', {
+      method: 'POST',
       body: JSON.stringify(data),
       baseUrl: 'http://localhost:8000/api/attendance',
     });
   }
 
-  static async getPublicWorkingHours() {
-    return this.request('/working-hours/public/', { 
+  static async updateWorkingHours(id, data) {
+    return this.request(`/working-hours/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
       baseUrl: 'http://localhost:8000/api/attendance',
-      skipAuth: true  // Public endpoint
     });
   }
 

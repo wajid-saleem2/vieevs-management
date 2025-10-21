@@ -6,16 +6,15 @@ import API from '../../api.config';
 import { 
   Calendar, 
   Clock, 
-  CheckCircle2, 
-  XCircle, 
-  AlertCircle,
   Plus,
-  Eye,
-  Edit,
   Trash2,
   Check,
-  X,
-  CalendarDays
+  CalendarDays,
+  Upload,
+  Download,
+  FileUp,
+  FileCheck,
+  AlertCircle
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
@@ -24,25 +23,27 @@ export default function AttendanceManagement() {
   const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [attendances, setAttendances] = useState([]);
-  const [statistics, setStatistics] = useState(null);
-  const [workingHours, setWorkingHours] = useState(null);
+  const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterStatus, setFilterStatus] = useState('all');
   const [filterType, setFilterType] = useState('all');
-  const [filterDate, setFilterDate] = useState('Today'); // Changed default to 'week' to show more records including pending
+  const [filterDate, setFilterDate] = useState('This Week');
   const [customDateFrom, setCustomDateFrom] = useState('');
   const [customDateTo, setCustomDateTo] = useState('');
   const [showMarkModal, setShowMarkModal] = useState(false);
-  const [showRejectModal, setShowRejectModal] = useState(false);
-  const [selectedAttendance, setSelectedAttendance] = useState(null);
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadResult, setUploadResult] = useState(null);
   const [error, setError] = useState('');
   
   const [markForm, setMarkForm] = useState({
+    employee: '',
+    date: new Date().toISOString().split('T')[0],
     attendance_type: 'Present',
+    check_in_time: '',
+    check_out_time: '',
     notes: ''
   });
-
-  const [rejectReason, setRejectReason] = useState('');
 
   const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
 
@@ -55,19 +56,15 @@ export default function AttendanceManagement() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [attendancesData, statsData, workingHoursData] = await Promise.all([
+      const [attendancesData, employeesData] = await Promise.all([
         API.getAttendances(),
-        API.getAttendanceStatistics(),
-        API.getWorkingHours()
+        API.getEmployees()
       ]);
       
-      // Get all attendances (not just current user's)
       setAttendances(attendancesData);
-      setStatistics(statsData);
-      setWorkingHours(workingHoursData);
+      setEmployees(employeesData);
     } catch (error) {
       console.error('Failed to fetch data:', error);
-      setError('Failed to load attendance data');
       Swal.fire({
         toast: true,
         position: 'top-end',
@@ -92,245 +89,253 @@ export default function AttendanceManagement() {
     }
   };
 
+  const handleFileSelect = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (!file.name.endsWith('.csv')) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Invalid File',
+          text: 'Please upload a CSV file',
+        });
+        return;
+      }
+      setSelectedFile(file);
+      setUploadResult(null);
+    }
+  };
+
+  const handleUploadCSV = async () => {
+    if (!selectedFile) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'No File Selected',
+        text: 'Please select a CSV file to upload',
+      });
+      return;
+    }
+
+    setUploading(true);
+    setUploadResult(null);
+
+    try {
+      const result = await API.uploadAttendanceCSV(selectedFile);
+      
+      setUploadResult(result);
+      
+      // Show success message
+      if (result.status === 'Success') {
+        Swal.fire({
+          icon: 'success',
+          title: 'Upload Successful!',
+          html: `
+            <div class="text-left">
+              <p><strong>Total Records:</strong> ${result.total_records}</p>
+              <p class="text-green-600"><strong>Successful:</strong> ${result.successful}</p>
+              <p class="text-red-600"><strong>Failed:</strong> ${result.failed}</p>
+            </div>
+          `,
+          confirmButtonText: 'OK'
+        });
+        
+        // Refresh attendance data
+        fetchData();
+        
+        // Reset and close modal after 2 seconds
+        setTimeout(() => {
+          setSelectedFile(null);
+          setShowUploadModal(false);
+          setUploadResult(null);
+        }, 2000);
+        
+      } else if (result.status === 'Partial') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Partial Upload',
+          html: `
+            <div class="text-left">
+              <p><strong>Total Records:</strong> ${result.total_records}</p>
+              <p class="text-green-600"><strong>Successful:</strong> ${result.successful}</p>
+              <p class="text-red-600"><strong>Failed:</strong> ${result.failed}</p>
+              <p class="mt-2 text-sm text-gray-600">Some records failed. Check the details in the modal.</p>
+            </div>
+          `,
+          confirmButtonText: 'OK'
+        });
+        
+        fetchData();
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: 'Upload Failed',
+          text: 'Failed to process CSV file. Please check the format.',
+        });
+      }
+      
+    } catch (error) {
+      console.error('Upload error:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Upload Failed',
+        text: error.message || 'Failed to upload CSV file',
+      });
+      setUploadResult(null);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDownloadSample = async () => {
+    try {
+      await API.downloadSampleCSV();
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Sample CSV downloaded',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Download Failed',
+        text: error.message || 'Failed to download sample CSV',
+      });
+    }
+  };
+
   const handleMarkAttendance = async (e) => {
     e.preventDefault();
     setError('');
 
     try {
-      const res = await API.createAttendance(markForm);
+      await API.createAttendance(markForm);
       setShowMarkModal(false);
       resetMarkForm();
-      await fetchData();
-      const successMsg = (res && (res.message || res.detail)) || 'Attendance marked successfully! Waiting for approval.';
+      
       Swal.fire({
         toast: true,
         position: 'top-end',
         icon: 'success',
-        title: successMsg,
+        title: 'Attendance marked successfully',
         showConfirmButton: false,
         timer: 2000,
         timerProgressBar: true,
       });
+      
+      fetchData();
     } catch (error) {
-      console.error('Failed to mark attendance:', error);
-      setError(error.message || 'Failed to mark attendance');
+      setError(error.message);
       Swal.fire({
-        toast: true,
-        position: 'top-end',
         icon: 'error',
-        title: error.message || 'Failed to mark attendance',
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
-    }
-  };
-
-  const handleApprove = async (id) => {
-    const result = await Swal.fire({
-      title: 'Approve attendance?',
-      text: 'Are you sure you want to approve this attendance?',
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, approve',
-    });
-    if (!result.isConfirmed) return;
-
-    try {
-      const res = await API.approveAttendance(id);
-      await fetchData();
-      const successMsg = (res && (res.message || res.detail)) || 'Attendance approved successfully!';
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: successMsg,
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
-    } catch (error) {
-      console.error('Failed to approve attendance:', error);
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'error',
-        title: error.message || 'Failed to approve attendance',
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
-    }
-  };
-
-  const handleReject = async () => {
-    if (!rejectReason.trim()) {
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'warning',
-        title: 'Please provide a rejection reason',
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
-      return;
-    }
-
-    try {
-      const res = await API.rejectAttendance(selectedAttendance.id, rejectReason);
-      setShowRejectModal(false);
-      setSelectedAttendance(null);
-      setRejectReason('');
-      await fetchData();
-      const successMsg = (res && (res.message || res.detail)) || 'Attendance rejected!';
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: successMsg,
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
-    } catch (error) {
-      console.error('Failed to reject attendance:', error);
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'error',
-        title: error.message || 'Failed to reject attendance',
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
+        title: 'Failed to mark attendance',
+        text: error.message,
       });
     }
   };
 
   const handleDelete = async (id) => {
     const result = await Swal.fire({
-      title: 'Delete attendance?',
-      text: 'Are you sure you want to delete this attendance record?',
+      title: 'Are you sure?',
+      text: "You won't be able to revert this!",
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
       cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, delete',
+      confirmButtonText: 'Yes, delete it!'
     });
-    if (!result.isConfirmed) return;
 
-    try {
-      const res = await API.deleteAttendance(id);
-      setAttendances(prev => prev.filter(a => a.id !== id));
-      const successMsg = (res && (res.message || res.detail)) || 'Attendance deleted successfully!';
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: successMsg,
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
-    } catch (error) {
-      console.error('Failed to delete attendance:', error);
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'error',
-        title: error.message || 'Failed to delete attendance',
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
+    if (result.isConfirmed) {
+      try {
+        await API.deleteAttendance(id);
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: 'Attendance deleted successfully',
+          showConfirmButton: false,
+          timer: 2000,
+          timerProgressBar: true,
+        });
+        fetchData();
+      } catch (error) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Failed to delete attendance',
+          text: error.message,
+        });
+      }
     }
   };
 
   const resetMarkForm = () => {
     setMarkForm({
+      employee: '',
+      date: new Date().toISOString().split('T')[0],
       attendance_type: 'Present',
+      check_in_time: '',
+      check_out_time: '',
       notes: ''
     });
   };
 
-  const statusColors = {
-    'Pending': 'bg-yellow-100 text-yellow-700',
-    'Approved': 'bg-green-100 text-green-700',
-    'Rejected': 'bg-red-100 text-red-700'
-  };
-
-  const statusIcons = {
-    'Pending': AlertCircle,
-    'Approved': CheckCircle2,
-    'Rejected': XCircle
-  };
-
   const typeColors = {
-    'Present': 'bg-blue-100 text-blue-700',
+    'Present': 'bg-green-100 text-green-700',
     'Absent': 'bg-red-100 text-red-700',
-    'Half Day': 'bg-orange-100 text-orange-700',
-    'Work From Home': 'bg-purple-100 text-purple-700',
-    'Leave': 'bg-gray-100 text-gray-700'
+    'Leave': 'bg-yellow-100 text-yellow-700'
   };
 
   const filteredAttendances = attendances.filter(att => {
-    // Status filter
-    const matchesStatus = filterStatus === 'all' || att.status === filterStatus;
-    
-    // Type filter
-    const matchesType = filterType === 'all' || att.attendance_type === filterType;
-    
-    // Date filter
-    let matchesDate = true;
+    // Filter by type
+    if (filterType !== 'all' && att.attendance_type !== filterType) {
+      return false;
+    }
+
+    // Filter by date
     const attDate = new Date(att.date);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
-    if (filterDate === 'today') {
-      const attDateOnly = new Date(attDate);
-      attDateOnly.setHours(0, 0, 0, 0);
-      matchesDate = attDateOnly.getTime() === today.getTime();
-    } else if (filterDate === 'week') {
-      const weekAgo = new Date(today);
-      weekAgo.setDate(today.getDate() - 7);
-      matchesDate = attDate >= weekAgo && attDate <= today;
-    } else if (filterDate === 'month') {
-      const monthAgo = new Date(today);
-      monthAgo.setMonth(today.getMonth() - 1);
-      matchesDate = attDate >= monthAgo && attDate <= today;
-    } else if (filterDate === 'custom' && customDateFrom && customDateTo) {
-      const fromDate = new Date(customDateFrom);
-      const toDate = new Date(customDateTo);
-      toDate.setHours(23, 59, 59, 999);
-      matchesDate = attDate >= fromDate && attDate <= toDate;
+
+    switch (filterDate) {
+      case 'Today':
+        const todayStr = today.toISOString().split('T')[0];
+        return att.date === todayStr;
+      case 'This Week': {
+        const weekAgo = new Date(today);
+        weekAgo.setDate(today.getDate() - 7);
+        return attDate >= weekAgo && attDate <= today;
+      }
+      case 'This Month': {
+        const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+        return attDate >= monthStart && attDate <= today;
+      }
+      case 'Custom':
+        if (customDateFrom && customDateTo) {
+          const from = new Date(customDateFrom);
+          const to = new Date(customDateTo);
+          return attDate >= from && attDate <= to;
+        }
+        return true;
+      default:
+        return true;
     }
-    
-    // Role-based filter - only if user is loaded
-    let matchesRole = true;
-    if (user && !isHRAdminOrPM) {
-      // Regular employees see only their own attendance
-      const attEmployeeId = att.employee?.id || att.employee;
-      matchesRole = attEmployeeId === user.id;
-    }
-    
-    return matchesStatus && matchesType && matchesDate && matchesRole;
   });
 
   if (loading) {
     return (
       <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
+        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
         <main className="flex-1 flex flex-col">
           <NavBar
-            onMenuToggle={() => setCollapsed(v => !v)}
+            onMenuToggle={() => setCollapsed(!collapsed)}
             collapsed={collapsed}
             user={user}
             onLogout={handleLogout}
           />
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-lg text-gray-600">Loading attendance...</p>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
           </div>
         </main>
       </div>
@@ -339,10 +344,10 @@ export default function AttendanceManagement() {
 
   return (
     <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       <main className="flex-1 flex flex-col">
         <NavBar
-          onMenuToggle={() => setCollapsed(v => !v)}
+          onMenuToggle={() => setCollapsed(!collapsed)}
           collapsed={collapsed}
           user={user}
           onLogout={handleLogout}
@@ -350,465 +355,526 @@ export default function AttendanceManagement() {
 
         <div className="p-8">
           {/* Header */}
-          <div className="flex justify-between items-center mb-6">
+          <div className="flex justify-between items-start mb-6">
             <div>
               <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
                 <Calendar className="w-8 h-8 text-blue-600" />
                 Attendance Management
               </h1>
               <p className="text-gray-600 mt-1">
-                Company Month: {statistics?.month_range?.start} to {statistics?.month_range?.end}
+                Upload biometric CSV or manually mark attendance
               </p>
             </div>
             <div className="flex gap-3">
+              {isHRAdminOrPM && (
+                <>
+                  <button
+                    onClick={() => setShowUploadModal(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-purple-500 to-indigo-600 text-white rounded-lg hover:from-purple-600 hover:to-indigo-700 transition-all shadow-lg"
+                  >
+                    <Upload className="w-5 h-5" />
+                    Upload CSV
+                  </button>
+                  <button
+                    onClick={() => setShowMarkModal(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg"
+                  >
+                    <Plus className="w-5 h-5" />
+                    Manual Entry
+                  </button>
+                  <button
+                    onClick={() => navigate('/attendance/working-hours')}
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-green-500 to-teal-600 text-white rounded-lg hover:from-green-600 hover:to-teal-700 transition-all shadow-lg"
+                  >
+                    <Clock className="w-5 h-5" />
+                    Working Hours
+                  </button>
+                </>
+              )}
               <button
-                onClick={() => navigate('/attendance')}
-                className="flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                onClick={() => navigate('/attendance/sheet')}
+                className="flex items-center gap-2 px-4 py-2 bg-white text-gray-700 rounded-lg hover:bg-gray-50 transition-all shadow"
               >
-                <Calendar className="w-5 h-5" />
+                <CalendarDays className="w-5 h-5" />
                 View Sheet
-              </button>
-              <button
-                onClick={() => setShowMarkModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
-              >
-                <Plus className="w-5 h-5" />
-                Mark Attendance
               </button>
             </div>
           </div>
 
-          {/* Statistics Cards */}
-          {statistics && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="flex items-center gap-3">
-                  <CalendarDays className="w-8 h-8 text-blue-500" />
-                  <div>
-                    <p className="text-sm text-gray-600">Total</p>
-                    <p className="text-2xl font-bold text-gray-800">{statistics.total}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="flex items-center gap-3">
-                  <AlertCircle className="w-8 h-8 text-yellow-500" />
-                  <div>
-                    <p className="text-sm text-gray-600">Pending</p>
-                    <p className="text-2xl font-bold text-gray-800">{statistics.pending}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-8 h-8 text-green-500" />
-                  <div>
-                    <p className="text-sm text-gray-600">Approved</p>
-                    <p className="text-2xl font-bold text-gray-800">{statistics.approved}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="flex items-center gap-3">
-                  <XCircle className="w-8 h-8 text-red-500" />
-                  <div>
-                    <p className="text-sm text-gray-600">Rejected</p>
-                    <p className="text-2xl font-bold text-gray-800">{statistics.rejected}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-8 h-8 text-blue-500" />
-                  <div>
-                    <p className="text-sm text-gray-600">Present Days</p>
-                    <p className="text-2xl font-bold text-gray-800">{statistics.by_type?.present || 0}</p>
-                  </div>
-                </div>
+          {/* Info Banner */}
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-lg">
+            <div className="flex items-start">
+              <AlertCircle className="w-5 h-5 text-blue-500 mt-0.5 mr-3 flex-shrink-0" />
+              <div>
+                <h3 className="text-sm font-semibold text-blue-800 mb-1">Biometric Attendance System</h3>
+                <p className="text-sm text-blue-700">
+                  HR can upload CSV files from the biometric machine or manually add attendance records. 
+                  The system automatically matches employees by their ID and calculates late/early status.
+                </p>
               </div>
             </div>
-          )}
-
-          {/* Quick Filter Buttons */}
-          {isHRAdminOrPM && (
-            <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 rounded-lg p-4 mb-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-yellow-600" />
-                  <span className="font-medium text-gray-800">Quick Actions:</span>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      setFilterStatus('Pending');
-                      setFilterDate('all');
-                    }}
-                    className={`px-4 py-2 rounded-lg transition-all ${
-                      filterStatus === 'Pending'
-                        ? 'bg-yellow-500 text-white shadow-md'
-                        : 'bg-white text-gray-700 hover:bg-yellow-100 border border-yellow-300'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4" />
-                      Show Pending ({statistics?.pending || 0})
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setFilterStatus('all');
-                      setFilterDate('today');
-                    }}
-                    className="px-4 py-2 bg-white text-gray-700 hover:bg-blue-50 border border-gray-300 rounded-lg transition-all"
-                  >
-                    Today's Records
-                  </button>
-                  <button
-                    onClick={() => {
-                      setFilterStatus('all');
-                      setFilterDate('week');
-                    }}
-                    className="px-4 py-2 bg-white text-gray-700 hover:bg-blue-50 border border-gray-300 rounded-lg transition-all"
-                  >
-                    This Week
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          </div>
 
           {/* Filters */}
-          <div className="bg-white rounded-lg shadow p-4 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div className="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 className="text-lg font-semibold text-gray-800 mb-4">Filters</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Date</label>
-                <select
-                  value={filterDate}
-                  onChange={(e) => setFilterDate(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="today">Today</option>
-                  <option value="week">Last 7 Days</option>
-                  <option value="month">Last 30 Days</option>
-                  <option value="custom">Custom Range</option>
-                  <option value="all">All Time</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
-                <select
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="all">All Status</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Approved">Approved</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Type</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Attendance Type
+                </label>
                 <select
                   value={filterType}
                   onChange={(e) => setFilterType(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="all">All Types</option>
                   <option value="Present">Present</option>
                   <option value="Absent">Absent</option>
-                  <option value="Half Day">Half Day</option>
-                  <option value="Work From Home">Work From Home</option>
                   <option value="Leave">Leave</option>
                 </select>
               </div>
-            </div>
 
-            {/* Custom Date Range */}
-            {filterDate === 'custom' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-200">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">From Date</label>
-                  <input
-                    type="date"
-                    value={customDateFrom}
-                    onChange={(e) => setCustomDateFrom(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">To Date</label>
-                  <input
-                    type="date"
-                    value={customDateTo}
-                    onChange={(e) => setCustomDateTo(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Date Range
+                </label>
+                <select
+                  value={filterDate}
+                  onChange={(e) => setFilterDate(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="Today">Today</option>
+                  <option value="This Week">This Week</option>
+                  <option value="This Month">This Month</option>
+                  <option value="Custom">Custom Range</option>
+                </select>
               </div>
-            )}
 
-            {/* Filter Summary */}
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <p className="text-sm text-gray-600">
-                Showing <span className="font-semibold text-gray-800">{filteredAttendances.length}</span> of <span className="font-semibold text-gray-800">{attendances.length}</span> records
-              </p>
+              {filterDate === 'Custom' && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      From Date
+                    </label>
+                    <input
+                      type="date"
+                      value={customDateFrom}
+                      onChange={(e) => setCustomDateFrom(e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      To Date
+                    </label>
+                    <input
+                      type="date"
+                      value={customDateTo}
+                      onChange={(e) => setCustomDateTo(e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Attendance Table */}
-          <div className="bg-white rounded-lg shadow overflow-hidden">
+          {/* Attendance Records */}
+          <div className="bg-white rounded-lg shadow">
+            <div className="p-6 border-b border-gray-200">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Attendance Records ({filteredAttendances.length})
+              </h2>
+            </div>
+
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gradient-to-br from-blue-500 to-purple-600">
+                <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Date</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Employee
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Date
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Type
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Check In
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Check Out
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Source
+                    </th>
                     {isHRAdminOrPM && (
-                      <th className="px-6 py-3 text-left text-sm font-semibold text-white">Employee</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
                     )}
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Type</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Check In</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Check Out</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Status</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-white">Notes</th>
-                    <th className="px-6 py-3 text-center text-sm font-semibold text-white">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
+                <tbody className="bg-white divide-y divide-gray-200">
                   {filteredAttendances.length === 0 ? (
                     <tr>
-                      <td colSpan={isHRAdminOrPM ? 8 : 7} className="px-6 py-12 text-center">
-                        <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                        <p className="text-gray-500">No attendance records found</p>
+                      <td colSpan={isHRAdminOrPM ? 7 : 6} className="px-6 py-12 text-center">
+                        <div className="flex flex-col items-center justify-center text-gray-400">
+                          <Calendar className="w-12 h-12 mb-3" />
+                          <p className="text-lg font-medium">No attendance records found</p>
+                          <p className="text-sm mt-1">Try adjusting your filters or upload CSV data</p>
+                        </div>
                       </td>
                     </tr>
                   ) : (
-                    filteredAttendances.map((att) => {
-                      const StatusIcon = statusIcons[att.status];
-                      return (
-                        <tr key={att.id} className="hover:bg-gray-50">
-                          <td className="px-6 py-4">
-                            <p className="text-sm font-medium text-gray-800">
-                              {new Date(att.date).toLocaleDateString()}
-                            </p>
-                          </td>
-                          {isHRAdminOrPM && (
-                            <td className="px-6 py-4">
-                              <div>
-                                <p className="text-sm font-medium text-gray-800">
-                                  {att.employee_name || att.employee?.username}
-                                </p>
-                                {att.employee_code && (
-                                  <p className="text-xs text-gray-500">Code: {att.employee_code}</p>
-                                )}
+                    filteredAttendances.map((att) => (
+                      <tr key={att.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <div className="flex-shrink-0 h-10 w-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                              {att.employee_name ? att.employee_name.charAt(0).toUpperCase() : 'U'}
+                            </div>
+                            <div className="ml-4">
+                              <div className="text-sm font-medium text-gray-900">
+                                {att.employee_name || 'Unknown'}
                               </div>
-                            </td>
-                          )}
-                          <td className="px-6 py-4">
-                            <span className={`px-3 py-1 text-xs font-medium rounded-full ${typeColors[att.attendance_type]}`}>
-                              {att.attendance_type}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="space-y-1">
-                              <p className="text-sm text-gray-800 font-medium">{att.check_in_time || '-'}</p>
-                              {att.working_hours_info && att.check_in_time && (
-                                <p className="text-xs text-gray-500">
-                                  Expected: {att.working_hours_info.start_time}
-                                </p>
-                              )}
-                              {att.is_late && (
-                                <p className="text-xs text-red-600 font-medium flex items-center gap-1">
-                                  <AlertCircle className="w-3 h-3" />
-                                  Late by {att.late_by_minutes} mins
-                                </p>
-                              )}
+                              <div className="text-sm text-gray-500">
+                                {att.employee_code || '-'}
+                              </div>
                             </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="space-y-1">
-                              <p className="text-sm text-gray-800 font-medium">{att.check_out_time || '-'}</p>
-                              {att.working_hours_info && att.check_out_time && (
-                                <p className="text-xs text-gray-500">
-                                  Expected: {att.working_hours_info.end_time}
-                                  {att.working_hours_info.is_overnight_shift && ' (Next Day)'}
-                                </p>
-                              )}
-                              {att.is_early_leave && (
-                                <p className="text-xs text-orange-600 font-medium flex items-center gap-1">
-                                  <AlertCircle className="w-3 h-3" />
-                                  Early by {att.early_leave_by_minutes} mins
-                                </p>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className={`inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-full ${statusColors[att.status]}`}>
-                              <StatusIcon className="w-4 h-4" />
-                              {att.status}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <p className="text-sm text-gray-600 max-w-xs truncate">
-                              {att.notes || '-'}
-                            </p>
-                            {att.rejection_reason && (
-                              <p className="text-xs text-red-600 mt-1">
-                                Reason: {att.rejection_reason}
-                              </p>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {new Date(att.date).toLocaleDateString('en-US', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric'
+                          })}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${typeColors[att.attendance_type]}`}>
+                            {att.attendance_type}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <div>
+                            {att.check_in_time || '-'}
+                            {att.is_late && (
+                              <div className="text-xs text-red-600 mt-1">
+                                Late by {att.late_by_minutes} min
+                              </div>
                             )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <div>
+                            {att.check_out_time || '-'}
+                            {att.is_early_leave && (
+                              <div className="text-xs text-orange-600 mt-1">
+                                Early by {att.early_leave_by_minutes} min
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`px-2 py-1 text-xs font-medium rounded ${
+                            att.source === 'Biometric' 
+                              ? 'bg-green-100 text-green-700' 
+                              : 'bg-blue-100 text-blue-700'
+                          }`}>
+                            {att.source}
+                          </span>
+                        </td>
+                        {isHRAdminOrPM && (
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button
+                              onClick={() => handleDelete(att.id)}
+                              className="text-red-600 hover:text-red-900"
+                              title="Delete attendance"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center justify-center gap-2">
-                              {isHRAdminOrPM && att.status === 'Pending' && (
-                                <>
-                                  <button
-                                    onClick={() => handleApprove(att.id)}
-                                    className="p-2 bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
-                                    title="Approve"
-                                  >
-                                    <Check className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      setSelectedAttendance(att);
-                                      setShowRejectModal(true);
-                                    }}
-                                    className="p-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
-                                    title="Reject"
-                                  >
-                                    <X className="w-4 h-4" />
-                                  </button>
-                                </>
-                              )}
-                              {att.status === 'Pending' && !isHRAdminOrPM && (
-                                <button
-                                  onClick={() => handleDelete(att.id)}
-                                  className="p-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
-                                  title="Delete"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
+                        )}
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>
             </div>
           </div>
         </div>
-      </main>
 
-      {/* Mark Attendance Modal */}
-      {showMarkModal && (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-bold text-gray-800">Mark Attendance</h2>
-                <button
-                  onClick={() => {
-                    setShowMarkModal(false);
-                    resetMarkForm();
-                    setError('');
-                  }}
-                  className="text-gray-500 hover:text-gray-700"
-                >
-                  <X className="w-6 h-6" />
-                </button>
+        {/* CSV Upload Modal */}
+        {showUploadModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-6 border-b border-gray-200">
+                <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                  <Upload className="w-6 h-6 text-blue-600" />
+                  Upload Biometric CSV
+                </h3>
+                <p className="text-gray-600 mt-1">
+                  Upload attendance data from your biometric machine
+                </p>
               </div>
 
-              {error && (
-                <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-                  {error}
-                </div>
-              )}
-
-              <form onSubmit={handleMarkAttendance}>
-                <div className="space-y-4">
-                  {/* Working Hours Info */}
-                  {workingHours && (
-                    <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                      <h3 className="text-sm font-semibold text-purple-900 mb-2">Company Working Hours</h3>
-                      <div className="space-y-1">
-                        <p className="text-sm text-purple-800">
-                          <strong>Time:</strong> {workingHours.working_start_time?.substring(0, 5)} - {workingHours.working_end_time?.substring(0, 5)}
-                          {workingHours.is_overnight_shift && <span className="ml-2 text-xs bg-orange-200 text-orange-800 px-2 py-1 rounded">Overnight Shift</span>}
-                        </p>
-                        <p className="text-sm text-purple-800">
-                          <strong>Late Threshold:</strong> {workingHours.late_threshold} minutes after start time
-                        </p>
-                        {workingHours.break_start_time && workingHours.break_end_time && (
-                          <p className="text-sm text-purple-800">
-                            <strong>Break Time:</strong> {workingHours.break_start_time?.substring(0, 5)} - {workingHours.break_end_time?.substring(0, 5)}
-                          </p>
-                        )}
-                      </div>
+              <div className="p-6">
+                {/* Download Sample */}
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="text-sm font-semibold text-blue-800 mb-1">
+                        Need a sample CSV?
+                      </h4>
+                      <p className="text-sm text-blue-700">
+                        Download a sample CSV file to see the required format
+                      </p>
                     </div>
-                  )}
-                  
-                  {/* Auto Info Display */}
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                    <p className="text-sm text-blue-800 mb-2">
-                      <strong>Date:</strong> {new Date().toLocaleDateString('en-US', { 
-                        weekday: 'long', 
-                        year: 'numeric', 
-                        month: 'long', 
-                        day: 'numeric' 
-                      })}
-                    </p>
-                    <p className="text-sm text-blue-800">
-                      <strong>Check-in Time:</strong> {new Date().toLocaleTimeString('en-US', { 
-                        hour: '2-digit', 
-                        minute: '2-digit',
-                        timeZone: 'Asia/Karachi'
-                      })} (Asia/Karachi)
-                    </p>
+                    <button
+                      onClick={handleDownloadSample}
+                      className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                      <Download className="w-4 h-4" />
+                      Download
+                    </button>
                   </div>
+                </div>
 
+                {/* File Upload */}
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Select CSV File
+                  </label>
+                  <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-blue-500 transition-colors">
+                    <div className="space-y-1 text-center">
+                      <FileUp className="mx-auto h-12 w-12 text-gray-400" />
+                      <div className="flex text-sm text-gray-600">
+                        <label className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none">
+                          <span>Upload a file</span>
+                          <input
+                            type="file"
+                            accept=".csv"
+                            onChange={handleFileSelect}
+                            className="sr-only"
+                          />
+                        </label>
+                        <p className="pl-1">or drag and drop</p>
+                      </div>
+                      <p className="text-xs text-gray-500">CSV files only</p>
+                      {selectedFile && (
+                        <div className="mt-4 flex items-center justify-center gap-2 text-sm text-green-600">
+                          <FileCheck className="w-4 h-4" />
+                          <span>{selectedFile.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Upload Result */}
+                {uploadResult && (
+                  <div className={`rounded-lg p-4 mb-6 ${
+                    uploadResult.status === 'Success' 
+                      ? 'bg-green-50 border border-green-200' 
+                      : uploadResult.status === 'Partial'
+                      ? 'bg-yellow-50 border border-yellow-200'
+                      : 'bg-red-50 border border-red-200'
+                  }`}>
+                    <h4 className={`text-sm font-semibold mb-2 ${
+                      uploadResult.status === 'Success' 
+                        ? 'text-green-800' 
+                        : uploadResult.status === 'Partial'
+                        ? 'text-yellow-800'
+                        : 'text-red-800'
+                    }`}>
+                      Upload {uploadResult.status}
+                    </h4>
+                    <div className="text-sm space-y-1">
+                      <p><strong>Total Records:</strong> {uploadResult.total_records}</p>
+                      <p className="text-green-600"><strong>Successful:</strong> {uploadResult.successful}</p>
+                      <p className="text-red-600"><strong>Failed:</strong> {uploadResult.failed}</p>
+                    </div>
+                    
+                    {uploadResult.errors && uploadResult.errors.length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-sm font-semibold mb-2">Errors:</p>
+                        <div className="max-h-40 overflow-y-auto text-xs bg-white rounded p-2 border">
+                          {uploadResult.errors.map((err, idx) => (
+                            <div key={idx} className="mb-1 text-red-700">
+                              <strong>Row {err.row}:</strong> {err.error}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* CSV Format Info */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h4 className="text-sm font-semibold text-gray-800 mb-2">
+                    Expected CSV Format:
+                  </h4>
+                  <pre className="text-xs bg-white rounded p-3 overflow-x-auto border border-gray-200">
+User ID,Name,Date,First,Last,VerifyMode
+22,John Doe,12-10-25,09:15:00,17:30:00,FP
+4,Jane Smith,12-10-25,08:50:00,,FP</pre>
+                  <ul className="mt-3 text-xs text-gray-600 space-y-1">
+                    <li>• <strong>User ID:</strong> Employee ID from biometric machine (matches last digits of employee code)</li>
+                    <li>• <strong>Date:</strong> DD-MM-YY format (e.g., 12-10-25 = October 12, 2025)</li>
+                    <li>• <strong>First:</strong> Check-in time (HH:MM:SS)</li>
+                    <li>• <strong>Last:</strong> Check-out time (optional, can be empty)</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+                <button
+                  onClick={() => {
+                    setShowUploadModal(false);
+                    setSelectedFile(null);
+                    setUploadResult(null);
+                  }}
+                  disabled={uploading}
+                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUploadCSV}
+                  disabled={!selectedFile || uploading}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {uploading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4" />
+                      Upload CSV
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Manual Entry Modal */}
+        {showMarkModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
+              <div className="p-6 border-b border-gray-200">
+                <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                  <Clock className="w-6 h-6 text-blue-600" />
+                  Manual Attendance Entry
+                </h3>
+              </div>
+
+              <form onSubmit={handleMarkAttendance} className="p-6">
+                {error && (
+                  <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
+                    {error}
+                  </div>
+                )}
+
+                <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Attendance Type <span className="text-red-500">*</span>
+                      Employee *
                     </label>
                     <select
-                      value={markForm.attendance_type}
-                      onChange={(e) => setMarkForm(prev => ({ ...prev, attendance_type: e.target.value }))}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      value={markForm.employee}
+                      onChange={(e) => setMarkForm({ ...markForm, employee: e.target.value })}
                       required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
-                      <option value="Present">Present</option>
-                      <option value="Absent">Absent</option>
-                      <option value="Half Day">Half Day</option>
-                      <option value="Work From Home">Work From Home</option>
-                      <option value="Leave">Leave</option>
+                      <option value="">Select Employee</option>
+                      {employees.map((emp) => (
+                        <option key={emp.id} value={emp.user || emp.id}>
+                          {emp.full_name || emp.user_email} - {emp.employee_code}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Notes
+                      Date *
+                    </label>
+                    <input
+                      type="date"
+                      value={markForm.date}
+                      onChange={(e) => setMarkForm({ ...markForm, date: e.target.value })}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Attendance Type *
+                    </label>
+                    <select
+                      value={markForm.attendance_type}
+                      onChange={(e) => setMarkForm({ ...markForm, attendance_type: e.target.value })}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="Present">Present</option>
+                      <option value="Absent">Absent</option>
+                      <option value="Leave">Leave</option>
+                    </select>
+                  </div>
+
+                  {markForm.attendance_type === 'Present' && (
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Check-In Time
+                        </label>
+                        <input
+                          type="time"
+                          value={markForm.check_in_time}
+                          onChange={(e) => setMarkForm({ ...markForm, check_in_time: e.target.value })}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Check-Out Time (Optional)
+                        </label>
+                        <input
+                          type="time"
+                          value={markForm.check_out_time}
+                          onChange={(e) => setMarkForm({ ...markForm, check_out_time: e.target.value })}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Notes (Optional)
                     </label>
                     <textarea
                       value={markForm.notes}
-                      onChange={(e) => setMarkForm(prev => ({ ...prev, notes: e.target.value }))}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      rows={4}
-                      placeholder="Add any notes (reason for leave, work location, etc.)"
+                      onChange={(e) => setMarkForm({ ...markForm, notes: e.target.value })}
+                      rows={3}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Add any additional notes..."
                     />
                   </div>
                 </div>
 
-                <div className="flex gap-3 mt-6">
+                <div className="mt-6 flex justify-end gap-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -816,83 +882,23 @@ export default function AttendanceManagement() {
                       resetMarkForm();
                       setError('');
                     }}
-                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
                   >
+                    <Check className="w-4 h-4" />
                     Mark Attendance
                   </button>
                 </div>
               </form>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Reject Modal */}
-      {showRejectModal && selectedAttendance && (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold text-gray-800">Reject Attendance</h2>
-                <button
-                  onClick={() => {
-                    setShowRejectModal(false);
-                    setSelectedAttendance(null);
-                    setRejectReason('');
-                  }}
-                  className="text-gray-500 hover:text-gray-700"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-
-              <p className="text-sm text-gray-600 mb-4">
-                Employee: <span className="font-semibold">{selectedAttendance.employee_name}</span><br />
-                Date: <span className="font-semibold">{new Date(selectedAttendance.date).toLocaleDateString()}</span>
-              </p>
-
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Rejection Reason <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  value={rejectReason}
-                  onChange={(e) => setRejectReason(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  rows={4}
-                  placeholder="Provide reason for rejection..."
-                  required
-                />
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setShowRejectModal(false);
-                    setSelectedAttendance(null);
-                    setRejectReason('');
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleReject}
-                  className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
-                >
-                  Reject
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+        )}
+      </main>
     </div>
   );
 }

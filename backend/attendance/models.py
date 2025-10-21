@@ -1,320 +1,479 @@
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
-from datetime import date, timedelta
+from datetime import datetime, timedelta, time, date
+import pytz
 
 
-class WorkingHours(models.Model):
+class EmployeeWorkingHours(models.Model):
     """
-    Company working hours configuration (Singleton Model)
-    Only one instance should exist in the database
+    Individual working hours configuration for each employee
+    Each employee can have their own schedule
     """
-    DAYS_OF_WEEK = [
-        ('Monday', 'Monday'),
-        ('Tuesday', 'Tuesday'),
-        ('Wednesday', 'Wednesday'),
-        ('Thursday', 'Thursday'),
-        ('Friday', 'Friday'),
-        ('Saturday', 'Saturday'),
-        ('Sunday', 'Sunday'),
-    ]
+    employee = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='working_hours',
+        help_text="Employee for these working hours"
+    )
     
     working_start_time = models.TimeField(
         default='09:00:00',
-        help_text="Company working start time"
+        help_text="Employee's shift start time"
     )
+    
     working_end_time = models.TimeField(
         default='17:00:00',
-        help_text="Company working end time"
+        help_text="Employee's shift end time"
     )
+    
     is_overnight_shift = models.BooleanField(
         default=False,
-        help_text="Check this if shift ends the next day (e.g., 7:30 PM to 4:30 AM)"
+        help_text="Check if shift ends next day (e.g., 7:30 PM to 4:30 AM)"
     )
-    break_start_time = models.TimeField(
-        null=True,
-        blank=True,
-        help_text="Break start time (optional)"
-    )
-    break_end_time = models.TimeField(
-        null=True,
-        blank=True,
-        help_text="Break end time (optional)"
-    )
+    
     working_days = models.JSONField(
         default=list,
-        help_text="List of working days (e.g., ['Monday', 'Tuesday', ...])"
+        help_text="List of working days, e.g., ['Monday', 'Tuesday', ...]"
     )
-    overtime_threshold = models.IntegerField(
-        default=8,
-        validators=[MinValueValidator(1), MaxValueValidator(24)],
-        help_text="Hours after which overtime is calculated"
-    )
+    
     late_threshold = models.IntegerField(
         default=15,
         validators=[MinValueValidator(1), MaxValueValidator(120)],
         help_text="Minutes after start time considered as late"
     )
+    
     early_leave_threshold = models.IntegerField(
         default=15,
         validators=[MinValueValidator(1), MaxValueValidator(120)],
         help_text="Minutes before end time considered as early leave"
     )
-    updated_by = models.ForeignKey(
+    
+    created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='working_hours_updates'
+        related_name='created_working_hours'
     )
+    
+    created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = 'Employee Working Hours'
+        verbose_name_plural = 'Employee Working Hours'
+        ordering = ['employee']
+    
+    def __str__(self):
+        return f"{self.employee.email} - {self.working_start_time} to {self.working_end_time}"
+    
+    def is_working_day(self, day_name):
+        """Check if given day is a working day for this employee"""
+        return day_name in self.working_days
+
+
+class CSVUploadLog(models.Model):
+    """
+    Log of CSV file uploads for attendance
+    Tracks upload history and results
+    """
+    STATUS_CHOICES = [
+        ('Processing', 'Processing'),
+        ('Success', 'Success'),
+        ('Partial', 'Partial Success'),
+        ('Failed', 'Failed'),
+    ]
+    
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='csv_uploads'
+    )
+    
+    upload_date = models.DateTimeField(auto_now_add=True)
+    
+    file_name = models.CharField(
+        max_length=255,
+        help_text="Name of uploaded CSV file"
+    )
+    
+    total_records = models.IntegerField(
+        default=0,
+        help_text="Total rows in CSV"
+    )
+    
+    successful_records = models.IntegerField(
+        default=0,
+        help_text="Successfully processed records"
+    )
+    
+    failed_records = models.IntegerField(
+        default=0,
+        help_text="Failed to process records"
+    )
+    
+    errors = models.JSONField(
+        default=list,
+        help_text="List of errors encountered: [{row, error, user_id}]"
+    )
+    
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='Processing'
+    )
+    
+    notes = models.TextField(
+        blank=True,
+        null=True,
+        help_text="Additional notes about this upload"
+    )
+    
+    class Meta:
+        verbose_name = 'CSV Upload Log'
+        verbose_name_plural = 'CSV Upload Logs'
+        ordering = ['-upload_date']
+    
+    def __str__(self):
+        return f"{self.file_name} - {self.upload_date.strftime('%Y-%m-%d %H:%M')} ({self.status})"
+
+
+class BiometricAttendance(models.Model):
+    """
+    Raw biometric attendance data from CSV upload
+    Stores data directly from biometric machine
+    """
+    user_id = models.CharField(
+        max_length=50,
+        help_text="User ID from biometric machine (e.g., '22')"
+    )
+    
+    employee = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='biometric_records',
+        help_text="Matched employee (by employee_code)"
+    )
+    
+    employee_name = models.CharField(
+        max_length=255,
+        help_text="Name from biometric machine"
+    )
+    
+    date = models.DateField(
+        help_text="Attendance date"
+    )
+    
+    check_in_time = models.TimeField(
+        help_text="First punch time (check-in)"
+    )
+    
+    check_out_time = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Last punch time (check-out) - optional"
+    )
+    
+    verify_mode = models.CharField(
+        max_length=10,
+        default='FP',
+        help_text="Verification mode (FP = Fingerprint)"
+    )
+    
+    is_processed = models.BooleanField(
+        default=False,
+        help_text="Whether this record has been processed into AttendanceRecord"
+    )
+    
+    upload_batch = models.ForeignKey(
+        CSVUploadLog,
+        on_delete=models.CASCADE,
+        related_name='biometric_records',
+        help_text="CSV upload batch this record belongs to"
+    )
+    
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
-        verbose_name = 'Working Hours'
-        verbose_name_plural = 'Working Hours'
+        verbose_name = 'Biometric Attendance'
+        verbose_name_plural = 'Biometric Attendance Records'
+        ordering = ['-date', 'user_id']
+        indexes = [
+            models.Index(fields=['user_id', 'date']),
+            models.Index(fields=['employee', 'date']),
+            models.Index(fields=['is_processed']),
+        ]
     
     def __str__(self):
-        return f"Working Hours: {self.working_start_time} - {self.working_end_time}"
+        return f"User {self.user_id} ({self.employee_name}) - {self.date}"
     
-    def save(self, *args, **kwargs):
-        """Ensure only one instance exists (Singleton pattern)"""
-        if not self.pk and WorkingHours.objects.exists():
-            # If trying to create new instance when one exists, update existing
-            existing = WorkingHours.objects.first()
-            self.pk = existing.pk
-        super().save(*args, **kwargs)
-    
-    @classmethod
-    def get_instance(cls):
-        """Get or create the singleton instance"""
-        instance, created = cls.objects.get_or_create(
-            pk=1,
-            defaults={
-                'working_start_time': '09:00:00',
-                'working_end_time': '17:00:00',
-                'working_days': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-                'overtime_threshold': 8,
-                'late_threshold': 15,
-                'early_leave_threshold': 15,
-            }
-        )
-        return instance
-    
-    def is_working_day(self, day_name):
-        """Check if a given day is a working day"""
-        return day_name in self.working_days
-    
-    def get_total_working_hours(self):
-        """Calculate total working hours (excluding break)"""
-        from datetime import datetime, timedelta
+    @staticmethod
+    def match_employee_by_code(user_id):
+        """
+        Match biometric user_id with employee_code
+        Example: user_id='22' matches 'EMP-2025-022' (last digits)
+        Example: user_id='4' matches 'EMP-2025-004'
+        """
+        from accounts.models import User
         
-        start = datetime.combine(date.today(), self.working_start_time)
-        
-        # Handle overnight shifts
-        if self.is_overnight_shift:
-            # End time is next day
-            end = datetime.combine(date.today() + timedelta(days=1), self.working_end_time)
-        else:
-            # Same day
-            end = datetime.combine(date.today(), self.working_end_time)
-        
-        total_hours = (end - start).total_seconds() / 3600
-        
-        # Subtract break time if configured
-        if self.break_start_time and self.break_end_time:
-            break_start = datetime.combine(date.today(), self.break_start_time)
-            break_end = datetime.combine(date.today(), self.break_end_time)
-            break_hours = (break_end - break_start).total_seconds() / 3600
-            total_hours -= break_hours
-        
-        return total_hours
+        try:
+            # Get all employees with profiles
+            employees = User.objects.filter(employee_profile__isnull=False)
+            
+            for emp in employees:
+                if hasattr(emp, 'employee_profile') and emp.employee_profile.employee_code:
+                    # Extract last part of employee code (e.g., 'EMP-2025-022' -> '022')
+                    code_parts = emp.employee_profile.employee_code.split('-')
+                    if code_parts:
+                        code_number = code_parts[-1]  # '022'
+                        code_int = int(code_number)  # 22 (removes leading zeros)
+                        
+                        # Compare with user_id
+                        if str(code_int) == str(user_id):
+                            return emp
+            
+            return None
+        except Exception as e:
+            print(f"Error matching employee: {e}")
+            return None
 
 
-class Attendance(models.Model):
+class AttendanceRecord(models.Model):
     """
-    Attendance model for employees
-    Company month runs from 21st to 20th of next month
+    Processed attendance records
+    Can be created from:
+    1. CSV upload (biometric data)
+    2. Manual entry by HR
     """
-    STATUS_CHOICES = [
-        ('Pending', 'Pending'),
-        ('Approved', 'Approved'),
-        ('Rejected', 'Rejected'),
-    ]
-    
     ATTENDANCE_TYPE_CHOICES = [
         ('Present', 'Present'),
         ('Absent', 'Absent'),
-        ('Half Day', 'Half Day'),
-        ('Work From Home', 'Work From Home'),
         ('Leave', 'Leave'),
+    ]
+    
+    SOURCE_CHOICES = [
+        ('Biometric', 'Biometric Machine'),
+        ('Manual', 'Manual Entry'),
     ]
     
     employee = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='attendances'
+        related_name='attendance_records'
     )
+    
     date = models.DateField()
+    
     attendance_type = models.CharField(
         max_length=20,
         choices=ATTENDANCE_TYPE_CHOICES,
         default='Present'
     )
-    check_in_time = models.TimeField(null=True, blank=True)
-    check_out_time = models.TimeField(null=True, blank=True)
-    is_late = models.BooleanField(default=False, help_text="Marked late based on working hours threshold")
-    late_by_minutes = models.IntegerField(default=0, help_text="Minutes late from working start time")
-    is_early_leave = models.BooleanField(default=False, help_text="Left early based on working hours threshold")
-    early_leave_by_minutes = models.IntegerField(default=0, help_text="Minutes early from working end time")
-    notes = models.TextField(blank=True, null=True, help_text="Reason for leave/absence or any notes")
-    status = models.CharField(
+    
+    source = models.CharField(
         max_length=20,
-        choices=STATUS_CHOICES,
-        default='Pending'
+        choices=SOURCE_CHOICES,
+        default='Manual',
+        help_text="How this record was created"
     )
-    approved_by = models.ForeignKey(
+    
+    biometric_data = models.ForeignKey(
+        BiometricAttendance,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='attendance_record',
+        help_text="Link to biometric data if from CSV"
+    )
+    
+    check_in_time = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Actual check-in time"
+    )
+    
+    check_out_time = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Actual check-out time (optional)"
+    )
+    
+    is_late = models.BooleanField(
+        default=False,
+        help_text="Arrived late based on employee's shift start time"
+    )
+    
+    late_by_minutes = models.IntegerField(
+        default=0,
+        help_text="Minutes late from shift start time"
+    )
+    
+    is_early_leave = models.BooleanField(
+        default=False,
+        help_text="Left early based on employee's shift end time"
+    )
+    
+    early_leave_by_minutes = models.IntegerField(
+        default=0,
+        help_text="Minutes before shift end time"
+    )
+    
+    total_hours_worked = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        help_text="Total hours worked (if check-out available)"
+    )
+    
+    notes = models.TextField(
+        blank=True,
+        null=True,
+        help_text="Leave reason or additional notes"
+    )
+    
+    created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='approved_attendances'
+        related_name='created_attendance_records',
+        help_text="User who created this record (for manual entries)"
     )
-    approved_at = models.DateTimeField(null=True, blank=True)
-    rejection_reason = models.TextField(blank=True, null=True)
+    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
         unique_together = ['employee', 'date']
-        ordering = ['-date', '-created_at']
+        verbose_name = 'Attendance Record'
+        verbose_name_plural = 'Attendance Records'
+        ordering = ['-date']
         indexes = [
             models.Index(fields=['employee', 'date']),
-            models.Index(fields=['status']),
+            models.Index(fields=['attendance_type']),
             models.Index(fields=['date']),
+            models.Index(fields=['is_late']),
         ]
     
     def __str__(self):
-        return f"{self.employee.email} - {self.date} - {self.attendance_type} ({self.status})"
+        return f"{self.employee.email} - {self.date} - {self.attendance_type}"
     
     def calculate_late_early_status(self):
         """
-        Calculate if employee is late or left early based on working hours configuration
-        Updates is_late, late_by_minutes, is_early_leave, early_leave_by_minutes
+        Calculate if employee is late or left early
+        Based on employee's individual working hours
         """
-        working_hours = WorkingHours.get_instance()
-        
-        # Only calculate for Present and Work From Home attendance
-        if self.attendance_type not in ['Present', 'Work From Home']:
-            self.is_late = False
-            self.late_by_minutes = 0
-            self.is_early_leave = False
-            self.early_leave_by_minutes = 0
+        # Get employee's working hours
+        try:
+            emp_hours = self.employee.working_hours
+        except EmployeeWorkingHours.DoesNotExist:
+            # No working hours configured - skip calculation
             return
         
-        # Calculate late arrival
-        if self.check_in_time and working_hours.working_start_time:
-            from datetime import datetime, timedelta
+        if not self.check_in_time:
+            return
+        
+        # Calculate late status
+        shift_start = emp_hours.working_start_time
+        check_in = self.check_in_time
+        
+        # Convert to datetime for comparison
+        today = date.today()
+        shift_start_dt = datetime.combine(today, shift_start)
+        check_in_dt = datetime.combine(today, check_in)
+        
+        # Handle overnight shift check-in
+        if emp_hours.is_overnight_shift and check_in < shift_start:
+            # Check-in is next day
+            check_in_dt = datetime.combine(today + timedelta(days=1), check_in)
+        
+        # Calculate late minutes
+        if check_in_dt > shift_start_dt:
+            late_minutes = int((check_in_dt - shift_start_dt).total_seconds() / 60)
             
-            # For overnight shifts, we need to handle times that cross midnight
-            if working_hours.is_overnight_shift:
-                # If check_in_time is before working_start_time (e.g., 02:28 vs 19:30),
-                # it means they checked in on the next day
-                if self.check_in_time < working_hours.working_start_time:
-                    # Check-in is next day (early morning)
-                    # Compare with start time from previous day
-                    check_in_dt = datetime.combine(self.date, self.check_in_time)
-                    start_dt = datetime.combine(self.date - timedelta(days=1), working_hours.working_start_time)
-                    
-                    # Calculate minutes difference
-                    diff = (check_in_dt - start_dt).total_seconds() / 60
-                else:
-                    # Check-in is same day (evening/night)
-                    check_in_dt = datetime.combine(self.date, self.check_in_time)
-                    start_dt = datetime.combine(self.date, working_hours.working_start_time)
-                    diff = (check_in_dt - start_dt).total_seconds() / 60
-            else:
-                # Regular shift - same day calculation
-                check_in_dt = datetime.combine(self.date, self.check_in_time)
-                start_dt = datetime.combine(self.date, working_hours.working_start_time)
-                diff = (check_in_dt - start_dt).total_seconds() / 60
-            
-            if diff > working_hours.late_threshold:
+            if late_minutes > emp_hours.late_threshold:
                 self.is_late = True
-                self.late_by_minutes = int(diff)
+                self.late_by_minutes = late_minutes
             else:
                 self.is_late = False
                 self.late_by_minutes = 0
+        else:
+            self.is_late = False
+            self.late_by_minutes = 0
         
-        # Calculate early leave
-        if self.check_out_time and working_hours.working_end_time:
-            from datetime import datetime, timedelta
+        # Calculate early leave status (if check-out time exists)
+        if self.check_out_time and emp_hours.working_end_time:
+            shift_end = emp_hours.working_end_time
+            check_out = self.check_out_time
             
-            # For overnight shifts, end time is next day
-            if working_hours.is_overnight_shift:
-                # Check out should be on next day
-                checkout_date = self.date + timedelta(days=1)
-            else:
-                checkout_date = self.date
+            shift_end_dt = datetime.combine(today, shift_end)
+            check_out_dt = datetime.combine(today, check_out)
             
-            check_out_dt = datetime.combine(checkout_date, self.check_out_time)
-            end_dt = datetime.combine(checkout_date, working_hours.working_end_time)
+            # Handle overnight shift end time
+            if emp_hours.is_overnight_shift:
+                shift_end_dt = datetime.combine(today + timedelta(days=1), shift_end)
+                
+                # If check-out is before midnight, it's on next day
+                if check_out < time(12, 0):
+                    check_out_dt = datetime.combine(today + timedelta(days=1), check_out)
             
-            # Calculate minutes difference (negative means early leave)
-            diff = (end_dt - check_out_dt).total_seconds() / 60
-            
-            if diff > working_hours.early_leave_threshold:
-                self.is_early_leave = True
-                self.early_leave_by_minutes = int(diff)
+            # Calculate early leave minutes
+            if check_out_dt < shift_end_dt:
+                early_minutes = int((shift_end_dt - check_out_dt).total_seconds() / 60)
+                
+                if early_minutes > emp_hours.early_leave_threshold:
+                    self.is_early_leave = True
+                    self.early_leave_by_minutes = early_minutes
+                else:
+                    self.is_early_leave = False
+                    self.early_leave_by_minutes = 0
             else:
                 self.is_early_leave = False
                 self.early_leave_by_minutes = 0
+        
+        # Calculate total hours worked (if both check-in and check-out exist)
+        if self.check_in_time and self.check_out_time:
+            check_in_dt = datetime.combine(today, self.check_in_time)
+            check_out_dt = datetime.combine(today, self.check_out_time)
+            
+            # Handle overnight shift hours calculation
+            if emp_hours.is_overnight_shift and self.check_out_time < self.check_in_time:
+                check_out_dt = datetime.combine(today + timedelta(days=1), self.check_out_time)
+            
+            total_seconds = (check_out_dt - check_in_dt).total_seconds()
+            self.total_hours_worked = round(total_seconds / 3600, 2)  # Convert to hours
     
     def save(self, *args, **kwargs):
-        """Override save to calculate late/early status before saving"""
-        self.calculate_late_early_status()
+        """Override save to auto-calculate late/early status"""
+        if self.check_in_time and self.attendance_type == 'Present':
+            self.calculate_late_early_status()
         super().save(*args, **kwargs)
     
     @staticmethod
     def get_current_month_range():
         """
-        Get the start and end date of the current company month (21st to 20th)
+        Get company month range (21st to 20th)
+        Returns: (start_date, end_date)
         """
         today = date.today()
         
-        # If today is before the 21st, the month started on the 21st of last month
-        if today.day < 21:
-            start_date = date(today.year, today.month - 1 if today.month > 1 else 12, 21)
-            if today.month == 1:
-                start_date = date(today.year - 1, 12, 21)
-            end_date = date(today.year, today.month, 20)
-        else:
-            # If today is on or after the 21st, the month started on the 21st of this month
+        if today.day >= 21:
+            # Current month 21st to next month 20th
             start_date = date(today.year, today.month, 21)
             if today.month == 12:
                 end_date = date(today.year + 1, 1, 20)
             else:
                 end_date = date(today.year, today.month + 1, 20)
-        
-        return start_date, end_date
-    
-    @staticmethod
-    def get_month_range_for_date(target_date):
-        """
-        Get the start and end date of the company month for a specific date
-        """
-        # If the date is before the 21st, the month started on the 21st of last month
-        if target_date.day < 21:
-            start_date = date(target_date.year, target_date.month - 1 if target_date.month > 1 else 12, 21)
-            if target_date.month == 1:
-                start_date = date(target_date.year - 1, 12, 21)
-            end_date = date(target_date.year, target_date.month, 20)
         else:
-            # If the date is on or after the 21st, the month started on the 21st of this month
-            start_date = date(target_date.year, target_date.month, 21)
-            if target_date.month == 12:
-                end_date = date(target_date.year + 1, 1, 20)
+            # Previous month 21st to current month 20th
+            if today.month == 1:
+                start_date = date(today.year - 1, 12, 21)
             else:
-                end_date = date(target_date.year, target_date.month + 1, 20)
+                start_date = date(today.year, today.month - 1, 21)
+            end_date = date(today.year, today.month, 20)
         
         return start_date, end_date
