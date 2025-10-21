@@ -331,7 +331,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
                 <LogOut alt="logout" className="w-5 h-5 text-white" />
               </span>
               <span className="font-bold text-[12px] leading-5 tracking-normal">Logout</span>
-              <span className="text-white text-lg leading-none px-14">&gt;</span>
+                <span className="text-white text-lg leading-none px-14">&#8250;</span>
             </span>
           )}
         </button>

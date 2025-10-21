@@ -60,7 +60,7 @@ export default function NavBar({ onMenuToggle = null, collapsed = false, user = 
 
         {/* Greeting */}
         <div className="hidden md:flex flex-col leading-tight">
-          <span className="text-lg md:text-xl font-bold text-[#0077FF]">Hello, {displayName}</span>
+          <span className="text-lg md:text-2xl font-extrabold text-[#0077FF]">Hello, {displayName}</span>
           {roleLabel ? <span className="text-sm text-gray-500">{roleLabel}</span> : null}
         </div>
 

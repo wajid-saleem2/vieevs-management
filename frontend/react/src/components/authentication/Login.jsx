@@ -135,7 +135,7 @@ export default function Login() {
               onChange={(e) => handleChange('email', e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="email@example.com"
-              className="w-full h-16 px-4 pt-5 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-blue-600 placeholder-blue-400"
+              className="w-full h-16 px-4 pt-5 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-black placeholder-black"
               disabled={loading}
               autoComplete="email"
             />
@@ -151,7 +151,7 @@ export default function Login() {
               onChange={(e) => handleChange('password', e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="••••••••••"
-              className="w-full h-16 px-4 pt-5 pr-12 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-blue-600 placeholder-blue-400/50"
+              className="w-full h-16 px-4 pt-5 pr-12 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-black placeholder-black"
               disabled={loading}
               autoComplete="current-password"
             />
