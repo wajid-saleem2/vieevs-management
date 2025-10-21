@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
+import { User2Icon, Contact, Banknote, ClipboardCheck, FileUp, GraduationCap } from 'lucide-react';
 
 const initialFormData = {
   name: '',
@@ -44,6 +45,15 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
   const [loading, setLoading] = useState(false);
 
   const totalSteps = 6; // One for each section
+
+  const tabs = [
+    { id: 1, key: 'personal', label: 'Personal Information', Icon: User2Icon },
+    { id: 2, key: 'contact', label: 'Contact Information', Icon: Contact },
+    { id: 3, key: 'bank', label: 'Banking Details', Icon: Banknote },
+    { id: 4, key: 'education', label: 'Education Details', Icon: GraduationCap },
+    { id: 5, key: 'employment', label: 'Employment Details', Icon: ClipboardCheck },
+    { id: 6, key: 'documents', label: 'Documents Upload', Icon: FileUp },
+  ];
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -122,7 +132,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
         return null;
       }
       case 4: {
-        if (!f.lastQualificationDoc) return 'Last Qualification Document is required';
+        if (!f.lastQualificationDoc) return 'Education Certificate (Last Degree) is required';
         return null;
       }
       case 5: {
@@ -133,7 +143,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
       }
       case 6: {
         if (!f.resume) return 'Resume is required';
-        if (!f.idCardDoc) return 'ID Card Document is required';
         if (!f.contractPaper) return 'Contract Paper is required';
         return null;
       }
@@ -265,6 +274,24 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
 
   const renderPersonalDetails = () => (
     <div>
+      <div className="flex items-start gap-4 mb-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Passport Size Photo</label>
+          <label className="flex items-center justify-center w-24 h-24 rounded-xl border border-dashed border-blue-300 bg-white hover:border-blue-500 cursor-pointer overflow-hidden">
+            {previewUrls.passportImage ? (
+              <img src={previewUrls.passportImage} alt="Passport" className="w-full h-full object-cover" />
+            ) : (
+              <FileUp className="w-6 h-6 text-blue-600" />
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleFileChange('passportImage', e.target.files[0])}
+              className="hidden"
+            />
+          </label>
+        </div>
+      </div>
       <div className="mb-4 flex items-center">
         <label className="block text-sm font-medium text-gray-700 w-1/4">Full Name:<span className="text-red-500">*</span></label>
         <input
@@ -273,7 +300,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onChange={(e) => handleChange('name', e.target.value)}
           onKeyPress={handleKeyPress}
           placeholder="Enter Your Name"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
           required
         />
       </div>
@@ -285,7 +312,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onChange={(e) => handleChange('fatherName', e.target.value)}
           onKeyPress={handleKeyPress}
           placeholder="Enter Your Father's Name"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none bg-gray-200 focus:ring-2 focus:ring-blue-500"
+          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
           required
         />
       </div>
@@ -319,7 +346,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           type="date"
           value={formData.dateOfBirth}
           onChange={(e) => handleChange('dateOfBirth', e.target.value)}
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 bg-gray-200 focus:ring-blue-500"
+          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
           
         />
       </div>
@@ -328,7 +355,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
         <select
           value={formData.gender}
           onChange={(e) => handleChange('gender', e.target.value)}
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 bg-gray-200 focus:ring-blue-500"
+          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
         >
           <option value="">Select Gender</option>
           <option value="Male">Male</option>
@@ -345,7 +372,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
             accept="image/*"
             capture="environment" // Use device camera
             onChange={(e) => handleFileChange('idPicFront', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 bg-gray-200 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
             required
           />
         </div>
@@ -360,7 +387,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
             accept="image/*"
             capture="environment" // Use device camera
             onChange={(e) => handleFileChange('idPicBack', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 bg-gray-200 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
             required
           />
         </div>
@@ -503,21 +530,31 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
   );
 
   const renderEducationDetails = () => (
-    <div>     
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Last Qualification Doc:<span className="text-red-500">*</span></label>
-        <div className="flex-1 flex">
-            
-          <input
-            id="lastQualificationDoc"
-            type="file"
-            accept="image/*,.pdf"
-            onChange={(e) => handleFileChange('lastQualificationDoc', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 bg-gray-200"
-            required
-          />
+    <div>
+      <h2 className="text-xl font-semibold text-gray-800 mb-4">Qualification Document</h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <p className="text-sm font-medium text-gray-700 mb-2">Upload Education Certificate (Last Degree) <span className="text-red-500">*</span></p>
+          <label className="block w-full rounded-xl border border-dashed border-blue-300 p-6 text-center hover:border-blue-500 transition cursor-pointer">
+            <div className="mx-auto mb-2 w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center">
+              <FileUp className="w-5 h-5" />
+            </div>
+            <p className="text-gray-600 text-sm">
+              Drag & Drop or <span className="text-blue-600 underline">choose file</span> to upload
+            </p>
+            <input
+              id="lastQualificationDoc"
+              type="file"
+              accept="image/*,.pdf"
+              onChange={(e) => handleFileChange('lastQualificationDoc', e.target.files && e.target.files[0])}
+              className="hidden"
+              required
+            />
+          </label>
+          {previewUrls.lastQualificationDoc && (
+            <img src={previewUrls.lastQualificationDoc} alt="preview" className="mt-2 w-32 h-32 object-cover rounded border" />
+          )}
         </div>
-        {renderImagePreview('lastQualificationDoc')}
       </div>
     </div>
   );
@@ -562,75 +599,36 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
 
   const renderDocumentDetails = () => (
     <div>
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Resume:<span className="text-red-500">*</span></label>
-        <div className="flex-1">
-          <input
-            id="resume"
-            type="file"
-            accept="image/*,.pdf"
-            onChange={(e) => handleFileChange('resume', e.target.files[0])}
-            className="w-full px-4 py-2 border bg-gray-200 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-            required
-          />
-        </div>
-        {renderImagePreview('resume')}
-      </div>
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">ID Card Doc:<span className="text-red-500">*</span></label>
-        <div className="flex-1">
-          <input
-            id="idCardDoc"
-            type="file"
-            accept="image/*,.pdf"
-            onChange={(e) => handleFileChange('idCardDoc', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 bg-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-            required
-          />
-        </div>
-        {renderImagePreview('idCardDoc')}
-      </div>
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Offer Letter:</label>
-        <div className="flex-1">
-          <input
-            id="offerLetter"
-            type="file"
-            accept="image/*,.pdf"
-            onChange={(e) => handleFileChange('offerLetter', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-            
-          />
-        </div>
-        {renderImagePreview('offerLetter')}
-      </div>
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Contract Paper:<span className="text-red-500">*</span></label>
-        <div className="flex-1">
-          <input
-            id="contractPaper"
-            type="file"
-            accept="image/*,.pdf"
-            onChange={(e) => handleFileChange('contractPaper', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none bg-gray-200 focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-            required
-          />
-        </div>
-        {renderImagePreview('contractPaper')}
-      </div>
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Passport Image:</label>
-        <div className="flex-1">
-          <input
-            id="passportImage"
-            type="file"
-            accept="image/*"
-            capture="environment" // Use device camera
-            onChange={(e) => handleFileChange('passportImage', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none bg-gray-200 focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-          />
-        </div>
-        {renderImagePreview('passportImage')}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {[
+          {key:'resume', label:'Upload Resume (CV)', accept:'image/*,.pdf', required:true},
+          {key:'offerLetter', label:'Upload Offer Letter', accept:'image/*,.pdf'},
+          {key:'contractPaper', label:'Upload Contract Paper', accept:'image/*,.pdf', required:true},
+          {key:'idCardDoc', label:'Upload ID Card Document', accept:'image/*,.pdf'},
+          // moved lastQualificationDoc to Education step
+        ].map((cfg) => (
+          <div key={cfg.key}>
+            <p className="text-sm font-medium text-gray-700 mb-2">{cfg.label}{cfg.required ? <span className="text-red-500">*</span> : null}</p>
+            <label className="block w-full rounded-xl border border-dashed border-blue-300 p-6 text-center hover:border-blue-500 transition cursor-pointer">
+              <div className="mx-auto mb-2 w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center">
+                <FileUp className="w-5 h-5" />
+              </div>
+              <p className="text-gray-600 text-sm">
+                Drag & Drop or <span className="text-blue-600 underline">choose file</span> to upload
+              </p>
+              <input
+                type="file"
+                accept={cfg.accept}
+                onChange={(e) => handleFileChange(cfg.key, e.target.files && e.target.files[0])}
+                className="hidden"
+                required={!!cfg.required}
+              />
+            </label>
+            {previewUrls[cfg.key] && (
+              <img src={previewUrls[cfg.key]} alt="preview" className="mt-2 w-32 h-32 object-cover rounded border" />
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -649,70 +647,75 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 py-8">
-      <div className="max-w-4xl mx-auto px-4">
-        <h1 className="text-3xl font-bold text-center mb-8 text-white">Complete Your Profile</h1>
-        <p className="text-center text-white mb-8">Please fill in your details to get started.</p>
-        
-        <form onSubmit={handleSubmit} className="bg-white shadow-lg rounded-lg p-6">
-          <div className="mb-6">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-semibold">{steps[currentStep - 1].title}</h2>
-              <div className="flex space-x-2">
-                {Array.from({ length: totalSteps }, (_, i) => (
-                  <div
-                    key={i}
-                    className={`w-3 h-3 rounded-full ${currentStep > i + 1 ? 'bg-gradient-to-br from-blue-500 to-purple-600' : currentStep === i + 1 ? 'bg-gradient-to-br from-blue-500 to-purple-600' : 'bg-gray-300'}`}
-                  />
-                ))}
-              </div>
+    <div className="min-h-screen bg-gray-100 py-8">
+      <div className="max-w-5xl mx-auto px-4">
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow overflow-hidden">
+          <div className="border-b border-gray-200">
+            <div className="flex overflow-x-auto px-4">
+              {tabs.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setCurrentStep(id)}
+                  className={`relative inline-flex items-center gap-2 px-5 py-4 text-sm whitespace-nowrap transition-colors ${currentStep === id ? 'text-blue-600 font-semibold' : 'text-black'}`}
+                >
+                  {Icon ? <Icon className="w-4 h-4" /> : null}
+                  <span>{label}</span>
+                  {currentStep === id && (
+                    <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-blue-500 rounded"></span>
+                  )}
+                </button>
+              ))}
             </div>
+          </div>
+
+          <div className="p-6">
             {stepError && (
               <div className="mb-4 p-3 bg-red-50 border-l-4 border-red-500 rounded-r text-sm text-red-800">{stepError}</div>
             )}
             {steps[currentStep - 1].content}
-          </div>
 
-          <div className="flex justify-between">
-            {currentStep > 1 && (
-              <button
-                type="button"
-                onClick={prevStep}
-                disabled={loading}
-                className="px-6 py-2 bg-gradient-to-br from-blue-300 to-purple-300 text-white rounded-lg transition disabled:opacity-50"
-              >
-                Previous
-              </button>
-            )}
-            <div className="flex-1" />
-            {currentStep < totalSteps ? (
-              <button
-                type="button"
-                onClick={nextStep}
-                disabled={loading}
-                className="px-6 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg transition disabled:opacity-50"
-              >
-                Next
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={loading}
-                className="px-6 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Submitting...
-                  </>
-                ) : (
-                  'Submit Profile'
-                )}
-              </button>
-            )}
+            <div className="mt-6 flex justify-between">
+              {currentStep > 1 && (
+                <button
+                  type="button"
+                  onClick={prevStep}
+                  disabled={loading}
+                  className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
+                >
+                  Cancel
+                </button>
+              )}
+              <div className="flex-1" />
+              {currentStep < totalSteps ? (
+                <button
+                  type="button"
+                  onClick={nextStep}
+                  disabled={loading}
+                  className="px-6 py-2 bg-[#0077FF] text-white rounded-lg transition disabled:opacity-50"
+                >
+                  Next
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-6 py-2 bg-[#0077FF] text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {loading ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Submitting...
+                    </>
+                  ) : (
+                    'Submit Profile'
+                  )}
+                </button>
+              )}
+            </div>
           </div>
         </form>
       </div>

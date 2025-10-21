@@ -18,7 +18,6 @@ import WorkingHoursManagement from "./components/attendance/WorkingHoursManageme
 import WorkingHoursSettings from "./components/settings/WorkingHoursSettings";
 import SalaryManagement from "./components/salary/SalaryManagement";
 import PaymentHistory from "./components/salary/PaymentHistory";
-
 function App() {
   return (
     <>

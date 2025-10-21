@@ -89,7 +89,7 @@ export default function PaymentHistory() {
     return (
       <div className="flex h-screen bg-gray-100">
         <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex flex-col overflow-visible">
           <NavBar user={user} handleLogout={handleLogout} />
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
@@ -106,7 +106,7 @@ export default function PaymentHistory() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
       
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-visible">
         <NavBar 
                     onMenuToggle={() => setCollapsed(v => !v)}
                     collapsed={collapsed}   
