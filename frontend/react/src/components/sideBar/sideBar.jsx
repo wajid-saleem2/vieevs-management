@@ -184,7 +184,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </span>
             {!collapsed && <span>Attendance</span>}
           </NavLink>
-          {isHROrAdmin && (
+          {/* {isHROrAdmin && (
             <NavLink
               to="/settings/working-hours"
               className={({ isActive }) =>
@@ -198,7 +198,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               </span>
               {!collapsed && <span>Working Hours</span>}
             </NavLink>
-          )}
+          )} */}
 
   <NavLink
             to="/salary"
