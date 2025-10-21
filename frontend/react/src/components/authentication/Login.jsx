@@ -108,10 +108,10 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-6">
+    <div className="min-h-screen bg-white flex justify-center mt-20 p-6">
       <div className="w-full max-w-md">
-        <div className="mb-8">
-          <img src={logo} alt="VEEIVS" className="h-22 w-auto mb-10" />
+        <div className="mb-8 ">
+          <img src={logo} alt="VEEIVS" className="h-32 w-auto mb-10 " />
           <h1 className="mt-6 text-3xl font-extrabold text-gray-900 flex items-center gap-2">
             Welcome <span role="img" aria-label="waving hand">👋</span>
           </h1>
@@ -151,17 +151,17 @@ export default function Login() {
               onChange={(e) => handleChange('password', e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="••••••••••"
-              className="w-full h-16 px-4 pt-5 pr-12 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-black placeholder-black"
+              className="w-full h-18 px-4 pt-5 pr-12 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-black placeholder-black"
               disabled={loading}
               autoComplete="current-password"
             />
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 p-0 border-0 outline-none focus:outline-none focus:ring-0 ring-0 shadow-none appearance-none accent-gray-400"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-black p-0 border-0 outline-none focus:outline-none focus:ring-0 ring-0 shadow-none appearance-none accent-gray-400"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              {showPassword ? <EyeOff className="w-5 h-5 bg-blue-100 text-gray-600" /> : <Eye className="w-5 h-5 bg-none bg-blue-100 text-gray-600" />}
+              {showPassword ? <EyeOff className="w-5 h-5 bg-white text-black" /> : <Eye className="w-5 h-5 bg-none bg-white text-gblack" />}
             </button>
           </div>
 
