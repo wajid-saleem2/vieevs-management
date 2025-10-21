@@ -539,6 +539,38 @@ class API {
     });
   }
 
+  static async deleteWorkingHours(id) {
+    return this.request(`/working-hours/${id}/`, {
+      method: 'DELETE',
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  // Assign employees to template
+  static async assignTemplateToEmployees(templateId, data) {
+    return this.request(`/working-hours/${templateId}/assign_employees/`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  // Remove employees from template
+  static async removeEmployeesFromTemplate(templateId, data) {
+    return this.request(`/working-hours/${templateId}/remove_employees/`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
+  // Get assigned employees for template
+  static async getTemplateAssignedEmployees(templateId) {
+    return this.request(`/working-hours/${templateId}/get_assigned_employees/`, {
+      baseUrl: 'http://localhost:8000/api/attendance',
+    });
+  }
+
   // ========== Finance/Salary APIs ==========
   
   // Salary Calculations

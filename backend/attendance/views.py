@@ -20,8 +20,8 @@ from .serializers import (
 
 class EmployeeWorkingHoursViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for Employee Working Hours
-    HR/Admin can manage individual employee working hours
+    ViewSet for Employee Working Hours Templates
+    HR/Admin can create shift templates and assign employees
     """
     permission_classes = [IsAuthenticated]
     serializer_class = EmployeeWorkingHoursSerializer
@@ -32,13 +32,67 @@ class EmployeeWorkingHoursViewSet(viewsets.ModelViewSet):
         if user.role in ['HR', 'ADMIN'] or user.is_superuser:
             return EmployeeWorkingHours.objects.all()
         else:
-            # Employees can only see their own working hours
+            # Employees can see templates they're assigned to
             if hasattr(user, 'employee_profile'):
-                return EmployeeWorkingHours.objects.filter(employee=user.employee_profile)
+                return EmployeeWorkingHours.objects.filter(employees=user.employee_profile)
             return EmployeeWorkingHours.objects.none()
     
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+    
+    @action(detail=True, methods=['post'])
+    def assign_employees(self, request, pk=None):
+        """
+        Assign multiple employees to this working hours template
+        Body: {"employee_ids": [1, 2, 3]}
+        """
+        template = self.get_object()
+        employee_ids = request.data.get('employee_ids', [])
+        
+        from accounts.models import Employee
+        employees = Employee.objects.filter(id__in=employee_ids)
+        
+        # Add employees to template
+        template.employees.add(*employees)
+        
+        return Response({
+            'message': f'Assigned {employees.count()} employees to template',
+            'template': self.get_serializer(template).data
+        })
+    
+    @action(detail=True, methods=['post'])
+    def remove_employees(self, request, pk=None):
+        """
+        Remove employees from this working hours template
+        Body: {"employee_ids": [1, 2, 3]}
+        """
+        template = self.get_object()
+        employee_ids = request.data.get('employee_ids', [])
+        
+        from accounts.models import Employee
+        employees = Employee.objects.filter(id__in=employee_ids)
+        
+        # Remove employees from template
+        template.employees.remove(*employees)
+        
+        return Response({
+            'message': f'Removed {employees.count()} employees from template',
+            'template': self.get_serializer(template).data
+        })
+    
+    @action(detail=True, methods=['get'])
+    def get_assigned_employees(self, request, pk=None):
+        """Get all employees assigned to this template"""
+        template = self.get_object()
+        employees = template.employees.all()
+        
+        from accounts.serializers import EmployeeSerializer
+        serializer = EmployeeSerializer(employees, many=True)
+        
+        return Response({
+            'count': employees.count(),
+            'employees': serializer.data
+        })
 
 
 class CSVUploadLogViewSet(viewsets.ReadOnlyModelViewSet):

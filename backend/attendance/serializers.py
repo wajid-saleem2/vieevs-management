@@ -4,24 +4,35 @@ from accounts.serializers import UserSerializer
 
 
 class EmployeeWorkingHoursSerializer(serializers.ModelSerializer):
-    """Serializer for Employee Working Hours"""
-    employee_email = serializers.EmailField(source='employee.user.email', read_only=True)
-    employee_name = serializers.CharField(source='employee.full_name', read_only=True)
-    employee_code = serializers.CharField(source='employee.employee_code', read_only=True)
-    department = serializers.CharField(source='employee.department', read_only=True)
-    designation = serializers.CharField(source='employee.designation', read_only=True)
+    """Serializer for Employee Working Hours (Template-based)"""
+    employees_count = serializers.SerializerMethodField()
+    assigned_employees = serializers.SerializerMethodField()
     created_by_email = serializers.EmailField(source='created_by.email', read_only=True)
     
     class Meta:
         model = EmployeeWorkingHours
         fields = [
-            'id', 'employee', 'employee_email', 'employee_name', 'employee_code',
-            'department', 'designation',
+            'id', 'name', 'description', 'employees', 'employees_count', 'assigned_employees',
             'working_start_time', 'working_end_time', 'is_overnight_shift',
-            'working_days', 'late_threshold', 'early_leave_threshold',
+            'working_days', 'late_threshold', 'early_leave_threshold', 'is_active',
             'created_by', 'created_by_email', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'created_at', 'updated_at', 'employees_count']
+    
+    def get_employees_count(self, obj):
+        """Get count of employees assigned to this template"""
+        return obj.employees.count()
+    
+    def get_assigned_employees(self, obj):
+        """Get list of assigned employees with basic info"""
+        employees = obj.employees.all()[:10]  # Limit to first 10 for performance
+        return [{
+            'id': emp.id,
+            'employee_code': emp.employee_code,
+            'full_name': emp.full_name,
+            'department': emp.department,
+            'designation': emp.designation
+        } for emp in employees]
 
 
 class CSVUploadLogSerializer(serializers.ModelSerializer):
@@ -95,18 +106,18 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
                            'created_at', 'updated_at']
     
     def get_working_hours_info(self, obj):
-        """Get employee's working hours info"""
-        try:
-            wh = obj.employee.working_hours
+        """Get employee's assigned working hours template info"""
+        wh = EmployeeWorkingHours.objects.filter(employees=obj.employee).first()
+        if wh:
             return {
+                'template_name': wh.name,
                 'start_time': wh.working_start_time.strftime('%H:%M:%S'),
                 'end_time': wh.working_end_time.strftime('%H:%M:%S'),
                 'is_overnight': wh.is_overnight_shift,
                 'late_threshold': wh.late_threshold,
                 'early_leave_threshold': wh.early_leave_threshold
             }
-        except EmployeeWorkingHours.DoesNotExist:
-            return None
+        return None
 
 
 class AttendanceRecordCreateSerializer(serializers.ModelSerializer):

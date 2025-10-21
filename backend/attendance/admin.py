@@ -5,22 +5,26 @@ from .models import EmployeeWorkingHours, CSVUploadLog, BiometricAttendance, Att
 @admin.register(EmployeeWorkingHours)
 class EmployeeWorkingHoursAdmin(admin.ModelAdmin):
     list_display = [
-        'employee', 'get_employee_code', 'working_start_time', 
-        'working_end_time', 'is_overnight_shift', 'late_threshold', 
-        'early_leave_threshold', 'created_at'
+        'name', 'working_start_time', 'working_end_time', 
+        'is_overnight_shift', 'get_employees_count', 
+        'is_active', 'created_at'
     ]
-    list_filter = ['is_overnight_shift', 'working_days']
-    search_fields = ['employee__username', 'employee__email', 'employee__employee_code']
-    readonly_fields = ['created_at', 'updated_at']
+    list_filter = ['is_overnight_shift', 'is_active', 'created_at']
+    search_fields = ['name', 'description']
+    readonly_fields = ['created_at', 'updated_at', 'get_employees_count']
+    filter_horizontal = ['employees']
     
     fieldsets = (
-        ('Employee', {
-            'fields': ('employee', 'working_days')
+        ('Template Info', {
+            'fields': ('name', 'description', 'is_active', 'created_by')
+        }),
+        ('Assigned Employees', {
+            'fields': ('employees', 'get_employees_count')
         }),
         ('Working Hours', {
             'fields': (
                 'working_start_time', 'working_end_time', 
-                'is_overnight_shift'
+                'is_overnight_shift', 'working_days'
             )
         }),
         ('Thresholds', {
@@ -32,9 +36,9 @@ class EmployeeWorkingHoursAdmin(admin.ModelAdmin):
         }),
     )
     
-    def get_employee_code(self, obj):
-        return obj.employee.employee_code if hasattr(obj.employee, 'employee_code') else '-'
-    get_employee_code.short_description = 'Employee Code'
+    def get_employees_count(self, obj):
+        return obj.employees.count()
+    get_employees_count.short_description = 'Employees Assigned'
 
 
 @admin.register(CSVUploadLog)

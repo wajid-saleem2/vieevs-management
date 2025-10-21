@@ -4,30 +4,44 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from datetime import datetime, timedelta, time, date
 import pytz
 
+
 class EmployeeWorkingHours(models.Model):
     """
-    Individual working hours configuration for each employee
-    Each employee can have their own schedule
+    Template-based working hours that can be assigned to multiple employees
+    HR creates shift templates and assigns employees to them
     """
-    employee = models.OneToOneField(
+    name = models.CharField(
+        max_length=100,
+        unique=True,
+        help_text="Template name (e.g., 'Day Shift 9-5', 'Night Shift')"
+    )
+    
+    description = models.TextField(
+        blank=True,
+        null=True,
+        help_text="Description of this shift"
+    )
+    
+    # Employees assigned to this template (Many-to-Many)
+    employees = models.ManyToManyField(
         'accounts.Employee',
-        on_delete=models.CASCADE,
         related_name='working_hours',
-        help_text="Employee for these working hours"
+        blank=True,
+        help_text="Employees assigned to this shift"
     )
     
     working_start_time = models.TimeField(
-        default='09:00:00',
-        help_text="Employee's shift start time"
+        default='19:30:00',
+        help_text="Shift start time"
     )
     
     working_end_time = models.TimeField(
-        default='17:00:00',
-        help_text="Employee's shift end time"
+        default='04:30:00',
+        help_text="Shift end time"
     )
     
     is_overnight_shift = models.BooleanField(
-        default=False,
+        default=True,
         help_text="Check if shift ends next day (e.g., 7:30 PM to 4:30 AM)"
     )
     
@@ -48,6 +62,11 @@ class EmployeeWorkingHours(models.Model):
         help_text="Minutes before end time considered as early leave"
     )
     
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Is this template active"
+    )
+    
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -62,15 +81,19 @@ class EmployeeWorkingHours(models.Model):
     class Meta:
         verbose_name = 'Employee Working Hours'
         verbose_name_plural = 'Employee Working Hours'
-        ordering = ['employee']
+        ordering = ['name']
     
     def __str__(self):
-        employee_name = self.employee.full_name or self.employee.user.email
-        return f"{employee_name} ({self.employee.employee_code}) - {self.working_start_time} to {self.working_end_time}"
+        overnight = " (Overnight)" if self.is_overnight_shift else ""
+        return f"{self.name} - {self.working_start_time} to {self.working_end_time}{overnight}"
     
     def is_working_day(self, day_name):
-        """Check if given day is a working day for this employee"""
+        """Check if given day is a working day"""
         return day_name in self.working_days
+    
+    def get_employees_count(self):
+        """Get count of employees assigned to this template"""
+        return self.employees.count()
 
 
 class CSVUploadLog(models.Model):
@@ -366,13 +389,12 @@ class AttendanceRecord(models.Model):
     def calculate_late_early_status(self):
         """
         Calculate if employee is late or left early
-        Based on employee's individual working hours
+        Based on employee's assigned working hours template
         """
-        # Get employee's working hours
-        try:
-            emp_hours = self.employee.working_hours
-        except EmployeeWorkingHours.DoesNotExist:
-            # No working hours configured - skip calculation
+        # Get employee's working hours template
+        emp_hours = EmployeeWorkingHours.objects.filter(employees=self.employee).first()
+        if not emp_hours:
+            # No working hours template assigned - skip calculation
             return
         
         if not self.check_in_time:
