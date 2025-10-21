@@ -301,7 +301,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onKeyPress={handleKeyPress}
           placeholder="Enter Your Name"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -313,7 +312,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onKeyPress={handleKeyPress}
           placeholder="Enter Your Father's Name"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -336,7 +334,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onKeyPress={handleKeyPress}
           placeholder="12345-1234567-1"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          required
           maxLength={15}
         />
       </div>
@@ -373,7 +370,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
             capture="environment" // Use device camera
             onChange={(e) => handleFileChange('idPicFront', e.target.files[0])}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-            required
           />
         </div>
         {renderImagePreview('idPicFront')}
@@ -388,7 +384,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
             capture="environment" // Use device camera
             onChange={(e) => handleFileChange('idPicBack', e.target.files[0])}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-            required
           />
         </div>
         {renderImagePreview('idPicBack')}
@@ -406,7 +401,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           placeholder="Sector E, House # 83 , DHA Phase 2, Islamabad, Pakistan."
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
           rows={2}
-          required
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -416,8 +410,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onChange={(e) => handleChange('addressPresent', e.target.value)}
           placeholder="Sector E, House # 52 , DHA Phase 2, Islamabad, Pakistan.s"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          rows={2}
-          required
+          rows={2}d
         />
       </div>
       <div className="mb-4 flex items-center"> 
@@ -428,7 +421,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onChange={(e) => handlePhoneChange('phoneNumber', e.target.value)}
           placeholder="0300-1234567"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
           maxLength={12}
         />
       </div>
@@ -468,7 +460,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onChange={(e) => handleChange('accountHolder', e.target.value)}
           placeholder="Enter name of Account Holder"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -479,7 +470,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onChange={(e) => handleChange('bankName', e.target.value)}
           placeholder="Enter Bank Name"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -547,8 +537,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
               type="file"
               accept="image/*,.pdf"
               onChange={(e) => handleFileChange('lastQualificationDoc', e.target.files && e.target.files[0])}
-              className="hidden"
-              required
+              className="hidden"red
             />
           </label>
           {previewUrls.lastQualificationDoc && (
@@ -569,7 +558,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onChange={(e) => handleChange('designation', e.target.value)}
           placeholder="Frontend Developer"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -580,7 +568,6 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           onChange={(e) => handleChange('department', e.target.value)}
           placeholder="Development"
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
         />
       </div>
       <div className="mb-4 flex items-center">
@@ -589,8 +576,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           type="date"
           value={formData.joiningDate}
           onChange={(e) => handleChange('joiningDate', e.target.value)}
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
+          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"d
         />
       </div>
       
