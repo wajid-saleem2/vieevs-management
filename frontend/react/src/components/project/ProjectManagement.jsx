@@ -42,11 +42,11 @@ export default function ProjectManagement() {
   ];
 
   const statusColors = {
-    'Planning': 'bg-blue-100 text-blue-700',
-    'In Progress': 'bg-yellow-100 text-yellow-700',
-    'On Hold': 'bg-orange-100 text-orange-700',
-    'Completed': 'bg-green-100 text-green-700',
-    'Cancelled': 'bg-red-100 text-red-700'
+    'Planning': 'bg-blue-100 text-blue-700 rounded-md',
+    'In Progress': 'bg-yellow-100 text-yellow-700 rounded-md',
+    'On Hold': 'bg-orange-100 text-orange-700 rounded-md',
+    'Completed': 'bg-green-100 text-green-700 rounded-md',
+    'Cancelled': 'bg-red-100 text-red-700 rounded-md'
   };
 
   useEffect(() => {

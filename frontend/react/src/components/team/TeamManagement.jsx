@@ -403,7 +403,7 @@ export default function TeamManagement() {
                         <td className="px-6 py-4 text-sm text-gray-900 font-medium">{team.name}</td>
                         <td className="px-6 py-4 text-sm text-gray-700">{team.member_count} member{team.member_count !== 1 ? 's' : ''}</td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${team.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-md ${team.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                             {team.is_active ? 'Active' : 'Inactive'}
                           </span>
                         </td>

@@ -42,7 +42,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
     <div
       className={`${
         collapsed ? "w-20" : "w-[300px]"
-      } h-screen sticky top-0 bg-gradient-to-br from-[#0077FF] to-[#100c7A] text-white flex flex-col justify-between rounded-tl-[2px] rounded-bl-[2px] gap-[29px] `}
+        } min-h-screen sticky top-0 bg-gradient-to-br from-[#0077FF] to-[#100c7A] text-white flex flex-col justify-between rounded-tl-[2px] rounded-bl-[2px] gap-[29px] fixed`}
     >
       <div className="p-2">
         <div
@@ -326,13 +326,15 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               </span>
             </span>
           ) : (
-            <span className="flex items-center gap-5 text-white ">
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-md border bg-[#FFB502]">
-                <LogOut alt="logout" className="w-5 h-5 text-white" />
+              <span className="flex items-center justify-between text-white w-full">
+                <span className="flex items-center gap-3">
+                  <span className="inline-flex items-center justify-center w-9 h-9 rounded-md border bg-[#FFB502]">
+                    <LogOut alt="logout" className="w-5 h-5 text-white" />
+                  </span>
+                  <span className="font-bold text-[12px] leading-5 tracking-normal">Logout</span>
+                </span>
+                <span className="text-white text-lg leading-none">&#8250;</span>
               </span>
-              <span className="font-bold text-[12px] leading-5 tracking-normal">Logout</span>
-                <span className="text-white text-lg leading-none px-14">&#8250;</span>
-            </span>
           )}
         </button>
       </div>

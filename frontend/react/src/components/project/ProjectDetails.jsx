@@ -437,7 +437,7 @@ export default function ProjectDetails() {
                 </h1>
                 <p className="text-gray-600 mt-1">{project.description}</p>
               </div>
-              <span className={`px-4 py-2 text-sm font-semibold rounded-full ${statusColors[project.status]}`}>
+              <span className={`px-4 py-2 text-sm font-semibold rounded-md ${statusColors[project.status]}`}>
                 {project.status}
               </span>
             </div>
@@ -625,7 +625,7 @@ export default function ProjectDetails() {
                       return (
                         <tr key={task.id} className="hover:bg-gray-50 transition-colors">
                           <td className="px-6 py-4">
-                            <div className="flex items-start gap-2">
+                            <div className="flex items-start gap-2 rounded-md">
                               <StatusIcon className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
                                 task.status === 'Completed' ? 'text-green-500' : 
                                 task.status === 'In Progress' ? 'text-yellow-500' : 'text-gray-500'
@@ -666,7 +666,7 @@ export default function ProjectDetails() {
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex flex-col gap-2">
-                              <span className={`px-3 py-1 text-xs font-medium rounded-full inline-block w-fit ${taskStatusColors[task.status]}`}>
+                              <span className={`px-3 py-1 text-xs font-medium rounded-md inline-block w-fit ${taskStatusColors[task.status]}`}>
                                 {task.status}
                               </span>
                               {/* Quick Status Change */}
@@ -674,7 +674,7 @@ export default function ProjectDetails() {
                                 {task.status !== 'Pending' && (
                                   <button
                                     onClick={() => handleStatusChange(task.id, 'Pending')}
-                                    className="text-xs px-2 py-1 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+                                    className="text-xs px-2 py-1 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition-colors"
                                     title="Mark as Pending"
                                   >
                                     Pending
@@ -683,7 +683,7 @@ export default function ProjectDetails() {
                                 {task.status !== 'In Progress' && (
                                   <button
                                     onClick={() => handleStatusChange(task.id, 'In Progress')}
-                                    className="text-xs px-2 py-1 bg-yellow-200 text-yellow-700 rounded hover:bg-yellow-300 transition-colors"
+                                    className="text-xs px-2 py-1 bg-yellow-200 text-yellow-700 rounded-md hover:bg-yellow-300 transition-colors"
                                     title="Mark as In Progress"
                                   >
                                     Progress
@@ -692,7 +692,7 @@ export default function ProjectDetails() {
                                 {task.status !== 'Completed' && (
                                   <button
                                     onClick={() => handleStatusChange(task.id, 'Completed')}
-                                    className="text-xs px-2 py-1 bg-green-200 text-green-700 rounded hover:bg-green-300 transition-colors"
+                                    className="text-xs px-2 py-1 bg-green-200 text-green-700 rounded-md hover:bg-green-300 transition-colors"
                                     title="Mark as Completed"
                                   >
                                     Complete
@@ -817,7 +817,7 @@ export default function ProjectDetails() {
                     <select
                       value={assignTaskForm.status}
                       onChange={(e) => setAssignTaskForm(prev => ({ ...prev, status: e.target.value }))}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                       required
                     >
                       <option value="Pending">Pending</option>
@@ -933,7 +933,7 @@ export default function ProjectDetails() {
                     <select
                       value={editTaskForm.status}
                       onChange={(e) => setEditTaskForm(prev => ({ ...prev, status: e.target.value }))}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                       required
                     >
                       <option value="Pending">Pending</option>
