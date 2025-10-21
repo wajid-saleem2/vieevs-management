@@ -440,7 +440,7 @@ export default function AttendanceSheet() {
                 <Clock className="w-5 h-5" />
                 Manage Attendance
               </button>
-              {isHRAdminOrPM && (
+              {/* {isHRAdminOrPM && (
                 <button
                   onClick={() => navigate('/attendance/manage')}
                   className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-green-500 to-teal-600 text-white rounded-lg hover:from-green-600 hover:to-teal-700 transition-all"
@@ -448,7 +448,7 @@ export default function AttendanceSheet() {
                   <CheckCircle2 className="w-5 h-5" />
                   Upload CSV
                 </button>
-              )}
+              )} */}
               <button
                 onClick={handleDownloadCSV}
                 disabled={dataLoading || employees.length === 0}

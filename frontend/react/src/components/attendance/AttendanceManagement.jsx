@@ -5,16 +5,16 @@ import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { 
   Calendar, 
-  Clock, 
-  Plus,
-  Trash2,
-  Check,
-  CalendarDays,
   Upload,
+  Plus,
+  Clock,
+  AlertCircle,
   Download,
   FileUp,
   FileCheck,
-  AlertCircle
+  Check,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
@@ -22,13 +22,18 @@ export default function AttendanceManagement() {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
-  const [attendances, setAttendances] = useState([]);
+  const [attendanceData, setAttendanceData] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterType, setFilterType] = useState('all');
-  const [filterDate, setFilterDate] = useState('This Week');
-  const [customDateFrom, setCustomDateFrom] = useState('');
-  const [customDateTo, setCustomDateTo] = useState('');
+  const [dataLoading, setDataLoading] = useState(false);
+  
+  // Month navigation state
+  const [currentMonth, setCurrentMonth] = useState({ start: null, end: null });
+  const [dateRange, setDateRange] = useState([]);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+  
+  // Modal states
   const [showMarkModal, setShowMarkModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
@@ -48,28 +53,77 @@ export default function AttendanceManagement() {
   const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
 
   useEffect(() => {
-    const userData = API.getCurrentUser();
-    setUser(userData);
-    fetchData();
+    const initializeComponent = async () => {
+      const userData = API.getCurrentUser();
+      setUser(userData);
+      
+      // Initialize with current company month
+      const today = new Date();
+      let initYear, initMonth;
+      if (today.getDate() < 21) {
+        initYear = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
+        initMonth = today.getMonth() === 0 ? 12 : today.getMonth();
+      } else {
+        initYear = today.getFullYear();
+        initMonth = today.getMonth() + 1;
+      }
+      
+      setSelectedYear(initYear);
+      setSelectedMonth(initMonth);
+      
+      await fetchData();
+      calculateMonthRange(initYear, initMonth);
+      setLoading(false);
+    };
+    
+    initializeComponent();
   }, []);
+
+  useEffect(() => {
+    if (!loading && user && selectedYear && selectedMonth) {
+      calculateMonthRange(selectedYear, selectedMonth);
+      fetchAttendanceData();
+    }
+  }, [selectedYear, selectedMonth]);
+
+  const calculateMonthRange = (year, month) => {
+    const startDate = new Date(year, month - 1, 21);
+    let endDate;
+    if (month === 12) {
+      endDate = new Date(year + 1, 0, 20);
+    } else {
+      endDate = new Date(year, month, 20);
+    }
+
+    setCurrentMonth({ start: startDate, end: endDate });
+
+    const dates = [];
+    const current = new Date(startDate);
+    while (current <= endDate) {
+      dates.push(new Date(current));
+      current.setDate(current.getDate() + 1);
+    }
+    setDateRange(dates);
+  };
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [attendancesData, employeesData] = await Promise.all([
-        API.getAttendances(),
-        API.getEmployees()
+      const [employeesData, attendancesData] = await Promise.all([
+        API.getEmployees(),
+        API.getAttendances()
       ]);
       
-      setAttendances(attendancesData);
-      setEmployees(employeesData);
+      const activeEmployees = employeesData.filter(emp => emp.is_active);
+      setEmployees(activeEmployees);
+      setAttendanceData(attendancesData || []);
     } catch (error) {
       console.error('Failed to fetch data:', error);
       Swal.fire({
         toast: true,
         position: 'top-end',
         icon: 'error',
-        title: error.message || 'Failed to load attendance data',
+        title: error.message || 'Failed to load data',
         showConfirmButton: false,
         timer: 2000,
         timerProgressBar: true,
@@ -77,6 +131,66 @@ export default function AttendanceManagement() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchAttendanceData = async () => {
+    setDataLoading(true);
+    try {
+      const attendances = await API.getAttendances();
+      setAttendanceData(attendances || []);
+    } catch (error) {
+      console.error('Failed to fetch attendance data:', error);
+    } finally {
+      setDataLoading(false);
+    }
+  };
+
+  const handlePreviousMonth = () => {
+    if (dataLoading) return;
+    if (selectedMonth === 1) {
+      setSelectedYear(prev => prev - 1);
+      setSelectedMonth(12);
+    } else {
+      setSelectedMonth(prev => prev - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (dataLoading) return;
+    if (selectedMonth === 12) {
+      setSelectedYear(prev => prev + 1);
+      setSelectedMonth(1);
+    } else {
+      setSelectedMonth(prev => prev + 1);
+    }
+  };
+
+  const handleCurrentMonth = () => {
+    if (dataLoading) return;
+    const today = new Date();
+    if (today.getDate() < 21) {
+      setSelectedYear(today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear());
+      setSelectedMonth(today.getMonth() === 0 ? 12 : today.getMonth());
+    } else {
+      setSelectedYear(today.getFullYear());
+      setSelectedMonth(today.getMonth() + 1);
+    }
+  };
+
+  const getMonthName = (month) => {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[month - 1];
+  };
+
+  const getMonthRangeDisplay = () => {
+    const startMonth = getMonthName(selectedMonth);
+    const endMonth = selectedMonth === 12 ? getMonthName(1) : getMonthName(selectedMonth + 1);
+    const endYear = selectedMonth === 12 ? selectedYear + 1 : selectedYear;
+    
+    if (selectedYear !== endYear) {
+      return `${startMonth} ${selectedYear} - ${endMonth} ${endYear}`;
+    }
+    return `${startMonth} - ${endMonth} ${selectedYear}`;
   };
 
   const handleLogout = async () => {
@@ -87,6 +201,114 @@ export default function AttendanceManagement() {
       API.clearTokens();
       navigate('/');
     }
+  };
+
+  const getAttendanceForDate = (employeeId, date) => {
+    const dateStr = date.toISOString().split('T')[0];
+    return attendanceData.find(att => {
+      const attDate = new Date(att.date).toISOString().split('T')[0];
+      const attEmployeeId = typeof att.employee === 'object' 
+        ? (att.employee?.id || att.employee_id)
+        : (att.employee || att.employee_id);
+      
+      return attDate === dateStr && attEmployeeId === employeeId;
+    });
+  };
+
+  const getAttendanceSymbol = (attendance) => {
+    if (!attendance) return '-';
+    switch (attendance.attendance_type) {
+      case 'Present': return 'P';
+      case 'Absent': return 'A';
+      case 'Leave': return 'L';
+      default: return '-';
+    }
+  };
+
+  const getCellColor = (attendance) => {
+    if (!attendance) return 'bg-white';
+    switch (attendance.attendance_type) {
+      case 'Present': return 'bg-green-100 text-green-800';
+      case 'Absent': return 'bg-red-100 text-red-800';
+      case 'Leave': return 'bg-yellow-100 text-yellow-800';
+      default: return 'bg-white';
+    }
+  };
+
+  const calculateStats = (employeeId) => {
+    const employeeAttendances = attendanceData.filter(att => {
+      const attEmployeeId = att.employee?.id || att.employee || att.employee_id;
+      if (attEmployeeId !== employeeId) return false;
+      
+      const attDate = new Date(att.date);
+      return attDate >= currentMonth.start && attDate <= currentMonth.end;
+    });
+
+    const present = employeeAttendances.filter(a => a.attendance_type === 'Present').length;
+    const absent = employeeAttendances.filter(a => a.attendance_type === 'Absent').length;
+    const leave = employeeAttendances.filter(a => a.attendance_type === 'Leave').length;
+
+    return { present, absent, leave, total: employeeAttendances.length };
+  };
+
+  const formatDate = (date) => date.getDate();
+  const getDayName = (date) => date.toLocaleDateString('en-US', { weekday: 'short' });
+  const isWeekend = (date) => {
+    const day = date.getDay();
+    return day === 0 || day === 6;
+  };
+
+  const handleDownloadCSV = () => {
+    if (!employees || employees.length === 0 || !dateRange || dateRange.length === 0) return;
+
+    const esc = (v) => {
+      const s = String(v ?? '');
+      if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    };
+
+    const rows = [];
+    const headerDays = ['Employee'];
+    for (const d of dateRange) headerDays.push(getDayName(d));
+    headerDays.push('Stats');
+    rows.push(headerDays);
+
+    const headerDates = ['Name / Code'];
+    for (const d of dateRange) headerDates.push(formatDate(d));
+    headerDates.push('P/A/L');
+    rows.push(headerDates);
+
+    for (const employee of employees) {
+      const empId = employee.id;
+      const stats = calculateStats(empId);
+      const row = [];
+
+      const name = employee.full_name || employee.user_email || '';
+      const code = employee.employee_code ? ` (${employee.employee_code})` : '';
+      row.push(`${name}${code}`);
+
+      for (const d of dateRange) {
+        const attendance = getAttendanceForDate(empId, d);
+        const weekend = isWeekend(d);
+        const symbol = getAttendanceSymbol(attendance);
+        row.push(weekend && !attendance ? 'Off' : symbol);
+      }
+
+      row.push(`${stats.present}/${stats.absent}/${stats.leave}`);
+      rows.push(row);
+    }
+
+    const csv = rows.map(r => r.map(esc).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const rangeLabel = getMonthRangeDisplay().replace(/\s+/g, '_');
+    a.href = url;
+    a.download = `attendance_${rangeLabel}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   const handleFileSelect = (e) => {
@@ -120,10 +342,8 @@ export default function AttendanceManagement() {
 
     try {
       const result = await API.uploadAttendanceCSV(selectedFile);
-      
       setUploadResult(result);
       
-      // Show success message
       if (result.status === 'Success') {
         Swal.fire({
           icon: 'success',
@@ -138,40 +358,13 @@ export default function AttendanceManagement() {
           confirmButtonText: 'OK'
         });
         
-        // Refresh attendance data
         fetchData();
-        
-        // Reset and close modal after 2 seconds
         setTimeout(() => {
-          setSelectedFile(null);
           setShowUploadModal(false);
+          setSelectedFile(null);
           setUploadResult(null);
         }, 2000);
-        
-      } else if (result.status === 'Partial') {
-        Swal.fire({
-          icon: 'warning',
-          title: 'Partial Upload',
-          html: `
-            <div class="text-left">
-              <p><strong>Total Records:</strong> ${result.total_records}</p>
-              <p class="text-green-600"><strong>Successful:</strong> ${result.successful}</p>
-              <p class="text-red-600"><strong>Failed:</strong> ${result.failed}</p>
-              <p class="mt-2 text-sm text-gray-600">Some records failed. Check the details in the modal.</p>
-            </div>
-          `,
-          confirmButtonText: 'OK'
-        });
-        
-        fetchData();
-      } else {
-        Swal.fire({
-          icon: 'error',
-          title: 'Upload Failed',
-          text: 'Failed to process CSV file. Please check the format.',
-        });
       }
-      
     } catch (error) {
       console.error('Upload error:', error);
       Swal.fire({
@@ -179,7 +372,6 @@ export default function AttendanceManagement() {
         title: 'Upload Failed',
         text: error.message || 'Failed to upload CSV file',
       });
-      setUploadResult(null);
     } finally {
       setUploading(false);
     }
@@ -187,21 +379,22 @@ export default function AttendanceManagement() {
 
   const handleDownloadSample = async () => {
     try {
-      await API.downloadSampleCSV();
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: 'Sample CSV downloaded',
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
+      const response = await API.downloadSampleCSV();
+      const blob = new Blob([response], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'attendance_sample.csv';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
     } catch (error) {
+      console.error('Download error:', error);
       Swal.fire({
         icon: 'error',
         title: 'Download Failed',
-        text: error.message || 'Failed to download sample CSV',
+        text: 'Failed to download sample CSV',
       });
     }
   };
@@ -212,8 +405,6 @@ export default function AttendanceManagement() {
 
     try {
       await API.createAttendance(markForm);
-      setShowMarkModal(false);
-      resetMarkForm();
       
       Swal.fire({
         toast: true,
@@ -224,49 +415,13 @@ export default function AttendanceManagement() {
         timer: 2000,
         timerProgressBar: true,
       });
-      
+
+      setShowMarkModal(false);
+      resetMarkForm();
       fetchData();
     } catch (error) {
-      setError(error.message);
-      Swal.fire({
-        icon: 'error',
-        title: 'Failed to mark attendance',
-        text: error.message,
-      });
-    }
-  };
-
-  const handleDelete = async (id) => {
-    const result = await Swal.fire({
-      title: 'Are you sure?',
-      text: "You won't be able to revert this!",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, delete it!'
-    });
-
-    if (result.isConfirmed) {
-      try {
-        await API.deleteAttendance(id);
-        Swal.fire({
-          toast: true,
-          position: 'top-end',
-          icon: 'success',
-          title: 'Attendance deleted successfully',
-          showConfirmButton: false,
-          timer: 2000,
-          timerProgressBar: true,
-        });
-        fetchData();
-      } catch (error) {
-        Swal.fire({
-          icon: 'error',
-          title: 'Failed to delete attendance',
-          text: error.message,
-        });
-      }
+      console.error('Mark attendance error:', error);
+      setError(error.message || 'Failed to mark attendance');
     }
   };
 
@@ -280,48 +435,6 @@ export default function AttendanceManagement() {
       notes: ''
     });
   };
-
-  const typeColors = {
-    'Present': 'bg-green-100 text-green-700',
-    'Absent': 'bg-red-100 text-red-700',
-    'Leave': 'bg-yellow-100 text-yellow-700'
-  };
-
-  const filteredAttendances = attendances.filter(att => {
-    // Filter by type
-    if (filterType !== 'all' && att.attendance_type !== filterType) {
-      return false;
-    }
-
-    // Filter by date
-    const attDate = new Date(att.date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    switch (filterDate) {
-      case 'Today':
-        const todayStr = today.toISOString().split('T')[0];
-        return att.date === todayStr;
-      case 'This Week': {
-        const weekAgo = new Date(today);
-        weekAgo.setDate(today.getDate() - 7);
-        return attDate >= weekAgo && attDate <= today;
-      }
-      case 'This Month': {
-        const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-        return attDate >= monthStart && attDate <= today;
-      }
-      case 'Custom':
-        if (customDateFrom && customDateTo) {
-          const from = new Date(customDateFrom);
-          const to = new Date(customDateTo);
-          return attDate >= from && attDate <= to;
-        }
-        return true;
-      default:
-        return true;
-    }
-  });
 
   if (loading) {
     return (
@@ -361,10 +474,56 @@ export default function AttendanceManagement() {
                 <Calendar className="w-8 h-8 text-blue-600" />
                 Attendance Management
               </h1>
-              <p className="text-gray-600 mt-1">
-                Upload biometric CSV or manually mark attendance
-              </p>
+              <div className="flex items-center gap-4 mt-2">
+                <p className="text-gray-600">
+                  {currentMonth.start?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} - {' '}
+                  {currentMonth.end?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                </p>
+                
+                {/* Month Navigation */}
+                <div className="flex items-center gap-2 bg-white rounded-lg shadow px-3 py-1.5">
+                  <button
+                    onClick={handlePreviousMonth}
+                    disabled={dataLoading}
+                    className={`p-1 rounded transition-colors ${
+                      dataLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'
+                    }`}
+                  >
+                    <ChevronLeft className="w-5 h-5 text-gray-600" />
+                  </button>
+                  
+                  <span className="px-3 font-semibold text-gray-700 min-w-[140px] text-center flex items-center justify-center gap-2">
+                    {dataLoading && (
+                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                    )}
+                    {getMonthRangeDisplay()}
+                  </span>
+                  
+                  <button
+                    onClick={handleNextMonth}
+                    disabled={dataLoading}
+                    className={`p-1 rounded transition-colors ${
+                      dataLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'
+                    }`}
+                  >
+                    <ChevronRight className="w-5 h-5 text-gray-600" />
+                  </button>
+                  
+                  <div className="w-px h-6 bg-gray-300 mx-1"></div>
+                  
+                  <button
+                    onClick={handleCurrentMonth}
+                    disabled={dataLoading}
+                    className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
+                      dataLoading ? 'text-blue-400 cursor-not-allowed opacity-50' : 'text-blue-600 hover:bg-blue-50 cursor-pointer'
+                    }`}
+                  >
+                    Today
+                  </button>
+                </div>
+              </div>
             </div>
+            
             <div className="flex gap-3">
               {isHRAdminOrPM && (
                 <>
@@ -392,11 +551,16 @@ export default function AttendanceManagement() {
                 </>
               )}
               <button
-                onClick={() => navigate('/attendance/sheet')}
-                className="flex items-center gap-2 px-4 py-2 bg-white text-gray-700 rounded-lg hover:bg-gray-50 transition-all shadow"
+                onClick={handleDownloadCSV}
+                disabled={dataLoading || employees.length === 0}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                  dataLoading || employees.length === 0
+                    ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                    : 'bg-white text-gray-700 hover:bg-gray-100 shadow'
+                }`}
               >
-                <CalendarDays className="w-5 h-5" />
-                View Sheet
+                <Download className="w-5 h-5" />
+                Download
               </button>
             </div>
           </div>
@@ -408,198 +572,162 @@ export default function AttendanceManagement() {
               <div>
                 <h3 className="text-sm font-semibold text-blue-800 mb-1">Biometric Attendance System</h3>
                 <p className="text-sm text-blue-700">
-                  HR can upload CSV files from the biometric machine or manually add attendance records. 
-                  The system automatically matches employees by their ID and calculates late/early status.
+                  Upload CSV from biometric machine or manually add attendance. System automatically calculates late/early status based on working hours templates.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Filters */}
-          <div className="bg-white rounded-lg shadow p-6 mb-6">
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">Filters</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Attendance Type
-                </label>
-                <select
-                  value={filterType}
-                  onChange={(e) => setFilterType(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="all">All Types</option>
-                  <option value="Present">Present</option>
-                  <option value="Absent">Absent</option>
-                  <option value="Leave">Leave</option>
-                </select>
+          {/* Legend */}
+          <div className="bg-white rounded-lg shadow p-4 mb-6">
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">Legend:</h3>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 bg-green-100 text-green-800 rounded font-semibold">P</span>
+                <span className="text-gray-600">Present</span>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Date Range
-                </label>
-                <select
-                  value={filterDate}
-                  onChange={(e) => setFilterDate(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="Today">Today</option>
-                  <option value="This Week">This Week</option>
-                  <option value="This Month">This Month</option>
-                  <option value="Custom">Custom Range</option>
-                </select>
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 bg-red-100 text-red-800 rounded font-semibold">A</span>
+                <span className="text-gray-600">Absent</span>
               </div>
-
-              {filterDate === 'Custom' && (
-                <>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      From Date
-                    </label>
-                    <input
-                      type="date"
-                      value={customDateFrom}
-                      onChange={(e) => setCustomDateFrom(e.target.value)}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      To Date
-                    </label>
-                    <input
-                      type="date"
-                      value={customDateTo}
-                      onChange={(e) => setCustomDateTo(e.target.value)}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-                </>
-              )}
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded font-semibold">L</span>
+                <span className="text-gray-600">Leave</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 bg-gray-100 text-gray-800 rounded font-semibold">-</span>
+                <span className="text-gray-600">No Record</span>
+              </div>
             </div>
           </div>
 
-          {/* Attendance Records */}
-          <div className="bg-white rounded-lg shadow">
-            <div className="p-6 border-b border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-800">
-                Attendance Records ({filteredAttendances.length})
-              </h2>
-            </div>
-
+          {/* Attendance Sheet */}
+          <div className="bg-white rounded-lg shadow overflow-hidden relative">
+            {dataLoading && (
+              <div className="absolute inset-0 bg-white/70 backdrop-blur-sm z-30 flex items-center justify-center">
+                <div className="flex items-center gap-3 bg-white px-6 py-3 rounded-lg shadow-lg">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                  <span className="text-gray-700 font-medium">Loading attendance data...</span>
+                </div>
+              </div>
+            )}
+            
             <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="bg-gradient-to-br from-blue-500 to-purple-600">
+                    <th className="sticky left-0 z-20 bg-gradient-to-br from-blue-500 to-purple-600 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20">
                       Employee
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Date
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Type
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Check In
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Check Out
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Source
-                    </th>
-                    {isHRAdminOrPM && (
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
+                    {dateRange.map((date, idx) => (
+                      <th 
+                        key={idx} 
+                        className={`px-2 py-2 text-center text-xs font-semibold text-white border-r border-white/20 min-w-[40px] ${
+                          isWeekend(date) ? 'bg-blue-700' : ''
+                        }`}
+                      >
+                        {getDayName(date)}
                       </th>
-                    )}
+                    ))}
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40">
+                      Stats
+                    </th>
+                  </tr>
+                  <tr className="bg-gradient-to-br from-blue-400 to-purple-500">
+                    <th className="sticky left-0 z-20 bg-gradient-to-br from-blue-400 to-purple-500 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20">
+                      Name / Code
+                    </th>
+                    {dateRange.map((date, idx) => (
+                      <th 
+                        key={idx} 
+                        className={`px-2 py-2 text-center text-xs font-semibold text-white border-r border-white/20 ${
+                          isWeekend(date) ? 'bg-blue-600' : ''
+                        }`}
+                      >
+                        {formatDate(date)}
+                      </th>
+                    ))}
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40">
+                      P/A/L
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {filteredAttendances.length === 0 ? (
+                <tbody className="divide-y divide-gray-200">
+                  {employees.length === 0 ? (
                     <tr>
-                      <td colSpan={isHRAdminOrPM ? 7 : 6} className="px-6 py-12 text-center">
-                        <div className="flex flex-col items-center justify-center text-gray-400">
-                          <Calendar className="w-12 h-12 mb-3" />
-                          <p className="text-lg font-medium">No attendance records found</p>
-                          <p className="text-sm mt-1">Try adjusting your filters or upload CSV data</p>
-                        </div>
+                      <td colSpan={dateRange.length + 2} className="px-6 py-12 text-center text-gray-500">
+                        No employees found
                       </td>
                     </tr>
                   ) : (
-                    filteredAttendances.map((att) => (
-                      <tr key={att.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="flex-shrink-0 h-10 w-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
-                              {att.employee_name ? att.employee_name.charAt(0).toUpperCase() : 'U'}
+                    employees.map((employee, empIdx) => {
+                      const employeeId = employee.id;
+                      const stats = calculateStats(employeeId);
+                      return (
+                        <tr key={employee.id || empIdx} className="hover:bg-gray-50">
+                          <td className="sticky left-0 z-10 bg-white px-4 py-3 border-r border-gray-200">
+                            <div>
+                              <p className="font-medium text-gray-800 text-xs">
+                                {employee.full_name || employee.user_email}
+                              </p>
+                              {employee.employee_code && (
+                                <p className="text-xs text-gray-500">{employee.employee_code}</p>
+                              )}
                             </div>
-                            <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900">
-                                {att.employee_name || 'Unknown'}
-                              </div>
-                              <div className="text-sm text-gray-500">
-                                {att.employee_code || '-'}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {new Date(att.date).toLocaleDateString('en-US', {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric'
-                          })}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${typeColors[att.attendance_type]}`}>
-                            {att.attendance_type}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <div>
-                            {att.check_in_time || '-'}
-                            {att.is_late && (
-                              <div className="text-xs text-red-600 mt-1">
-                                Late by {att.late_by_minutes} min
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <div>
-                            {att.check_out_time || '-'}
-                            {att.is_early_leave && (
-                              <div className="text-xs text-orange-600 mt-1">
-                                Early by {att.early_leave_by_minutes} min
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs font-medium rounded ${
-                            att.source === 'Biometric' 
-                              ? 'bg-green-100 text-green-700' 
-                              : 'bg-blue-100 text-blue-700'
-                          }`}>
-                            {att.source}
-                          </span>
-                        </td>
-                        {isHRAdminOrPM && (
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            <button
-                              onClick={() => handleDelete(att.id)}
-                              className="text-red-600 hover:text-red-900"
-                              title="Delete attendance"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
                           </td>
-                        )}
-                      </tr>
-                    ))
+                          {dateRange.map((date, dateIdx) => {
+                            const attendance = getAttendanceForDate(employeeId, date);
+                            const symbol = getAttendanceSymbol(attendance);
+                            const colorClass = getCellColor(attendance);
+                            const weekend = isWeekend(date);
+                            
+                            let tooltipText = '';
+                            if (attendance) {
+                              const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                              tooltipText = `${attendance.attendance_type} on ${dateStr}`;
+                              if (attendance.source) tooltipText += `\nSource: ${attendance.source}`;
+                              if (attendance.check_in_time) {
+                                tooltipText += `\nCheck In: ${attendance.check_in_time}`;
+                                if (attendance.is_late) tooltipText += ` (Late by ${attendance.late_by_minutes} mins)`;
+                              }
+                              if (attendance.check_out_time) {
+                                tooltipText += `\nCheck Out: ${attendance.check_out_time}`;
+                                if (attendance.is_early_leave) tooltipText += ` (Early by ${attendance.early_leave_by_minutes} mins)`;
+                              }
+                              if (attendance.total_hours_worked) tooltipText += `\nTotal Hours: ${attendance.total_hours_worked}`;
+                            } else {
+                              tooltipText = 'No record';
+                            }
+                            
+                            return (
+                              <td 
+                                key={dateIdx} 
+                                className={`px-2 py-3 text-center border-r border-gray-200 font-bold ${
+                                  weekend ? 'bg-gray-50' : colorClass
+                                } ${attendance?.is_late ? 'border-l-4 border-l-red-500' : ''}`}
+                                title={tooltipText}
+                              >
+                                <div className="relative">
+                                  {weekend && !attendance ? 'Off' : symbol}
+                                  {attendance?.is_late && (
+                                    <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" title="Late"></span>
+                                  )}
+                                </div>
+                              </td>
+                            );
+                          })}
+                          <td className="px-4 py-3 text-center border-l-2 border-gray-300">
+                            <div className="text-xs">
+                              <span className="text-green-600 font-semibold">{stats.present}</span>
+                              <span className="text-gray-400">/</span>
+                              <span className="text-red-600 font-semibold">{stats.absent}</span>
+                              <span className="text-gray-400">/</span>
+                              <span className="text-yellow-600 font-semibold">{stats.leave}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -607,7 +735,7 @@ export default function AttendanceManagement() {
           </div>
         </div>
 
-        {/* CSV Upload Modal */}
+        {/* Upload CSV Modal */}
         {showUploadModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
@@ -616,22 +744,15 @@ export default function AttendanceManagement() {
                   <Upload className="w-6 h-6 text-blue-600" />
                   Upload Biometric CSV
                 </h3>
-                <p className="text-gray-600 mt-1">
-                  Upload attendance data from your biometric machine
-                </p>
+                <p className="text-gray-600 mt-1">Upload attendance data from your biometric machine</p>
               </div>
 
               <div className="p-6">
-                {/* Download Sample */}
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h4 className="text-sm font-semibold text-blue-800 mb-1">
-                        Need a sample CSV?
-                      </h4>
-                      <p className="text-sm text-blue-700">
-                        Download a sample CSV file to see the required format
-                      </p>
+                      <h4 className="text-sm font-semibold text-blue-800 mb-1">Need a sample CSV?</h4>
+                      <p className="text-sm text-blue-700">Download a sample CSV file to see the required format</p>
                     </div>
                     <button
                       onClick={handleDownloadSample}
@@ -643,23 +764,15 @@ export default function AttendanceManagement() {
                   </div>
                 </div>
 
-                {/* File Upload */}
                 <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Select CSV File
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Select CSV File</label>
                   <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-blue-500 transition-colors">
                     <div className="space-y-1 text-center">
                       <FileUp className="mx-auto h-12 w-12 text-gray-400" />
                       <div className="flex text-sm text-gray-600">
-                        <label className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none">
+                        <label className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500">
                           <span>Upload a file</span>
-                          <input
-                            type="file"
-                            accept=".csv"
-                            onChange={handleFileSelect}
-                            className="sr-only"
-                          />
+                          <input type="file" accept=".csv" onChange={handleFileSelect} className="sr-only" />
                         </label>
                         <p className="pl-1">or drag and drop</p>
                       </div>
@@ -674,21 +787,16 @@ export default function AttendanceManagement() {
                   </div>
                 </div>
 
-                {/* Upload Result */}
                 {uploadResult && (
                   <div className={`rounded-lg p-4 mb-6 ${
-                    uploadResult.status === 'Success' 
-                      ? 'bg-green-50 border border-green-200' 
-                      : uploadResult.status === 'Partial'
-                      ? 'bg-yellow-50 border border-yellow-200'
-                      : 'bg-red-50 border border-red-200'
+                    uploadResult.status === 'Success' ? 'bg-green-50 border border-green-200' :
+                    uploadResult.status === 'Partial' ? 'bg-yellow-50 border border-yellow-200' :
+                    'bg-red-50 border border-red-200'
                   }`}>
                     <h4 className={`text-sm font-semibold mb-2 ${
-                      uploadResult.status === 'Success' 
-                        ? 'text-green-800' 
-                        : uploadResult.status === 'Partial'
-                        ? 'text-yellow-800'
-                        : 'text-red-800'
+                      uploadResult.status === 'Success' ? 'text-green-800' :
+                      uploadResult.status === 'Partial' ? 'text-yellow-800' :
+                      'text-red-800'
                     }`}>
                       Upload {uploadResult.status}
                     </h4>
@@ -713,20 +821,17 @@ export default function AttendanceManagement() {
                   </div>
                 )}
 
-                {/* CSV Format Info */}
                 <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="text-sm font-semibold text-gray-800 mb-2">
-                    Expected CSV Format:
-                  </h4>
+                  <h4 className="text-sm font-semibold text-gray-800 mb-2">Expected CSV Format:</h4>
                   <pre className="text-xs bg-white rounded p-3 overflow-x-auto border border-gray-200">
 User ID,Name,Date,First,Last,VerifyMode
 22,John Doe,12-10-25,09:15:00,17:30:00,FP
 4,Jane Smith,12-10-25,08:50:00,,FP</pre>
                   <ul className="mt-3 text-xs text-gray-600 space-y-1">
-                    <li>• <strong>User ID:</strong> Employee ID from biometric machine (matches last digits of employee code)</li>
-                    <li>• <strong>Date:</strong> DD-MM-YY format (e.g., 12-10-25 = October 12, 2025)</li>
+                    <li>• <strong>User ID:</strong> Employee ID from biometric machine</li>
+                    <li>• <strong>Date:</strong> DD-MM-YY format</li>
                     <li>• <strong>First:</strong> Check-in time (HH:MM:SS)</li>
-                    <li>• <strong>Last:</strong> Check-out time (optional, can be empty)</li>
+                    <li>• <strong>Last:</strong> Check-out time (optional)</li>
                   </ul>
                 </div>
               </div>
@@ -785,9 +890,7 @@ User ID,Name,Date,First,Last,VerifyMode
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Employee *
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Employee *</label>
                     <select
                       value={markForm.employee}
                       onChange={(e) => setMarkForm({ ...markForm, employee: e.target.value })}
@@ -796,7 +899,7 @@ User ID,Name,Date,First,Last,VerifyMode
                     >
                       <option value="">Select Employee</option>
                       {employees.map((emp) => (
-                        <option key={emp.id} value={emp.user || emp.id}>
+                        <option key={emp.id} value={emp.id}>
                           {emp.full_name || emp.user_email} - {emp.employee_code}
                         </option>
                       ))}
@@ -804,9 +907,7 @@ User ID,Name,Date,First,Last,VerifyMode
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Date *
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Date *</label>
                     <input
                       type="date"
                       value={markForm.date}
@@ -817,9 +918,7 @@ User ID,Name,Date,First,Last,VerifyMode
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Attendance Type *
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Attendance Type *</label>
                     <select
                       value={markForm.attendance_type}
                       onChange={(e) => setMarkForm({ ...markForm, attendance_type: e.target.value })}
@@ -835,9 +934,7 @@ User ID,Name,Date,First,Last,VerifyMode
                   {markForm.attendance_type === 'Present' && (
                     <>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Check-In Time
-                        </label>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Check-In Time</label>
                         <input
                           type="time"
                           value={markForm.check_in_time}
@@ -847,9 +944,7 @@ User ID,Name,Date,First,Last,VerifyMode
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Check-Out Time (Optional)
-                        </label>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Check-Out Time (Optional)</label>
                         <input
                           type="time"
                           value={markForm.check_out_time}
@@ -861,9 +956,7 @@ User ID,Name,Date,First,Last,VerifyMode
                   )}
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Notes (Optional)
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
                     <textarea
                       value={markForm.notes}
                       onChange={(e) => setMarkForm({ ...markForm, notes: e.target.value })}

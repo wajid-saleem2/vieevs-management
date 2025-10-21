@@ -183,7 +183,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
 
         {/* Attendance - Available for all users */}
           <NavLink
-            to="/attendance"
+            to="/attendance/manage"
             className={({ isActive }) =>
               `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
                 collapsed ? "justify-center" : ""
