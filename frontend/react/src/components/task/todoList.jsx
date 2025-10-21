@@ -229,9 +229,11 @@ export default function TodoList() {
               </div>
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all shadow-md"
+                className="flex items-center gap-2 px-4 py-2 bg-[#ffb502] text-white rounded-lg  transition-all shadow-md"
               >
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
                 <Plus className="w-5 h-5" />
+                </span>
                 Add Task
               </button>
             </div>
@@ -435,7 +437,7 @@ export default function TodoList() {
 
       {/* Create Task Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-500/50 to-purple-600/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -537,7 +539,8 @@ export default function TodoList() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                    className="flex-1 px-4 py-2 bg-[#ffb502] text-white rounded-lg 
+                     transition-all"
                   >
                     Add Task
                   </button>
@@ -550,7 +553,7 @@ export default function TodoList() {
 
       {/* Edit Task Modal */}
       {showEditModal && selectedTask && (
-        <div className="fixed inset-0bg-gradient-to-br from-blue-500/50 to-purple-600/50   flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
