@@ -39,11 +39,21 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
   const isHRAdminOrPM = user?.role === 'HR' || user?.role_display === 'Administrator' || user?.role === 'PM' || user?.is_superuser;
 
   return (
-    <div
-      className={`${
-        collapsed ? "w-20" : "w-[300px]"
+    <>
+      <style>{`
+        .nav-scrollable::-webkit-scrollbar {
+          display: none;
+        }
+        .nav-scrollable {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
+      <div
+        className={`${
+          collapsed ? "w-20" : "w-[300px]"
         } min-h-screen sticky top-0 bg-gradient-to-br from-[#0077FF] to-[#100c7A] text-white flex flex-col justify-between rounded-tl-[2px] rounded-bl-[2px] gap-[29px] fixed`}
-    >
+      >
       <div className="p-2">
         <div
       className={`font-bold mb-6 fill-white pt-4 pb-6 border-b border-white/20 ${
@@ -71,7 +81,8 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
         >
           {collapsed ? "V" : "VEEIVS"}
         </div> */}
-        <nav className="space-y-2">
+        <div className="flex-1 overflow-y-auto nav-scrollable" style={{ maxHeight: 'calc(100vh - 250px)' }}>
+          <nav className="space-y-2">
           <NavLink
             to="/dashboard"
             className={({ isActive }) =>
@@ -311,7 +322,8 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </span>
             {!collapsed && <span>Settings</span>}
           </NavLink> */}
-        </nav>
+          </nav>
+        </div>
       </div>
 
       <div className="p-4 border-t border-white/20 text-center align-center justify-center">
@@ -339,6 +351,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
         </button>
       </div>
     </div>
+    </>
   );
 }
 
