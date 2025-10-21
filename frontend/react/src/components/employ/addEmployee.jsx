@@ -45,11 +45,11 @@ export default function AddEmployee() {
         <NavBar onMenuToggle={() => setCollapsed((v) => !v)} collapsed={collapsed} />
         <div className="p-8 ">
           <h1 className="font-bold px-4">Create Account</h1>
-          <div className="max-w-3xl mx-auto mt-6 bg-white p-6 rounded-lg shadow">
+          <div className="max-w-3xl mx-auto mt-6 bg-white p-6  shadow">
             {error && (
               <div className="mb-4 p-3 bg-red-50 border-l-4 border-red-500 rounded-r text-sm text-red-800">{error}</div>
             )}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 ">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
                 <input
