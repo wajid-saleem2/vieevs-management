@@ -192,7 +192,11 @@ export default function AttendanceSheet() {
     return attendanceData.find(att => {
       const attDate = new Date(att.date).toISOString().split('T')[0];
       // Handle both employee object and employee ID
-      const attEmployeeId = att.employee?.id || att.employee || att.employee_id;
+      // Backend returns employee as integer ID directly
+      const attEmployeeId = typeof att.employee === 'object' 
+        ? (att.employee?.id || att.employee_id)
+        : (att.employee || att.employee_id);
+      
       return attDate === dateStr && attEmployeeId === employeeId;
     });
   };
@@ -547,7 +551,9 @@ export default function AttendanceSheet() {
                     </tr>
                   ) : (
                     employees.map((employee, empIdx) => {
-                      const stats = calculateStats(employee.user || employee.id);
+                      // Use employee.id directly (Employee model ID, not User ID)
+                      const employeeId = employee.id;
+                      const stats = calculateStats(employeeId);
                       return (
                         <tr key={employee.id || empIdx} className="hover:bg-gray-50">
                           <td className="sticky left-0 z-10 bg-white px-4 py-3 border-r border-gray-200">
@@ -561,7 +567,7 @@ export default function AttendanceSheet() {
                             </div>
                           </td>
                           {dateRange.map((date, dateIdx) => {
-                            const attendance = getAttendanceForDate(employee.user || employee.id, date);
+                            const attendance = getAttendanceForDate(employeeId, date);
                             const symbol = getAttendanceSymbol(attendance);
                             const colorClass = getCellColor(attendance);
                             const weekend = isWeekend(date);
