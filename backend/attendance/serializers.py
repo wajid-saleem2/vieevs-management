@@ -5,24 +5,23 @@ from accounts.serializers import UserSerializer
 
 class EmployeeWorkingHoursSerializer(serializers.ModelSerializer):
     """Serializer for Employee Working Hours"""
-    employee_email = serializers.EmailField(source='employee.email', read_only=True)
-    employee_name = serializers.SerializerMethodField()
+    employee_email = serializers.EmailField(source='employee.user.email', read_only=True)
+    employee_name = serializers.CharField(source='employee.full_name', read_only=True)
+    employee_code = serializers.CharField(source='employee.employee_code', read_only=True)
+    department = serializers.CharField(source='employee.department', read_only=True)
+    designation = serializers.CharField(source='employee.designation', read_only=True)
     created_by_email = serializers.EmailField(source='created_by.email', read_only=True)
     
     class Meta:
         model = EmployeeWorkingHours
         fields = [
-            'id', 'employee', 'employee_email', 'employee_name',
+            'id', 'employee', 'employee_email', 'employee_name', 'employee_code',
+            'department', 'designation',
             'working_start_time', 'working_end_time', 'is_overnight_shift',
             'working_days', 'late_threshold', 'early_leave_threshold',
             'created_by', 'created_by_email', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
-    
-    def get_employee_name(self, obj):
-        if hasattr(obj.employee, 'employee_profile'):
-            return obj.employee.employee_profile.full_name
-        return obj.employee.email
 
 
 class CSVUploadLogSerializer(serializers.ModelSerializer):
@@ -47,13 +46,16 @@ class CSVUploadLogSerializer(serializers.ModelSerializer):
 
 class BiometricAttendanceSerializer(serializers.ModelSerializer):
     """Serializer for Biometric Attendance"""
-    employee_email = serializers.EmailField(source='employee.email', read_only=True)
+    employee_email = serializers.EmailField(source='employee.user.email', read_only=True)
+    employee_full_name = serializers.CharField(source='employee.full_name', read_only=True)
+    employee_code = serializers.CharField(source='employee.employee_code', read_only=True)
     upload_batch_info = serializers.SerializerMethodField()
     
     class Meta:
         model = BiometricAttendance
         fields = [
-            'id', 'user_id', 'employee', 'employee_email', 'employee_name',
+            'id', 'user_id', 'employee', 'employee_email', 'employee_full_name',
+            'employee_code', 'employee_name',
             'date', 'check_in_time', 'check_out_time', 'verify_mode',
             'is_processed', 'upload_batch', 'upload_batch_info', 'created_at'
         ]
@@ -71,16 +73,17 @@ class BiometricAttendanceSerializer(serializers.ModelSerializer):
 
 class AttendanceRecordSerializer(serializers.ModelSerializer):
     """Serializer for Attendance Record"""
-    employee_email = serializers.EmailField(source='employee.email', read_only=True)
-    employee_name = serializers.SerializerMethodField()
-    employee_code = serializers.SerializerMethodField()
+    employee_email = serializers.EmailField(source='employee.user.email', read_only=True)
+    employee_name = serializers.CharField(source='employee.full_name', read_only=True)
+    employee_code = serializers.CharField(source='employee.employee_code', read_only=True)
+    department = serializers.CharField(source='employee.department', read_only=True)
     created_by_email = serializers.EmailField(source='created_by.email', read_only=True)
     working_hours_info = serializers.SerializerMethodField()
     
     class Meta:
         model = AttendanceRecord
         fields = [
-            'id', 'employee', 'employee_email', 'employee_name', 'employee_code',
+            'id', 'employee', 'employee_email', 'employee_name', 'employee_code', 'department',
             'date', 'attendance_type', 'source', 'biometric_data',
             'check_in_time', 'check_out_time', 'is_late', 'late_by_minutes',
             'is_early_leave', 'early_leave_by_minutes', 'total_hours_worked',
@@ -90,16 +93,6 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'is_late', 'late_by_minutes', 'is_early_leave', 
                            'early_leave_by_minutes', 'total_hours_worked', 
                            'created_at', 'updated_at']
-    
-    def get_employee_name(self, obj):
-        if hasattr(obj.employee, 'employee_profile'):
-            return obj.employee.employee_profile.full_name
-        return obj.employee.email
-    
-    def get_employee_code(self, obj):
-        if hasattr(obj.employee, 'employee_profile'):
-            return obj.employee.employee_profile.employee_code
-        return None
     
     def get_working_hours_info(self, obj):
         """Get employee's working hours info"""

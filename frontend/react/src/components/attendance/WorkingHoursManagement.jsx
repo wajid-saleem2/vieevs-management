@@ -254,8 +254,8 @@ export default function WorkingHoursManagement() {
           {/* Employees List */}
           <div className="space-y-4">
             {employees.map((emp) => {
-              const hours = getEmployeeWorkingHours(emp.user || emp.id);
-              const isEditing = editingId === hours?.id || (editingId === 'new' && editForm.employee === (emp.user || emp.id));
+              const hours = getEmployeeWorkingHours(emp.id);
+              const isEditing = editingId === hours?.id || (editingId === 'new' && editForm.employee === emp.id);
 
               return (
                 <div key={emp.id} className="bg-white rounded-lg shadow">
@@ -288,7 +288,7 @@ export default function WorkingHoursManagement() {
                             </button>
                           ) : (
                             <button
-                              onClick={() => handleCreate(emp.user || emp.id)}
+                              onClick={() => handleCreate(emp.id)}
                               className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
                             >
                               <Clock className="w-4 h-4" />

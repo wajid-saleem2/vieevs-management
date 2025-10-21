@@ -33,7 +33,9 @@ class EmployeeWorkingHoursViewSet(viewsets.ModelViewSet):
             return EmployeeWorkingHours.objects.all()
         else:
             # Employees can only see their own working hours
-            return EmployeeWorkingHours.objects.filter(employee=user)
+            if hasattr(user, 'employee_profile'):
+                return EmployeeWorkingHours.objects.filter(employee=user.employee_profile)
+            return EmployeeWorkingHours.objects.none()
     
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -71,7 +73,9 @@ class BiometricAttendanceViewSet(viewsets.ReadOnlyModelViewSet):
             return BiometricAttendance.objects.all()
         else:
             # Employees can see their own biometric records
-            return BiometricAttendance.objects.filter(employee=user)
+            if hasattr(user, 'employee_profile'):
+                return BiometricAttendance.objects.filter(employee=user.employee_profile)
+            return BiometricAttendance.objects.none()
 
 
 class AttendanceRecordViewSet(viewsets.ModelViewSet):
@@ -93,7 +97,9 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
             return AttendanceRecord.objects.all().select_related('employee', 'created_by')
         else:
             # Employees see only their own attendance
-            return AttendanceRecord.objects.filter(employee=user)
+            if hasattr(user, 'employee_profile'):
+                return AttendanceRecord.objects.filter(employee=user.employee_profile)
+            return AttendanceRecord.objects.none()
     
     def perform_create(self, serializer):
         """Manual attendance entry"""

@@ -4,14 +4,13 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from datetime import datetime, timedelta, time, date
 import pytz
 
-
 class EmployeeWorkingHours(models.Model):
     """
     Individual working hours configuration for each employee
     Each employee can have their own schedule
     """
     employee = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
+        'accounts.Employee',
         on_delete=models.CASCADE,
         related_name='working_hours',
         help_text="Employee for these working hours"
@@ -66,7 +65,8 @@ class EmployeeWorkingHours(models.Model):
         ordering = ['employee']
     
     def __str__(self):
-        return f"{self.employee.email} - {self.working_start_time} to {self.working_end_time}"
+        employee_name = self.employee.full_name or self.employee.user.email
+        return f"{employee_name} ({self.employee.employee_code}) - {self.working_start_time} to {self.working_end_time}"
     
     def is_working_day(self, day_name):
         """Check if given day is a working day for this employee"""
@@ -151,7 +151,7 @@ class BiometricAttendance(models.Model):
     )
     
     employee = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        'accounts.Employee',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
@@ -218,16 +218,16 @@ class BiometricAttendance(models.Model):
         Example: user_id='22' matches 'EMP-2025-022' (last digits)
         Example: user_id='4' matches 'EMP-2025-004'
         """
-        from accounts.models import User
+        from accounts.models import Employee
         
         try:
-            # Get all employees with profiles
-            employees = User.objects.filter(employee_profile__isnull=False)
+            # Get all employees
+            employees = Employee.objects.all()
             
             for emp in employees:
-                if hasattr(emp, 'employee_profile') and emp.employee_profile.employee_code:
+                if emp.employee_code:
                     # Extract last part of employee code (e.g., 'EMP-2025-022' -> '022')
-                    code_parts = emp.employee_profile.employee_code.split('-')
+                    code_parts = emp.employee_code.split('-')
                     if code_parts:
                         code_number = code_parts[-1]  # '022'
                         code_int = int(code_number)  # 22 (removes leading zeros)
@@ -261,7 +261,7 @@ class AttendanceRecord(models.Model):
     ]
     
     employee = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        'accounts.Employee',
         on_delete=models.CASCADE,
         related_name='attendance_records'
     )
@@ -360,7 +360,8 @@ class AttendanceRecord(models.Model):
         ]
     
     def __str__(self):
-        return f"{self.employee.email} - {self.date} - {self.attendance_type}"
+        employee_name = self.employee.full_name or self.employee.user.email
+        return f"{employee_name} - {self.date} - {self.attendance_type}"
     
     def calculate_late_early_status(self):
         """
