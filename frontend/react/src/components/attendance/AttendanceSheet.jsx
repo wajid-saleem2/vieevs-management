@@ -230,9 +230,14 @@ export default function AttendanceSheet() {
   };
 
   const calculateStats = (employeeId) => {
+    // Filter attendances for this employee AND within the current month range
     const employeeAttendances = attendanceData.filter(att => {
       const attEmployeeId = att.employee?.id || att.employee || att.employee_id;
-      return attEmployeeId === employeeId;
+      if (attEmployeeId !== employeeId) return false;
+      
+      // Check if attendance date is within current month range (21st to 20th)
+      const attDate = new Date(att.date);
+      return attDate >= currentMonth.start && attDate <= currentMonth.end;
     });
 
     const present = employeeAttendances.filter(a => a.attendance_type === 'Present').length;
@@ -564,7 +569,11 @@ export default function AttendanceSheet() {
                             // Build detailed tooltip
                             let tooltipText = '';
                             if (attendance) {
-                              tooltipText = `${attendance.attendance_type} - ${attendance.status}`;
+                              const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                              tooltipText = `${attendance.attendance_type} on ${dateStr}`;
+                              if (attendance.source) {
+                                tooltipText += `\nSource: ${attendance.source}`;
+                              }
                               if (attendance.check_in_time) {
                                 tooltipText += `\nCheck In: ${attendance.check_in_time}`;
                                 if (attendance.is_late) {
@@ -576,6 +585,9 @@ export default function AttendanceSheet() {
                                 if (attendance.is_early_leave) {
                                   tooltipText += ` (Early by ${attendance.early_leave_by_minutes} mins)`;
                                 }
+                              }
+                              if (attendance.total_hours_worked) {
+                                tooltipText += `\nTotal Hours: ${attendance.total_hours_worked}`;
                               }
                             } else {
                               tooltipText = 'No record';
