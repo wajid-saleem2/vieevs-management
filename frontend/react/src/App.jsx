@@ -13,7 +13,7 @@ import TeamManagement from "./components/team/TeamManagement";
 import ProjectManagement from "./components/project/ProjectManagement";
 import ProjectDetails from "./components/project/ProjectDetails";
 import AttendanceManagement from "./components/attendance/AttendanceManagement";
-// import AttendanceSheet from "./components/attendance/AttendanceSheet";
+import AttendanceSheet from "./components/attendance/AttendanceSheet";
 import WorkingHoursManagement from "./components/attendance/WorkingHoursManagement";
 import SalaryManagement from "./components/salary/SalaryManagement";
 import PaymentHistory from "./components/salary/PaymentHistory";
@@ -139,14 +139,14 @@ function App() {
             </ProtectedRoute>
           } 
         />
-        {/* <Route 
+        <Route 
           path="/attendance/sheet" 
           element={
             <ProtectedRoute requireProfileCompletion={true}>
               <AttendanceSheet />
             </ProtectedRoute>
           } 
-        /> */}
+        />
         <Route 
           path="/attendance/working-hours" 
           element={

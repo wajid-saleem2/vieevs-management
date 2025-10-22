@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from '../sideBar/sideBar';
 import NavBar from '../navbar/navBar';
 import API from '../../api.config';
@@ -12,9 +12,16 @@ import {
   XCircle,
   Clock
 } from 'lucide-react';
+import Swal from 'sweetalert2';
 
-export default function AttendanceSheet() {
+export default function AttendanceSheet({ manualEntry = false }) {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // If the route includes ?manual=1 (or true), enable manualEntry mode
+  const params = new URLSearchParams(location.search);
+  const manualParam = params.get('manual');
+  const manualEnabled = manualEntry || manualParam === '1' || manualParam === 'true';
   const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [attendanceData, setAttendanceData] = useState([]);
@@ -30,6 +37,19 @@ export default function AttendanceSheet() {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
 
   const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
+
+  // Manual entry state
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editForm, setEditForm] = useState({
+    employee: '',
+    date: '',
+    attendance_type: 'Present',
+    check_in_time: '',
+    check_out_time: '',
+    notes: ''
+  });
+  const [editError, setEditError] = useState('');
+  const [editingRecordId, setEditingRecordId] = useState(null);
 
   // Initial load - fetch user and employees once
   useEffect(() => {
@@ -188,15 +208,12 @@ export default function AttendanceSheet() {
   };
 
   const getAttendanceForDate = (employeeId, date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    // Build local YYYY-MM-DD to avoid timezone shifts
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateStr = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     return attendanceData.find(att => {
-      const attDate = new Date(att.date).toISOString().split('T')[0];
-      // Handle both employee object and employee ID
-      // Backend returns employee as integer ID directly
-      const attEmployeeId = typeof att.employee === 'object' 
-        ? (att.employee?.id || att.employee_id)
-        : (att.employee || att.employee_id);
-      
+      const attDate = att.date; // backend already provides YYYY-MM-DD
+      const attEmployeeId = att.employee?.id || att.employee || att.employee_id;
       return attDate === dateStr && attEmployeeId === employeeId;
     });
   };
@@ -336,6 +353,44 @@ export default function AttendanceSheet() {
     URL.revokeObjectURL(url);
   };
 
+  // Submit manual entry (create or update)
+  const submitManualEntry = async (e) => {
+    e.preventDefault();
+    setEditError('');
+    const payload = {
+      employee: editForm.employee,
+      date: editForm.date,
+      attendance_type: editForm.attendance_type,
+      check_in_time: editForm.check_in_time || null,
+      check_out_time: editForm.check_out_time || null,
+      notes: editForm.notes || ''
+    };
+
+    try {
+      if (editingRecordId) {
+        // Update existing record
+        await API.updateAttendance(editingRecordId, payload);
+        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Attendance updated', showConfirmButton: false, timer: 1500 });
+      } else {
+        // Create new record
+        await API.createAttendance(payload);
+        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Attendance created', showConfirmButton: false, timer: 1500 });
+      }
+
+      // Refresh data
+      await fetchAttendanceData(selectedYear, selectedMonth);
+      setShowEditModal(false);
+    } catch (err) {
+      console.error('Manual entry error:', err);
+      const msg = err?.message || (err?.detail && typeof err.detail === 'string' ? err.detail : 'Failed to save attendance');
+      setEditError(msg);
+    }
+  };
+
+  useEffect(() => {
+    console.log('AttendanceSheet: showEditModal changed', showEditModal);
+  }, [showEditModal]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex bg-gray-100">
@@ -374,6 +429,17 @@ export default function AttendanceSheet() {
                 <Calendar className="w-8 h-8 text-blue-600" />
                 Attendance Sheet
               </h1>
+              {/* Manual mode status banner (helps debug editability) */}
+              {manualEnabled && (
+                <div className="mt-3 inline-flex items-center px-3 py-1 rounded bg-yellow-50 border border-yellow-200 text-sm text-yellow-800">
+                  <strong className="mr-2">Manual mode:</strong>
+                  {isHRAdminOrPM ? (
+                    <span>ON — you can click cells to edit</span>
+                  ) : (
+                    <span>ON — but you don't have permission to edit</span>
+                  )}
+                </div>
+              )}
               <div className="flex items-center gap-4 mt-2">
                 <p className="text-gray-600">
                   {currentMonth.start?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} - {' '}
@@ -598,13 +664,34 @@ export default function AttendanceSheet() {
                             } else {
                               tooltipText = 'No record';
                             }
-                            
+
+                            const handleCellClick = () => {
+                              console.log('AttendanceSheet: cell clicked', { employeeId, date, attendance, manualEnabled, isHRAdminOrPM });
+                              if (!manualEnabled) return;
+                              if (!isHRAdminOrPM) return;
+                              // Prepare local YYYY-MM-DD
+                              const pad = (n) => String(n).padStart(2, '0');
+                              const dateStr = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+                              setEditForm({
+                                employee: employeeId,
+                                date: dateStr,
+                                attendance_type: attendance?.attendance_type || 'Present',
+                                check_in_time: attendance?.check_in_time || '',
+                                check_out_time: attendance?.check_out_time || '',
+                                notes: attendance?.notes || ''
+                              });
+                              setEditingRecordId(attendance?.id || null);
+                              setEditError('');
+                              setShowEditModal(true);
+                            };
+
                             return (
                               <td 
                                 key={dateIdx} 
+                                onClick={handleCellClick}
                                 className={`px-2 py-3 text-center border-r border-gray-200 font-bold ${
                                   weekend ? 'bg-gray-50' : colorClass
-                                } ${attendance?.is_late ? 'border-l-4 border-l-red-500' : ''}`}
+                                } ${attendance?.is_late ? 'border-l-4 border-l-red-500' : ''} ${manualEnabled && isHRAdminOrPM ? 'cursor-pointer hover:bg-gray-100' : ''}`}
                                 title={tooltipText}
                               >
                                 <div className="relative">
@@ -633,6 +720,67 @@ export default function AttendanceSheet() {
               </table>
             </div>
           </div>
+          {/* Manual entry modal (moved here so it renders when not loading) */}
+          {showEditModal && (
+            <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+              <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
+                <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+                  <h3 className="text-lg font-semibold">Manual Attendance Entry</h3>
+                  <button onClick={() => setShowEditModal(false)} className="text-gray-500 hover:text-gray-700"><XCircle /></button>
+                </div>
+                <form onSubmit={submitManualEntry} className="p-4 space-y-4">
+                  {editError && (
+                    <div className="p-2 bg-red-50 text-red-700 border border-red-200 rounded">{editError}</div>
+                  )}
+
+                  <div>
+                    <label className="text-sm text-gray-700 block mb-1">Employee</label>
+                    <select className="w-full border rounded px-3 py-2" value={editForm.employee} onChange={(e) => setEditForm(f => ({ ...f, employee: e.target.value }))} required>
+                      <option value="">Select employee</option>
+                      {employees.map(emp => (
+                        <option key={emp.id} value={emp.id}>{emp.full_name || emp.user_email} {emp.employee_code ? `(${emp.employee_code})` : ''}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-sm text-gray-700 block mb-1">Date</label>
+                    <input type="date" className="w-full border rounded px-3 py-2" value={editForm.date} onChange={(e) => setEditForm(f => ({ ...f, date: e.target.value }))} required />
+                  </div>
+
+                  <div>
+                    <label className="text-sm text-gray-700 block mb-1">Attendance Type</label>
+                    <select className="w-full border rounded px-3 py-2" value={editForm.attendance_type} onChange={(e) => setEditForm(f => ({ ...f, attendance_type: e.target.value }))}>
+                      <option value="Present">Present</option>
+                      <option value="Absent">Absent</option>
+                      <option value="Leave">Leave</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-sm text-gray-700 block mb-1">Check In</label>
+                      <input type="time" className="w-full border rounded px-3 py-2" value={editForm.check_in_time || ''} onChange={(e) => setEditForm(f => ({ ...f, check_in_time: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label className="text-sm text-gray-700 block mb-1">Check Out</label>
+                      <input type="time" className="w-full border rounded px-3 py-2" value={editForm.check_out_time || ''} onChange={(e) => setEditForm(f => ({ ...f, check_out_time: e.target.value }))} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-sm text-gray-700 block mb-1">Notes</label>
+                    <textarea className="w-full border rounded px-3 py-2" rows={3} value={editForm.notes} onChange={(e) => setEditForm(f => ({ ...f, notes: e.target.value }))} />
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setShowEditModal(false)} className="px-4 py-2 border rounded">Cancel</button>
+                    <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded">Save</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
 
           {/* Summary Stats */}
           {/* {isHRAdminOrPM && (
