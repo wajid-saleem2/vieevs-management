@@ -206,7 +206,8 @@ export default function AttendanceManagement() {
   const getAttendanceForDate = (employeeId, date) => {
     const dateStr = date.toISOString().split('T')[0];
     return attendanceData.find(att => {
-      const attDate = new Date(att.date).toISOString().split('T')[0];
+      // Don't use new Date() for comparison - just compare date strings directly
+      const attDate = att.date; // This is already in YYYY-MM-DD format
       const attEmployeeId = typeof att.employee === 'object' 
         ? (att.employee?.id || att.employee_id)
         : (att.employee || att.employee_id);
