@@ -239,7 +239,6 @@ export default function AttendanceManagement() {
     const employeeAttendances = attendanceData.filter(att => {
       const attEmployeeId = att.employee?.id || att.employee || att.employee_id;
       if (attEmployeeId !== employeeId) return false;
-      
       const attDate = new Date(att.date);
       return attDate >= currentMonth.start && attDate <= currentMonth.end;
     });
@@ -247,8 +246,13 @@ export default function AttendanceManagement() {
     const present = employeeAttendances.filter(a => a.attendance_type === 'Present').length;
     const absent = employeeAttendances.filter(a => a.attendance_type === 'Absent').length;
     const leave = employeeAttendances.filter(a => a.attendance_type === 'Leave').length;
+    const late = employeeAttendances.filter(a => a.attendance_type === 'Present' && a.is_late).length;
 
-    return { present, absent, leave, total: employeeAttendances.length };
+    // Working days in the current range (exclude weekends)
+    const workingDays = (dateRange || []).reduce((acc, d) => acc + (isWeekend(d) ? 0 : 1), 0);
+    const average = workingDays > 0 ? Math.round((present / workingDays) * 100) : 0;
+
+    return { present, absent, leave, late, average, total: employeeAttendances.length };
   };
 
   const formatDate = (date) => date.getDate();
@@ -256,6 +260,39 @@ export default function AttendanceManagement() {
   const isWeekend = (date) => {
     const day = date.getDay();
     return day === 0 || day === 6;
+  };
+
+  const getInitials = (nameOrEmail) => {
+    const src = (nameOrEmail || '').trim();
+    if (!src) return '?';
+    const parts = src.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  };
+
+  const getAvatarUrl = (emp) => {
+    return (
+      emp?.profile_image ||
+      emp?.profile_photo ||
+      emp?.avatar ||
+      emp?.photo ||
+      emp?.passport_photo ||
+      emp?.passport_photo_url ||
+      ''
+    );
+  };
+
+  // Group dates into weeks for the colored WEEK-1..WEEK-N header
+  const buildWeekGroups = () => {
+    const groups = [];
+    let i = 0;
+    while (i < dateRange.length) {
+      const remaining = dateRange.length - i;
+      const span = Math.min(7, remaining);
+      groups.push({ span });
+      i += span;
+    }
+    return groups;
   };
 
   const handleDownloadCSV = () => {
@@ -474,54 +511,7 @@ export default function AttendanceManagement() {
                 <Calendar className="w-8 h-8 text-blue-600" />
                 Attendance Management
               </h1>
-              <div className="flex items-center gap-4 mt-2">
-                <p className="text-gray-600">
-                  {currentMonth.start?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} - {' '}
-                  {currentMonth.end?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-                </p>
-                
-                {/* Month Navigation */}
-                <div className="flex items-center gap-2 bg-white rounded-lg shadow px-3 py-1.5">
-                  <button
-                    onClick={handlePreviousMonth}
-                    disabled={dataLoading}
-                    className={`p-1 rounded transition-colors ${
-                      dataLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'
-                    }`}
-                  >
-                    <ChevronLeft className="w-5 h-5 text-gray-600" />
-                  </button>
-                  
-                  <span className="px-3 font-semibold text-gray-700 min-w-[140px] text-center flex items-center justify-center gap-2">
-                    {dataLoading && (
-                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
-                    )}
-                    {getMonthRangeDisplay()}
-                  </span>
-                  
-                  <button
-                    onClick={handleNextMonth}
-                    disabled={dataLoading}
-                    className={`p-1 rounded transition-colors ${
-                      dataLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'
-                    }`}
-                  >
-                    <ChevronRight className="w-5 h-5 text-gray-600" />
-                  </button>
-                  
-                  <div className="w-px h-6 bg-gray-300 mx-1"></div>
-                  
-                  <button
-                    onClick={handleCurrentMonth}
-                    disabled={dataLoading}
-                    className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
-                      dataLoading ? 'text-blue-400 cursor-not-allowed opacity-50' : 'text-blue-600 hover:bg-blue-50 cursor-pointer'
-                    }`}
-                  >
-                    Today
-                  </button>
-                </div>
-              </div>
+              <div className="mt-2" />
             </div>
             
             <div className="flex gap-3">
@@ -529,21 +519,25 @@ export default function AttendanceManagement() {
                 <>
                   <button
                     onClick={() => setShowUploadModal(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-purple-500 to-indigo-600 text-white rounded-lg hover:from-purple-600 hover:to-indigo-700 transition-all shadow-lg"
+                    className="flex items-center gap-2 px-4 py-2 bg-[#0071ef] text-white rounded-lg transition-all shadow-lg"
                   >
                     <Upload className="w-5 h-5" />
                     Upload CSV
                   </button>
                   <button
                     onClick={() => setShowMarkModal(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg"
+                    className="flex items-center gap-2 px-4 py-2 bg-[#ffb749] text-white rounded-lg  transition-all shadow-lg"
                   >
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
                     <Plus className="w-5 h-5" />
+                    </span>
+
+
                     Manual Entry
                   </button>
                   <button
                     onClick={() => navigate('/attendance/working-hours')}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-green-500 to-teal-600 text-white rounded-lg hover:from-green-600 hover:to-teal-700 transition-all shadow-lg"
+                    className="flex items-center gap-2 px-4 py-2  text-white rounded-lg bg-[#0071ef] transition-all shadow-lg"
                   >
                     <Clock className="w-5 h-5" />
                     Working Hours
@@ -555,8 +549,8 @@ export default function AttendanceManagement() {
                 disabled={dataLoading || employees.length === 0}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
                   dataLoading || employees.length === 0
-                    ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                    : 'bg-white text-gray-700 hover:bg-gray-100 shadow'
+                  ? 'bg-[#ffb749] text-white cursor-not-allowed'
+                  : 'bg-[#ffb749] text-white  shadow'
                 }`}
               >
                 <Download className="w-5 h-5" />
@@ -613,44 +607,83 @@ export default function AttendanceManagement() {
             )}
             
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
+              <table className="w-full border-collapse text-sm border border-gray-200">
                 <thead>
-                  <tr className="bg-gradient-to-br from-blue-500 to-purple-600">
-                    <th className="sticky left-0 z-20 bg-gradient-to-br from-blue-500 to-purple-600 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20">
-                      Employee
+                  {/* Colored week band header */}
+                  <tr>
+                    <th
+                      className="sticky left-0 z-20 text-left text-base md:text-lg font-extrabold px-4 py-2 text-white border-r border-white/20 min-w-[220px] w-[220px]"
+                      style={{ backgroundColor: '#0075f9' }}
+                    >
+                      Employees
+                    </th>
+                    {buildWeekGroups().map((g, i) => (
+                      <th
+                        key={i}
+                        colSpan={g.span}
+                        className="text-center text-base md:text-lg font-extrabold px-2 py-2 text-white"
+                        style={{ backgroundColor: i % 2 === 0 ? '#ffb634' : '#0075f9' }}
+                      >
+                        {`WEEK-${i + 1}`}
+                      </th>
+                    ))}
+                    <th
+                      className="text-center text-base md:text-lg font-bold px-4 py-2 text-white"
+                      style={{ backgroundColor: '#0075f9' }}
+                      colSpan={4}
+                    >
+                      TOTAL
+                    </th>
+                  </tr>
+                  <tr className="bg-white">
+                    <th className="sticky left-0 z-20 bg-white px-2 py-1.5 text-left text-xs font-semibold text-gray-700 border-r border-gray-200 min-w-[220px] w-[220px]">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={handlePreviousMonth}
+                          disabled={dataLoading}
+                          className={`p-1 rounded transition-colors ${dataLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'}`}
+                          title="Previous"
+                        >
+                          <ChevronLeft className="w-4 h-4 text-gray-600" />
+                        </button>
+                        <span className="px-2 font-semibold text-gray-700 whitespace-nowrap">
+                          {getMonthRangeDisplay()}
+                        </span>
+                        <button
+                          onClick={handleNextMonth}
+                          disabled={dataLoading}
+                          className={`p-1 rounded transition-colors ${dataLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'}`}
+                          title="Next"
+                        >
+                          <ChevronRight className="w-4 h-4 text-gray-600" />
+                        </button>
+                        <button
+                          onClick={handleCurrentMonth}
+                          disabled={dataLoading}
+                          className={`ml-1 px-2 py-0.5 text-[11px] font-medium rounded ${dataLoading ? 'text-blue-400 cursor-not-allowed opacity-50' : 'text-blue-600 hover:bg-blue-50 cursor-pointer'}`}
+                        >
+                          Today
+                        </button>
+                      </div>
                     </th>
                     {dateRange.map((date, idx) => (
                       <th 
                         key={idx} 
-                        className={`px-2 py-2 text-center text-xs font-semibold text-white border-r border-white/20 min-w-[40px] ${
-                          isWeekend(date) ? 'bg-blue-700' : ''
+                        className={`px-2 py-2 text-center text-xs font-semibold border-r min-w-[56px] ${isWeekend(date) ? 'bg-blue-50 text-blue-700 border-blue-100' : 'bg-gray-50 text-gray-700 border-gray-200'
                         }`}
                       >
-                        {getDayName(date)}
+                        <div className="flex flex-col items-center leading-4">
+                          <span className="text-[10px] uppercase">{getDayName(date)}</span>
+                          <span className="text-xs font-bold">{formatDate(date)}</span>
+                        </div>
                       </th>
                     ))}
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40">
-                      Stats
-                    </th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-green-800 border-l-2 border-gray-200 bg-green-50">Presents</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-red-800 border-l border-gray-200 bg-red-50">Absents</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-purple-800 border-l border-gray-200 bg-purple-50">Lates</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-blue-800 border-l border-gray-200 bg-blue-50">Average</th>
                   </tr>
-                  <tr className="bg-gradient-to-br from-blue-400 to-purple-500">
-                    <th className="sticky left-0 z-20 bg-gradient-to-br from-blue-400 to-purple-500 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20">
-                      Name / Code
-                    </th>
-                    {dateRange.map((date, idx) => (
-                      <th 
-                        key={idx} 
-                        className={`px-2 py-2 text-center text-xs font-semibold text-white border-r border-white/20 ${
-                          isWeekend(date) ? 'bg-blue-600' : ''
-                        }`}
-                      >
-                        {formatDate(date)}
-                      </th>
-                    ))}
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40">
-                      P/A/L
-                    </th>
-                  </tr>
+
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {employees.length === 0 ? (
@@ -665,14 +698,25 @@ export default function AttendanceManagement() {
                       const stats = calculateStats(employeeId);
                       return (
                         <tr key={employee.id || empIdx} className="hover:bg-gray-50">
-                          <td className="sticky left-0 z-10 bg-white px-4 py-3 border-r border-gray-200">
-                            <div>
-                              <p className="font-medium text-gray-800 text-xs">
-                                {employee.full_name || employee.user_email}
-                              </p>
-                              {employee.employee_code && (
-                                <p className="text-xs text-gray-500">{employee.employee_code}</p>
+                          <td className="sticky left-0 z-10 bg-white px-4 py-3 border-r border-gray-200 min-w-[220px] w-[220px]">
+                            <div className="flex items-center gap-3">
+                              {getAvatarUrl(employee) ? (
+                                <img
+                                  src={getAvatarUrl(employee)}
+                                  alt={employee.full_name || 'Profile'}
+                                  className="w-8 h-8 rounded-full object-cover border"
+                                />
+                              ) : (
+                                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-semibold border">
+                                  {getInitials(employee.full_name || employee.user_email)}
+                                </div>
                               )}
+                              <div className="leading-tight">
+                                <p className="font-medium text-gray-800 text-xs">{employee.full_name || employee.user_email}</p>
+                                {employee.employee_code && (
+                                  <p className="text-[11px] text-gray-500">ID: {employee.employee_code}</p>
+                                )}
+                              </div>
                             </div>
                           </td>
                           {dateRange.map((date, dateIdx) => {
@@ -707,8 +751,14 @@ export default function AttendanceManagement() {
                                 } ${attendance?.is_late ? 'border-l-4 border-l-red-500' : ''}`}
                                 title={tooltipText}
                               >
-                                <div className="relative">
-                                  {weekend && !attendance ? 'Off' : symbol}
+                                <div className="relative flex items-center justify-center">
+                                  {weekend && !attendance ? (
+                                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-200 text-blue-700">
+                                      <Calendar className="w-4 h-4" />
+                                    </span>
+                                  ) : (
+                                    symbol
+                                  )}
                                   {attendance?.is_late && (
                                     <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" title="Late"></span>
                                   )}
@@ -716,15 +766,10 @@ export default function AttendanceManagement() {
                               </td>
                             );
                           })}
-                          <td className="px-4 py-3 text-center border-l-2 border-gray-300">
-                            <div className="text-xs">
-                              <span className="text-green-600 font-semibold">{stats.present}</span>
-                              <span className="text-gray-400">/</span>
-                              <span className="text-red-600 font-semibold">{stats.absent}</span>
-                              <span className="text-gray-400">/</span>
-                              <span className="text-yellow-600 font-semibold">{stats.leave}</span>
-                            </div>
-                          </td>
+                          <td className="px-4 py-3 text-center border-l-2 border-gray-300 text-green-700 bg-green-50 font-semibold text-xs">{stats.present}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-red-700 bg-red-50 font-semibold text-xs">{stats.absent}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-purple-700 bg-purple-50 font-semibold text-xs">{stats.late}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-blue-700 bg-blue-50 font-semibold text-xs">{stats.average}%</td>
                         </tr>
                       );
                     })

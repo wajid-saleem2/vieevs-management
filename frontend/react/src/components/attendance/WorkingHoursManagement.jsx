@@ -352,9 +352,11 @@ export default function WorkingHoursManagement() {
             <div className="flex gap-3">
               <button
                 onClick={handleCreateTemplate}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all shadow"
+                className="flex items-center gap-2 px-4 py-2 bg-[#ffb634] text-white rounded-lg  transition-all shadow"
               >
-                <Plus className="w-5 h-5" />
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+                  <Plus className="w-5 h-5" />
+                </span>
                 Create Template
               </button>
               <button
@@ -405,7 +407,7 @@ export default function WorkingHoursManagement() {
 
                   {/* Time Display */}
                   <div className="grid grid-cols-2 gap-3 mb-4">
-                    <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-3">
+                    <div className="bg-gradient-to-br from-[#0071ef]/100 to-[#0071ef]/200 rounded-lg p-3">
                       <div className="flex items-center gap-2 mb-1">
                         <Sun className="w-4 h-4 text-orange-600" />
                         <span className="text-xs font-medium text-orange-800">Start</span>
@@ -413,7 +415,7 @@ export default function WorkingHoursManagement() {
                       <p className="text-lg font-bold text-orange-900">{template.working_start_time}</p>
                     </div>
 
-                    <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-lg p-3">
+                    <div className="bg-gradient-to-br from-[#ffb749]/100 to-[#ffb749]/200 rounded-lg p-3">
                       <div className="flex items-center gap-2 mb-1">
                         <Moon className="w-4 h-4 text-indigo-600" />
                         <span className="text-xs font-medium text-indigo-800">End</span>
@@ -467,7 +469,7 @@ export default function WorkingHoursManagement() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleViewEmployees(template)}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200 transition-colors"
+                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#0073f4] text-white text-sm rounded-lg  transition-colors"
                       title="View assigned employees"
                     >
                       <Eye className="w-4 h-4" />
@@ -475,7 +477,7 @@ export default function WorkingHoursManagement() {
                     </button>
                     <button
                       onClick={() => handleAssignEmployees(template)}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-green-100 text-green-700 text-sm rounded-lg hover:bg-green-200 transition-colors"
+                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#ffb634] text-sm rounded-lg text-white transition-colors"
                       title="Assign employees"
                     >
                       <UserPlus className="w-4 h-4" />
@@ -520,7 +522,7 @@ export default function WorkingHoursManagement() {
 
         {/* Template Create/Edit Modal */}
         {showTemplateModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
               <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
                 <h2 className="text-xl font-bold text-gray-900">
@@ -649,8 +651,8 @@ export default function WorkingHoursManagement() {
                         onClick={() => toggleDay(day)}
                         className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                           templateForm.working_days.includes(day)
-                            ? 'bg-blue-600 text-white hover:bg-blue-700'
-                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                          ? 'bg-[#0073f4] text-white '
+                          : 'bg-gray-200 text-gray-700'
                         }`}
                       >
                         {day}
@@ -686,7 +688,7 @@ export default function WorkingHoursManagement() {
                 </button>
                 <button
                   onClick={handleSaveTemplate}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#FFB502] text-white rounded-lg transition-colors"
                 >
                   <Save className="w-4 h-4" />
                   {selectedTemplate ? 'Update Template' : 'Create Template'}
@@ -749,7 +751,7 @@ function AssignEmployeesModal({ template, employees, onClose, onAssign }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         <div className="bg-white border-b px-6 py-4 flex justify-between items-center">
           <div>
@@ -840,7 +842,7 @@ function AssignEmployeesModal({ template, employees, onClose, onAssign }) {
           <button
             onClick={() => onAssign(selectedEmployees)}
             disabled={selectedEmployees.length === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-4 py-2 bg-[#ffb502] text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <UserPlus className="w-4 h-4" />
             Assign {selectedEmployees.length > 0 && `(${selectedEmployees.length})`}
@@ -885,7 +887,7 @@ function ViewEmployeesModal({ template, onClose, onRemove, onRefresh }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         <div className="bg-white border-b px-6 py-4 flex justify-between items-center">
           <div>
