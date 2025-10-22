@@ -43,7 +43,7 @@ def generate_employee_code():
     else:
         new_number = 1
 
-    return f'VEE-{new_number:03d}'
+    return f'VEE-{new_number:02d}'
 
 
 class User(AbstractUser):
