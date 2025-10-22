@@ -627,10 +627,10 @@ export default function AttendanceSheet({ manualEntry = false }) {
                         </div>
                       </th>
                     ))}
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-green-800 border-l-2 border-gray-200 bg-green-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '192px', zIndex: 20, minWidth: '64px', width: '64px' }}>Presents</th>
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-red-800 border-l border-gray-200 bg-red-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '128px', zIndex: 20, minWidth: '64px', width: '64px' }}>Absents</th>
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-purple-800 border-l border-gray-200 bg-purple-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '64px', zIndex: 20, minWidth: '64px', width: '64px' }}>Lates</th>
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-blue-800 border-l border-gray-200 bg-blue-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: 0, zIndex: 20, minWidth: '64px', width: '64px' }}>Average</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-green-800 border-l-2 border-gray-200 bg-green-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '235px', zIndex: 20, }}>Presents</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-red-800 border-l border-gray-200 bg-red-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '150px', zIndex: 20, }}>Absents</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-purple-800 border-l border-gray-200 bg-purple-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '85px', zIndex: 20, }}>Lates</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-blue-800 border-l border-gray-200 bg-blue-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: 0, zIndex: 20, }}>Average</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 transition-opacity duration-200" style={{ opacity: dataLoading ? 0.5 : 1 }}>
@@ -728,10 +728,10 @@ export default function AttendanceSheet({ manualEntry = false }) {
                               </td>
                             );
                           })}
-                          <td className="px-4 py-3 text-center border-l-2 border-gray-300 text-green-700 bg-green-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '192px', zIndex: 10, minWidth: '64px', width: '64px' }}>{stats.present}</td>
-                          <td className="px-4 py-3 text-center border-l border-gray-200 text-red-700 bg-red-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '128px', zIndex: 10, minWidth: '64px', width: '64px' }}>{stats.absent}</td>
-                          <td className="px-4 py-3 text-center border-l border-gray-200 text-purple-700 bg-purple-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '64px', zIndex: 10, minWidth: '64px', width: '64px' }}>{stats.late}</td>
-                          <td className="px-4 py-3 text-center border-l border-gray-200 text-blue-700 bg-blue-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: 0, zIndex: 10, minWidth: '64px', width: '64px' }}>{stats.average}%</td>
+                          <td className="px-4 py-3 text-center border-l-2 border-gray-300 text-green-700 bg-green-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '235px', zIndex: 20, }}>{stats.present}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-red-700 bg-red-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '150px', zIndex: 20, }}>{stats.absent}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-purple-700 bg-purple-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '85px', zIndex: 20, }}>{stats.late}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-blue-700 bg-blue-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: 0, zIndex: 20, }}>{stats.average}%</td>
                         </tr>
                       );
                     })
