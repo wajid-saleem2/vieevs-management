@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 import API from '../../api.config';
 import { 
   Calendar, 
@@ -22,7 +21,6 @@ export default function AttendanceSheet({ manualEntry = false }) {
   const params = new URLSearchParams(location.search);
   const manualParam = params.get('manual');
   const manualEnabled = manualEntry || manualParam === '1' || manualParam === 'true';
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [attendanceData, setAttendanceData] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -197,15 +195,7 @@ export default function AttendanceSheet({ manualEntry = false }) {
     return `${startMonth} - ${endMonth} ${selectedYear}`;
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
+
 
   const getAttendanceForDate = (employeeId, date) => {
     // Build local YYYY-MM-DD to avoid timezone shifts
@@ -409,33 +399,17 @@ export default function AttendanceSheet({ manualEntry = false }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed(v => !v)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <p className="text-lg text-gray-600">Loading attendance sheet...</p>
           </div>
-        </main>
-      </div>
+
     );
   }
 
   return (
-    <div className="h-screen flex bg-gray-100 overflow-hidden">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <NavBar
-          onMenuToggle={() => setCollapsed(v => !v)}
-          collapsed={collapsed}
-          user={user}
-          onLogout={handleLogout}
-        />
+    <main >
+
 
         <div className="flex-1 overflow-y-auto p-8">
           {/* Header */}
@@ -836,7 +810,6 @@ export default function AttendanceSheet({ manualEntry = false }) {
             </div>
           )} */}
         </div>
-      </main>
-    </div>
+    </main>
   );
 }

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 import API from '../../api.config';
 import { 
   FolderKanban, 
@@ -95,16 +94,6 @@ export default function ProjectDetails() {
       });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
     }
   };
 
@@ -336,34 +325,16 @@ export default function ProjectDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed(v => !v)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <p className="text-lg text-gray-600">Loading project details...</p>
-          </div>
-        </main>
       </div>
     );
   }
 
   if (error || !project) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed(v => !v)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <FolderKanban className="w-16 h-16 text-gray-400 mx-auto mb-4" />
@@ -376,8 +347,7 @@ export default function ProjectDetails() {
               </button>
             </div>
           </div>
-        </main>
-      </div>
+
     );
   }
 
@@ -408,15 +378,7 @@ export default function ProjectDetails() {
     : tasks);
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed(v => !v)}
-          collapsed={collapsed}
-          user={user}
-          onLogout={handleLogout}
-        />
+
 
         <div className="p-8">
           {/* Header with Back Button */}
@@ -734,8 +696,7 @@ export default function ProjectDetails() {
               </table>
             </div>
           </div>
-        </div>
-      </main>
+
 
       {/* Assign Task Modal */}
       {showAssignTaskModal && (

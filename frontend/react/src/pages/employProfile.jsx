@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import API from "../api.config";
-import Sidebar from "../components/sideBar/sideBar";
-import NavBar from "../components/navbar/navBar";
+
 import { ArrowLeft, Mail, Phone, MapPin, Building2, Calendar, User, CreditCard, Eye, Download, Briefcase, FileText } from "lucide-react";
 
 const ViewProfile = () => {
@@ -11,7 +10,6 @@ const ViewProfile = () => {
   const [employee, setEmployee] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [collapsed, setCollapsed] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [activeTab, setActiveTab] = useState("personal");
 
@@ -47,32 +45,15 @@ const ViewProfile = () => {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
+
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed((v) => !v)}
-            collapsed={collapsed}
-            user={currentUser}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <p className="text-lg text-gray-600">Loading profile...</p>
           </div>
-        </main>
-      </div>
+
     );
   }
 
@@ -80,14 +61,7 @@ const ViewProfile = () => {
     const isHROrAdmin = currentUser?.role === 'HR' || currentUser?.is_superuser;
     
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed((v) => !v)}
-            collapsed={collapsed}
-           
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <p className="text-red-600 text-lg mb-4">{error}</p>
@@ -107,8 +81,7 @@ const ViewProfile = () => {
                 </button>
               )}
             </div>
-          </div>
-        </main>
+
       </div>
     );
   }
@@ -120,15 +93,7 @@ const ViewProfile = () => {
   const isViewingOwnProfile = !id; // If no ID in URL, viewing own profile
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed((v) => !v)}
-          collapsed={collapsed}
-          user={currentUser}
 
-        />
         
         <div className="p-8">
           {/* Header */}
@@ -326,8 +291,7 @@ const ViewProfile = () => {
               )}
             </div>
           </div>
-        </div>
-      </main>
+
     </div>
   );
 };

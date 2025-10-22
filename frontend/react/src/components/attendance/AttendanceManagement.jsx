@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { 
   Calendar, 
@@ -20,7 +18,6 @@ import Swal from 'sweetalert2';
 
 export default function AttendanceManagement() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [attendanceData, setAttendanceData] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -185,15 +182,6 @@ export default function AttendanceManagement() {
     return `${startMonth} - ${endMonth} ${selectedYear}`;
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
 
 const getAttendanceForDate = (employeeId, date) => {
   // date is a JS Date object, but attendanceData uses 'YYYY-MM-DD' strings
@@ -495,33 +483,18 @@ const getAttendanceForDate = (employeeId, date) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed(!collapsed)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          </div>
-        </main>
+
       </div>
     );
   }
 
   return (
-    <div className="h-screen flex bg-gray-100 overflow-hidden">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <NavBar
-          onMenuToggle={() => setCollapsed(!collapsed)}
-          collapsed={collapsed}
-          user={user}
-          onLogout={handleLogout}
-        />
+
+    <main className="">
+
 
         <div className="flex-1 overflow-y-auto p-8">
           {/* Header */}
@@ -939,6 +912,6 @@ User ID,Name,Date,First,Last,VerifyMode
 
         
       </main>
-    </div>
+
   );
 }

@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { Eye, Edit2, UserPlus, UserX, UserCheck, Search, Plus, SlidersHorizontal } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 export default function EmployDetails() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -66,15 +63,7 @@ export default function EmployDetails() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
+
 
   const handleViewDetails = (employee) => {
     // Navigate to employee profile page
@@ -178,14 +167,6 @@ export default function EmployDetails() {
   const paginatedEmployees = filteredEmployees.slice(startIndex, endIndex);
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed((v) => !v)}
-          collapsed={collapsed}
-          user={user}
-        />
         <div className="p-8">
           {/* Header */}
           <div className="flex justify-between items-center mb-6">
@@ -499,8 +480,7 @@ export default function EmployDetails() {
               </div>
             </div>
           )}
-        </div>
-      </main>
+
 
       {/* Create Employee Modal */}
       {showCreateModal && (

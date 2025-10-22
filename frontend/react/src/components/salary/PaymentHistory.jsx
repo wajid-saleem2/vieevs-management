@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { 
   DollarSign, 
@@ -19,7 +17,6 @@ import Swal from 'sweetalert2';
 
 export default function PaymentHistory() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,10 +62,6 @@ export default function PaymentHistory() {
     }
   };
 
-  const handleLogout = () => {
-    API.logout();
-    navigate('/login');
-  };
 
   const handleViewDetails = (payment) => {
     setSelectedPayment(payment);
@@ -87,31 +80,21 @@ export default function PaymentHistory() {
 
   if (loading) {
     return (
-      <div className="flex h-screen bg-gray-100">
-        <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-        <div className="flex-1 flex flex-col overflow-visible">
-          <NavBar user={user} handleLogout={handleLogout} />
+
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-green-500 mx-auto"></div>
               <p className="mt-4 text-gray-600">Loading payment history...</p>
             </div>
-          </div>
-        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen bg-gray-100">
-      <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
+
       
-      <div className="flex-1 flex flex-col overflow-visible">
-        <NavBar 
-                    onMenuToggle={() => setCollapsed(v => !v)}
-                    collapsed={collapsed}   
-        
-        user={user} handleLogout={handleLogout} />
+    <div className="flex-1 flex flex-col overflow-visible">
+
         
         <main className="flex-1 overflow-y-auto bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
           {/* Header */}
@@ -249,8 +232,7 @@ export default function PaymentHistory() {
               </table>
             </div>
           </div>
-        </main>
-      </div>
+      </main>
 
       {/* Payment Details Modal */}
       {showDetailsModal && selectedPayment && (

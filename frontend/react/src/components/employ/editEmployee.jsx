@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 import API from '../../api.config';
 import { ArrowLeft, Save, X, User2Icon, Contact, Banknote, ClipboardCheck, FileUp, CheckCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -9,7 +8,6 @@ import Swal from 'sweetalert2';
 export default function EditEmployee() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -117,15 +115,7 @@ export default function EditEmployee() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
+
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -228,34 +218,14 @@ export default function EditEmployee() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed((v) => !v)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
           <div className="flex-1 flex items-center justify-center">
             <p className="text-lg text-gray-600">Loading employee data...</p>
           </div>
-        </main>
-      </div>
+
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed((v) => !v)}
-          collapsed={collapsed}
-          user={user}
-          onLogout={handleLogout}
-        />
-        
         <div className="p-8">
           {/* Header */}
           <div className="mb-6">
@@ -707,8 +677,7 @@ export default function EditEmployee() {
               </div>
             </div>
           </form>
-        </div>
-      </main>
+
     </div>
   );
 }

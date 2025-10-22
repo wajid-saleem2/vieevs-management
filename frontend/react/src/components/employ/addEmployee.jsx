@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 import { useNavigate } from 'react-router-dom';
 
 export default function AddEmployee() {
-  const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -39,10 +37,7 @@ export default function AddEmployee() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar onMenuToggle={() => setCollapsed((v) => !v)} collapsed={collapsed} />
+
         <div className="p-8 ">
           <h1 className="font-bold px-4">Create Account</h1>
           <div className="max-w-3xl mx-auto mt-6 bg-white p-6  shadow">
@@ -113,9 +108,7 @@ export default function AddEmployee() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }

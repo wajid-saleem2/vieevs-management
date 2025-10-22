@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { FolderKanban, Plus, X, Trash2, Edit, Eye } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 export default function ProjectManagement() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [projects, setProjects] = useState([]);
   const [teams, setTeams] = useState([]);
@@ -81,15 +78,6 @@ export default function ProjectManagement() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
 
   const handleCreateProject = async (e) => {
     e.preventDefault();
@@ -241,33 +229,15 @@ export default function ProjectManagement() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed(v => !v)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <p className="text-lg text-gray-600">Loading projects...</p>
-          </div>
-        </main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed(v => !v)}
-          collapsed={collapsed}
-          user={user}
-          onLogout={handleLogout}
-        />
+
 
         <div className="p-8">
           {/* Header */}
@@ -393,9 +363,7 @@ export default function ProjectManagement() {
               <FolderKanban className="w-16 h-16 text-gray-400 mx-auto mb-4" />
               <p className="text-gray-500 text-lg">No projects found</p>
             </div>
-          )}
-        </div>
-      </main>
+      )}
 
       {/* Create Project Modal */}
       {showCreateModal && (

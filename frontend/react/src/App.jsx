@@ -17,6 +17,7 @@ import AttendanceSheet from "./components/attendance/AttendanceSheet";
 import WorkingHoursManagement from "./components/attendance/WorkingHoursManagement";
 import SalaryManagement from "./components/salary/SalaryManagement";
 import PaymentHistory from "./components/salary/PaymentHistory";
+import Layout from "./components/layout/Layout";
 function App() {
   return (
     <>
@@ -35,143 +36,31 @@ function App() {
         />
         
         {/* Protected Routes (require authentication AND profile completion) */}
-        <Route 
-          path="/dashboard" 
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/form" 
-          element={
-            <ProtectedRoute>
-              <FormComponent />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/employDetails" 
+        <Route
           element={
             <ProtectedRoute requireProfileCompletion={true}>
-              <EmployDetails />
+              <Layout />
             </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/taskMangement" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <TaskMangement />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/employee/:id" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <ViewProfile />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/employee/edit/:id" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <EditEmployee />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/my-profile" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <ViewProfile />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/teams" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <TeamManagement />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/projects" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <ProjectManagement />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/project/:id" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <ProjectDetails />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/tasks" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <TodoList />
-            </ProtectedRoute>
-          } 
-        />
-        {/* <Route 
-          path="/attendance" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <AttendanceSheet />
-            </ProtectedRoute>
-          } 
-        /> */}
-        <Route 
-          path="/attendance/manage" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <AttendanceManagement />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/attendance/sheet" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <AttendanceSheet />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/attendance/working-hours" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <WorkingHoursManagement />
-            </ProtectedRoute>
-          } 
-        />
-
-           <Route 
-          path="/salary" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <SalaryManagement />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/payment-history" 
-          element={
-            <ProtectedRoute requireProfileCompletion={true}>
-              <PaymentHistory />
-            </ProtectedRoute>
-          } 
-        />
+          }
+        >
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/form" element={<FormComponent />} />
+          <Route path="/employDetails" element={<EmployDetails />} />
+          <Route path="/taskMangement" element={<TaskMangement />} />
+          <Route path="/employee/:id" element={<ViewProfile />} />
+          <Route path="/employee/edit/:id" element={<EditEmployee />} />
+          <Route path="/my-profile" element={<ViewProfile />} />
+          <Route path="/teams" element={<TeamManagement />} />
+          <Route path="/projects" element={<ProjectManagement />} />
+          <Route path="/project/:id" element={<ProjectDetails />} />
+          <Route path="/tasks" element={<TodoList />} />
+          {/* <Route path="/attendance" element={<AttendanceSheet />} /> */}
+          <Route path="/attendance/manage" element={<AttendanceManagement />} />
+          <Route path="/attendance/sheet" element={<AttendanceSheet />} />
+          <Route path="/attendance/working-hours" element={<WorkingHoursManagement />} />
+          <Route path="/salary" element={<SalaryManagement />} />
+          <Route path="/payment-history" element={<PaymentHistory />} />
+        </Route>
         {/* Catch all - redirect to login */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

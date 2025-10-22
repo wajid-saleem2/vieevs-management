@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 import SalaryPaymentModal from './SalaryPaymentModal';
 import API from '../../api.config';
 import { 
@@ -24,7 +23,6 @@ import Swal from 'sweetalert2';
 
 export default function SalaryManagement() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [salaries, setSalaries] = useState([]);
   const [breakdown, setBreakdown] = useState(null);
@@ -74,15 +72,6 @@ export default function SalaryManagement() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
 
   const handleCalculateAll = async () => {
     const result = await Swal.fire({
@@ -220,20 +209,11 @@ export default function SalaryManagement() {
 
   if (loading) {
     return (
-      <div className="flex h-screen bg-gray-100">
-        <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-        <div className="flex-1 flex flex-col overflow-visible">
-          <NavBar 
-          onMenuToggle={() => setCollapsed(v => !v)}
-          collapsed={collapsed}
-          user={user}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
               <p className="mt-4 text-gray-600">Loading salary data...</p>
-            </div>
-          </div>
         </div>
       </div>
     );
@@ -241,13 +221,9 @@ export default function SalaryManagement() {
 
   return (
     <div className="flex h-screen bg-gray-100">
-      <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
       
       <div className="flex-1 flex flex-col overflow-visible">
-        <NavBar 
-                    onMenuToggle={() => setCollapsed(v => !v)}
-                    collapsed={collapsed} 
-        user={user} handleLogout={handleLogout} />
+
         
         <main className="flex-1 overflow-y-auto bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
           {/* Header */}

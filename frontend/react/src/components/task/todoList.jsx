@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { ListTodo, Plus, X, CheckCircle2, Circle, Clock, Trash2, Edit2 } from 'lucide-react';
 
 export default function TodoList() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -64,15 +61,7 @@ export default function TodoList() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
+
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
@@ -188,33 +177,16 @@ export default function TodoList() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed(v => !v)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <p className="text-lg text-gray-600">Loading tasks...</p>
           </div>
-        </main>
-      </div>
+
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed(v => !v)}
-          collapsed={collapsed}
-          user={user}
-          onLogout={handleLogout}
-        />
+
 
         <div className="p-8">
           {/* Header */}
@@ -432,8 +404,7 @@ export default function TodoList() {
               </table>
             </div>
           </div>
-        </div>
-      </main>
+
 
       {/* Create Task Modal */}
       {showCreateModal && (

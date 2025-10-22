@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
 import API from '../../api.config';
 import { Users, Plus, X, UserPlus, Trash2, Eye, Edit } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 export default function TeamManagement() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [teams, setTeams] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -78,15 +75,7 @@ export default function TeamManagement() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
+
 
   const handleCreateTeam = async (e) => {
     e.preventDefault();
@@ -322,33 +311,16 @@ export default function TeamManagement() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed(v => !v)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <p className="text-lg text-gray-600">Loading teams...</p>
           </div>
-        </main>
-      </div>
+
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed(v => !v)}
-          collapsed={collapsed}
-          user={user}
-          onLogout={handleLogout}
-        />
+
 
         <div className="p-8">
           {/* Header */}
@@ -450,8 +422,7 @@ export default function TeamManagement() {
               <p className="text-gray-500 text-lg">No teams found</p>
             </div>
           )}
-        </div>
-      </main>
+
 
       {/* Create Team Modal */}
       {showCreateModal && (

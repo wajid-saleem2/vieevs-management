@@ -1,11 +1,9 @@
  import { useEffect, useState } from 'react';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
 
 export default function TaskMangement() {
-  const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [employees, setEmployees] = useState([]);
@@ -113,10 +111,7 @@ export default function TaskMangement() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar onMenuToggle={() => setCollapsed((v) => !v)} collapsed={collapsed} />
+
         <div className="p-8">
           <h1 className="font-bold px-4 text-2xl">Task Management</h1>
           <div className="max-w-3xl mx-auto mt-6 bg-white p-6 rounded-lg shadow">
@@ -249,7 +244,6 @@ export default function TaskMangement() {
             )}
           </div>
         </div>
-      </main>
-    </div>
+
   );
 }

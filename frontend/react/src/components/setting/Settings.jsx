@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 
 export default function Setting() {
-  const [collapsed, setCollapsed] = useState(false);
 
   const [appearance, setAppearance] = useState('Light');
   const [language, setLanguage] = useState('English');
@@ -53,10 +51,6 @@ export default function Setting() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-100 flex">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar onMenuToggle={() => setCollapsed((v) => !v)} collapsed={collapsed} />
         <div className="p-6">
           <div className="max-w-3xl mx-auto bg-white rounded-xl shadow border border-gray-100 overflow-hidden">
             <Row
@@ -115,7 +109,6 @@ export default function Setting() {
             />
           </div>
         </div>
-      </main>
-    </div>
+
   );
 }

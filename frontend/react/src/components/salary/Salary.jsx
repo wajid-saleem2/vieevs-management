@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 import API from '../../api.config';
 import { Banknote, Calendar, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 
 export default function Salary() {
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [employees, setEmployees] = useState([]);
   const [attendanceData, setAttendanceData] = useState([]);
@@ -298,14 +296,6 @@ export default function Salary() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed(v => !v)}
-          collapsed={collapsed}
-          user={user}
-        />
         <div className="p-8">
           <div className="flex justify-between items-center mb-6">
             <div>
@@ -515,7 +505,6 @@ export default function Salary() {
             </div>
           )}
         </div>
-      </main>
-    </div>
+
   );
 }
