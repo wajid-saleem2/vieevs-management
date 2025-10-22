@@ -43,7 +43,12 @@ export default function AttendanceManagement() {
   
   const [markForm, setMarkForm] = useState({
     employee: '',
-    date: new Date().toISOString().split('T')[0],
+    // Use local YYYY-MM-DD to avoid timezone rollovers
+    date: (() => {
+      const d = new Date();
+      const pad = n => n.toString().padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    })(),
     attendance_type: 'Present',
     check_in_time: '',
     check_out_time: '',
@@ -443,19 +448,51 @@ const getAttendanceForDate = (employeeId, date) => {
   const handleMarkAttendance = async (e) => {
     e.preventDefault();
     setError('');
-
     try {
-      await API.createAttendance(markForm);
-      
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: 'Attendance marked successfully',
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true,
-      });
+      // Normalize date to local YYYY-MM-DD
+      const pad = n => n.toString().padStart(2, '0');
+      let dateStr = markForm.date;
+      // If it's a Date object, format it
+      if (dateStr instanceof Date) {
+        dateStr = `${dateStr.getFullYear()}-${pad(dateStr.getMonth() + 1)}-${pad(dateStr.getDate())}`;
+      } else if (typeof dateStr === 'string' && dateStr.includes('T')) {
+        const dt = new Date(dateStr);
+        dateStr = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+      }
+
+      const payload = { ...markForm, date: dateStr };
+
+      // Check if an attendance already exists for this employee+date
+      const empId = Number(markForm.employee);
+      const existing = getAttendanceForDate(empId, new Date(dateStr));
+
+      if (existing && existing.id) {
+        // Update existing record
+        await API.updateAttendance(existing.id, payload);
+
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: 'Attendance updated successfully',
+          showConfirmButton: false,
+          timer: 2000,
+          timerProgressBar: true,
+        });
+      } else {
+        // Create new record
+        await API.createAttendance(payload);
+
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: 'Attendance marked successfully',
+          showConfirmButton: false,
+          timer: 2000,
+          timerProgressBar: true,
+        });
+      }
 
       setShowMarkModal(false);
       resetMarkForm();
@@ -467,9 +504,11 @@ const getAttendanceForDate = (employeeId, date) => {
   };
 
   const resetMarkForm = () => {
+    const d = new Date();
+    const pad = n => n.toString().padStart(2, '0');
     setMarkForm({
       employee: '',
-      date: new Date().toISOString().split('T')[0],
+      date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
       attendance_type: 'Present',
       check_in_time: '',
       check_out_time: '',
@@ -922,7 +961,7 @@ User ID,Name,Date,First,Last,VerifyMode
         )}
 
         {/* Manual Entry Modal */}
-        {showMarkModal && (
+        {/* {showMarkModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
               <div className="p-6 border-b border-gray-200">
@@ -1041,7 +1080,7 @@ User ID,Name,Date,First,Last,VerifyMode
               </form>
             </div>
           </div>
-        )}
+        )} */}
       </main>
     </div>
   );
