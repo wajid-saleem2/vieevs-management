@@ -356,9 +356,9 @@ export default function AttendanceSheet() {
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
+    <div className="h-screen flex bg-gray-100 overflow-hidden">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col overflow-hidden">
         <NavBar
           onMenuToggle={() => setCollapsed(v => !v)}
           collapsed={collapsed}
@@ -366,7 +366,7 @@ export default function AttendanceSheet() {
           onLogout={handleLogout}
         />
 
-        <div className="p-8">
+        <div className="flex-1 overflow-y-auto p-8">
           {/* Header */}
           <div className="flex justify-between items-center mb-6">
             <div>
@@ -489,7 +489,7 @@ export default function AttendanceSheet() {
           </div>
 
           {/* Attendance Sheet */}
-          <div className="bg-white rounded-lg shadow overflow-hidden relative">
+          <div className="bg-white rounded-lg shadow relative" style={{ maxWidth: '100%', overflow: 'hidden' }}>
             {/* Data Loading Overlay */}
             {dataLoading && (
               <div className="absolute inset-0 bg-white/70 backdrop-blur-sm z-30 flex items-center justify-center">
@@ -500,12 +500,12 @@ export default function AttendanceSheet() {
               </div>
             )}
             
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
+            <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
+              <table className="border-collapse text-sm" style={{ width: 'max-content', minWidth: '100%' }}>
                 <thead>
                   {/* Days of week */}
                   <tr className="bg-gradient-to-br from-blue-500 to-purple-600">
-                    <th className="sticky left-0 z-20 bg-gradient-to-br from-blue-500 to-purple-600 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20">
+                    <th className="bg-gradient-to-br from-blue-500 to-purple-600 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20" style={{ position: 'sticky', left: 0, zIndex: 30 }}>
                       Employee
                     </th>
                     {dateRange.map((date, idx) => (
@@ -518,13 +518,13 @@ export default function AttendanceSheet() {
                         {getDayName(date)}
                       </th>
                     ))}
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40">
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40" style={{ position: 'sticky', right: 0, zIndex: 30, background: 'linear-gradient(to right, rgb(59 130 246), rgb(147 51 234))' }}>
                       Stats
                     </th>
                   </tr>
                   {/* Dates */}
                   <tr className="bg-gradient-to-br from-blue-400 to-purple-500">
-                    <th className="sticky left-0 z-20 bg-gradient-to-br from-blue-400 to-purple-500 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20">
+                    <th className="bg-gradient-to-br from-blue-400 to-purple-500 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20" style={{ position: 'sticky', left: 0, zIndex: 20 }}>
                       Name / Code
                     </th>
                     {dateRange.map((date, idx) => (
@@ -537,7 +537,7 @@ export default function AttendanceSheet() {
                         {formatDate(date)}
                       </th>
                     ))}
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40">
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40" style={{ position: 'sticky', right: 0, zIndex: 20, background: 'linear-gradient(to right, rgb(96 165 250), rgb(167 139 250))' }}>
                       P/A/L
                     </th>
                   </tr>
@@ -556,7 +556,7 @@ export default function AttendanceSheet() {
                       const stats = calculateStats(employeeId);
                       return (
                         <tr key={employee.id || empIdx} className="hover:bg-gray-50">
-                          <td className="sticky left-0 z-10 bg-white px-4 py-3 border-r border-gray-200">
+                          <td className="bg-white px-4 py-3 border-r border-gray-200" style={{ position: 'sticky', left: 0, zIndex: 10 }}>
                             <div>
                               <p className="font-medium text-gray-800 text-xs">
                                 {employee.full_name || employee.user_email}
@@ -616,7 +616,7 @@ export default function AttendanceSheet() {
                               </td>
                             );
                           })}
-                          <td className="px-4 py-3 text-center border-l-2 border-gray-300">
+                          <td className="px-4 py-3 text-center border-l-2 border-gray-300 bg-white" style={{ position: 'sticky', right: 0, zIndex: 10 }}>
                             <div className="text-xs">
                               <span className="text-green-600 font-semibold">{stats.present}</span>
                               <span className="text-gray-400">/</span>

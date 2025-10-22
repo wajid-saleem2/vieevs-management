@@ -493,9 +493,9 @@ export default function AttendanceManagement() {
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
+    <div className="h-screen flex bg-gray-100 overflow-hidden">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col overflow-hidden">
         <NavBar
           onMenuToggle={() => setCollapsed(!collapsed)}
           collapsed={collapsed}
@@ -503,7 +503,7 @@ export default function AttendanceManagement() {
           onLogout={handleLogout}
         />
 
-        <div className="p-8">
+        <div className="flex-1 overflow-y-auto p-8">
           {/* Header */}
           <div className="flex justify-between items-start mb-6">
             <div>
@@ -596,7 +596,7 @@ export default function AttendanceManagement() {
           </div>
 
           {/* Attendance Sheet */}
-          <div className="bg-white rounded-lg shadow overflow-hidden relative">
+          <div className="bg-white rounded-lg shadow relative" style={{ maxWidth: '100%', overflow: 'hidden' }}>
             {dataLoading && (
               <div className="absolute inset-0 bg-white/70 backdrop-blur-sm z-30 flex items-center justify-center">
                 <div className="flex items-center gap-3 bg-white px-6 py-3 rounded-lg shadow-lg">
@@ -606,14 +606,14 @@ export default function AttendanceManagement() {
               </div>
             )}
             
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-sm border border-gray-200">
+            <div style={{ overflowX: 'auto', overflowY: 'visible', position: 'relative' }}>
+              <table className="border-collapse text-sm border border-gray-200" style={{ position: 'relative', width: 'max-content', minWidth: '100%' }}>
                 <thead>
                   {/* Colored week band header */}
                   <tr>
                     <th
-                      className="sticky left-0 z-20 text-left text-base md:text-lg font-extrabold px-4 py-2 text-white border-r border-white/20 min-w-[220px] w-[220px]"
-                      style={{ backgroundColor: '#0075f9' }}
+                      className="text-left text-base md:text-lg font-extrabold px-4 py-2 text-white border-r border-white/20 min-w-[220px] w-[220px]"
+                      style={{ backgroundColor: '#0075f9', position: 'sticky', left: 0, zIndex: 30 }}
                     >
                       Employees
                     </th>
@@ -629,14 +629,14 @@ export default function AttendanceManagement() {
                     ))}
                     <th
                       className="text-center text-base md:text-lg font-bold px-4 py-2 text-white"
-                      style={{ backgroundColor: '#0075f9' }}
+                      style={{ backgroundColor: '#0075f9', position: 'sticky', right: 0, zIndex: 30 }}
                       colSpan={4}
                     >
                       TOTAL
                     </th>
                   </tr>
                   <tr className="bg-white">
-                    <th className="sticky left-0 z-20 bg-white px-2 py-1.5 text-left text-xs font-semibold text-gray-700 border-r border-gray-200 min-w-[220px] w-[220px]">
+                    <th className="bg-white px-2 py-1.5 text-left text-xs font-semibold text-gray-700 border-r border-gray-200 min-w-[220px] w-[220px]" style={{ position: 'sticky', left: 0, zIndex: 20 }}>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={handlePreviousMonth}
@@ -678,10 +678,10 @@ export default function AttendanceManagement() {
                         </div>
                       </th>
                     ))}
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-green-800 border-l-2 border-gray-200 bg-green-50">Presents</th>
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-red-800 border-l border-gray-200 bg-red-50">Absents</th>
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-purple-800 border-l border-gray-200 bg-purple-50">Lates</th>
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-blue-800 border-l border-gray-200 bg-blue-50">Average</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-green-800 border-l-2 border-gray-200 bg-green-50" style={{ position: 'sticky', right: '192px', zIndex: 20 }}>Presents</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-red-800 border-l border-gray-200 bg-red-50" style={{ position: 'sticky', right: '128px', zIndex: 20 }}>Absents</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-purple-800 border-l border-gray-200 bg-purple-50" style={{ position: 'sticky', right: '64px', zIndex: 20 }}>Lates</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-blue-800 border-l border-gray-200 bg-blue-50" style={{ position: 'sticky', right: 0, zIndex: 20 }}>Average</th>
                   </tr>
 
                 </thead>
@@ -698,7 +698,7 @@ export default function AttendanceManagement() {
                       const stats = calculateStats(employeeId);
                       return (
                         <tr key={employee.id || empIdx} className="hover:bg-gray-50">
-                          <td className="sticky left-0 z-10 bg-white px-4 py-3 border-r border-gray-200 min-w-[220px] w-[220px]">
+                          <td className="bg-white px-4 py-3 border-r border-gray-200 min-w-[220px] w-[220px]" style={{ position: 'sticky', left: 0, zIndex: 10 }}>
                             <div className="flex items-center gap-3">
                               {getAvatarUrl(employee) ? (
                                 <img
@@ -766,10 +766,10 @@ export default function AttendanceManagement() {
                               </td>
                             );
                           })}
-                          <td className="px-4 py-3 text-center border-l-2 border-gray-300 text-green-700 bg-green-50 font-semibold text-xs">{stats.present}</td>
-                          <td className="px-4 py-3 text-center border-l border-gray-200 text-red-700 bg-red-50 font-semibold text-xs">{stats.absent}</td>
-                          <td className="px-4 py-3 text-center border-l border-gray-200 text-purple-700 bg-purple-50 font-semibold text-xs">{stats.late}</td>
-                          <td className="px-4 py-3 text-center border-l border-gray-200 text-blue-700 bg-blue-50 font-semibold text-xs">{stats.average}%</td>
+                          <td className="px-4 py-3 text-center border-l-2 border-gray-300 text-green-700 bg-green-50 font-semibold text-xs" style={{ position: 'sticky', right: '192px', zIndex: 10 }}>{stats.present}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-red-700 bg-red-50 font-semibold text-xs" style={{ position: 'sticky', right: '128px', zIndex: 10 }}>{stats.absent}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-purple-700 bg-purple-50 font-semibold text-xs" style={{ position: 'sticky', right: '64px', zIndex: 10 }}>{stats.late}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-blue-700 bg-blue-50 font-semibold text-xs" style={{ position: 'sticky', right: 0, zIndex: 10 }}>{stats.average}%</td>
                         </tr>
                       );
                     })
