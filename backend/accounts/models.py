@@ -28,19 +28,22 @@ def validate_iban(value):
 
 
 def generate_employee_code():
-    """Generate employee code: EMP-YYYY-###"""
-    current_year = datetime.now().year
+    """Generate employee code: VEE-###"""
+    # New format removes year: VEE-001, VEE-002, ...
     last_employee = Employee.objects.filter(
-        employee_code__startswith=f'EMP-{current_year}'
+        employee_code__startswith='VEE-'
     ).order_by('-employee_code').first()
-    
-    if last_employee:
-        last_number = int(last_employee.employee_code.split('-')[-1])
+
+    if last_employee and last_employee.employee_code:
+        try:
+            last_number = int(last_employee.employee_code.split('-')[-1])
+        except (ValueError, IndexError):
+            last_number = 0
         new_number = last_number + 1
     else:
         new_number = 1
-    
-    return f'EMP-{current_year}-{new_number:03d}'
+
+    return f'VEE-{new_number:03d}'
 
 
 class User(AbstractUser):
@@ -176,7 +179,7 @@ class Employee(models.Model):
     employee_code = models.CharField(
         max_length=20,
         unique=True,
-        help_text='Format: EMP-YYYY-###',
+        help_text='Format: VEE-##',
         blank=True,
         null=True
     )
