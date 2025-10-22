@@ -255,8 +255,6 @@ export default function AttendanceSheet({ manualEntry = false }) {
     const employeeAttendances = attendanceData.filter(att => {
       const attEmployeeId = att.employee?.id || att.employee || att.employee_id;
       if (attEmployeeId !== employeeId) return false;
-      
-      // Check if attendance date is within current month range (21st to 20th)
       const attDate = new Date(att.date);
       return attDate >= currentMonth.start && attDate <= currentMonth.end;
     });
@@ -264,8 +262,13 @@ export default function AttendanceSheet({ manualEntry = false }) {
     const present = employeeAttendances.filter(a => a.attendance_type === 'Present').length;
     const absent = employeeAttendances.filter(a => a.attendance_type === 'Absent').length;
     const leave = employeeAttendances.filter(a => a.attendance_type === 'Leave').length;
+    const late = employeeAttendances.filter(a => a.attendance_type === 'Present' && a.is_late).length;
 
-    return { present, absent, leave, total: employeeAttendances.length };
+    // Working days in the current visible range (exclude weekends)
+    const workingDays = (dateRange || []).reduce((acc, d) => acc + (isWeekend(d) ? 0 : 1), 0);
+    const average = workingDays > 0 ? Math.round((present / workingDays) * 100) : 0;
+
+    return { present, absent, leave, late, average, total: employeeAttendances.length };
   };
 
   const formatDate = (date) => {
@@ -279,6 +282,19 @@ export default function AttendanceSheet({ manualEntry = false }) {
   const isWeekend = (date) => {
     const day = date.getDay();
     return day === 0 || day === 6; // Sunday or Saturday
+  };
+
+  // Group dates into weeks for the colored WEEK-1..WEEK-N header
+  const buildWeekGroups = () => {
+    const groups = [];
+    let i = 0;
+    while (i < dateRange.length) {
+      const remaining = dateRange.length - i;
+      const span = Math.min(7, remaining);
+      groups.push({ span });
+      i += span;
+    }
+    return groups;
   };
 
   // Build and download CSV that mirrors the rendered table
@@ -567,45 +583,54 @@ export default function AttendanceSheet({ manualEntry = false }) {
             )}
             
             <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
-              <table className="border-collapse text-sm" style={{ width: 'max-content', minWidth: '100%' }}>
+              <table className="border-collapse text-sm border border-gray-200" style={{ width: 'max-content', minWidth: '100%', position: 'relative' }}>
                 <thead>
-                  {/* Days of week */}
-                  <tr className="bg-gradient-to-br from-blue-500 to-purple-600">
-                    <th className="bg-gradient-to-br from-blue-500 to-purple-600 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20" style={{ position: 'sticky', left: 0, zIndex: 30 }}>
-                      Employee
+                  {/* Colored week band header to match AttendanceManagement */}
+                  <tr>
+                    <th
+                      className="text-left text-base md:text-lg font-extrabold px-4 py-2 text-white border-r border-white/20 min-w-[220px] w-[220px]"
+                      style={{ backgroundColor: '#0075f9', position: 'sticky', left: 0, zIndex: 30 }}
+                    >
+                      Employees
                     </th>
-                    {dateRange.map((date, idx) => (
-                      <th 
-                        key={idx} 
-                        className={`px-2 py-2 text-center text-xs font-semibold text-white border-r border-white/20 min-w-[40px] ${
-                          isWeekend(date) ? 'bg-blue-700' : ''
-                        }`}
+                    {buildWeekGroups().map((g, i) => (
+                      <th
+                        key={i}
+                        colSpan={g.span}
+                        className="text-center text-base md:text-lg font-extrabold px-2 py-2 text-white"
+                        style={{ backgroundColor: i % 2 === 0 ? '#ffb634' : '#0075f9' }}
                       >
-                        {getDayName(date)}
+                        {`WEEK-${i + 1}`}
                       </th>
                     ))}
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40" style={{ position: 'sticky', right: 0, zIndex: 30, background: 'linear-gradient(to right, rgb(59 130 246), rgb(147 51 234))' }}>
-                      Stats
+                    <th
+                      className="text-center text-base md:text-lg font-bold px-4 py-2 text-white min-w-[256px] w-[256px]"
+                      style={{ backgroundColor: '#0075f9', position: 'sticky', right: 0, zIndex: 30, minWidth: '256px', width: '256px' }}
+                      colSpan={4}
+                    >
+                      TOTAL
                     </th>
                   </tr>
-                  {/* Dates */}
-                  <tr className="bg-gradient-to-br from-blue-400 to-purple-500">
-                    <th className="bg-gradient-to-br from-blue-400 to-purple-500 px-4 py-2 text-left text-xs font-semibold text-white border-r border-white/20" style={{ position: 'sticky', left: 0, zIndex: 20 }}>
+                  <tr className="bg-white">
+                    <th className="bg-white px-2 py-1.5 text-left text-xs font-semibold text-gray-700 border-r border-gray-200 min-w-[220px] w-[220px]" style={{ position: 'sticky', left: 0, zIndex: 20 }}>
                       Name / Code
                     </th>
                     {dateRange.map((date, idx) => (
                       <th 
                         key={idx} 
-                        className={`px-2 py-2 text-center text-xs font-semibold text-white border-r border-white/20 ${
-                          isWeekend(date) ? 'bg-blue-600' : ''
+                        className={`px-2 py-2 text-center text-xs font-semibold border-r min-w-[56px] ${isWeekend(date) ? 'bg-blue-50 text-blue-700 border-blue-100' : 'bg-gray-50 text-gray-700 border-gray-200'
                         }`}
                       >
-                        {formatDate(date)}
+                        <div className="flex flex-col items-center leading-4">
+                          <span className="text-[10px] uppercase">{getDayName(date)}</span>
+                          <span className="text-xs font-bold">{formatDate(date)}</span>
+                        </div>
                       </th>
                     ))}
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-white border-l-2 border-white/40" style={{ position: 'sticky', right: 0, zIndex: 20, background: 'linear-gradient(to right, rgb(96 165 250), rgb(167 139 250))' }}>
-                      P/A/L
-                    </th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-green-800 border-l-2 border-gray-200 bg-green-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '192px', zIndex: 20, minWidth: '64px', width: '64px' }}>Presents</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-red-800 border-l border-gray-200 bg-red-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '128px', zIndex: 20, minWidth: '64px', width: '64px' }}>Absents</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-purple-800 border-l border-gray-200 bg-purple-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '64px', zIndex: 20, minWidth: '64px', width: '64px' }}>Lates</th>
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-blue-800 border-l border-gray-200 bg-blue-50 min-w-[64px] w-[64px]" style={{ position: 'sticky', right: 0, zIndex: 20, minWidth: '64px', width: '64px' }}>Average</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 transition-opacity duration-200" style={{ opacity: dataLoading ? 0.5 : 1 }}>
@@ -703,15 +728,10 @@ export default function AttendanceSheet({ manualEntry = false }) {
                               </td>
                             );
                           })}
-                          <td className="px-4 py-3 text-center border-l-2 border-gray-300 bg-white" style={{ position: 'sticky', right: 0, zIndex: 10 }}>
-                            <div className="text-xs">
-                              <span className="text-green-600 font-semibold">{stats.present}</span>
-                              <span className="text-gray-400">/</span>
-                              <span className="text-red-600 font-semibold">{stats.absent}</span>
-                              <span className="text-gray-400">/</span>
-                              <span className="text-yellow-600 font-semibold">{stats.leave}</span>
-                            </div>
-                          </td>
+                          <td className="px-4 py-3 text-center border-l-2 border-gray-300 text-green-700 bg-green-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '192px', zIndex: 10, minWidth: '64px', width: '64px' }}>{stats.present}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-red-700 bg-red-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '128px', zIndex: 10, minWidth: '64px', width: '64px' }}>{stats.absent}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-purple-700 bg-purple-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: '64px', zIndex: 10, minWidth: '64px', width: '64px' }}>{stats.late}</td>
+                          <td className="px-4 py-3 text-center border-l border-gray-200 text-blue-700 bg-blue-50 font-semibold text-xs min-w-[64px] w-[64px]" style={{ position: 'sticky', right: 0, zIndex: 10, minWidth: '64px', width: '64px' }}>{stats.average}%</td>
                         </tr>
                       );
                     })
