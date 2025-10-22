@@ -203,18 +203,21 @@ export default function AttendanceManagement() {
     }
   };
 
-  const getAttendanceForDate = (employeeId, date) => {
-    const dateStr = date.toISOString().split('T')[0];
-    return attendanceData.find(att => {
-      // Don't use new Date() for comparison - just compare date strings directly
-      const attDate = att.date; // This is already in YYYY-MM-DD format
-      const attEmployeeId = typeof att.employee === 'object' 
-        ? (att.employee?.id || att.employee_id)
-        : (att.employee || att.employee_id);
-      
-      return attDate === dateStr && attEmployeeId === employeeId;
-    });
-  };
+const getAttendanceForDate = (employeeId, date) => {
+  // date is a JS Date object, but attendanceData uses 'YYYY-MM-DD' strings
+  const dateStr = date.toISOString().split('T')[0];
+  // Instead of using toISOString, get the date string in local time:
+  // But better: format the JS Date object to 'YYYY-MM-DD' in local time
+  const pad = n => n.toString().padStart(2, '0');
+  const localDateStr = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return attendanceData.find(att => {
+    const attDate = att.date; // already 'YYYY-MM-DD'
+    const attEmployeeId = typeof att.employee === 'object' 
+      ? (att.employee?.id || att.employee_id)
+      : (att.employee || att.employee_id);
+    return attDate === localDateStr && attEmployeeId === employeeId;
+  });
+};
 
   const getAttendanceSymbol = (attendance) => {
     if (!attendance) return '-';
