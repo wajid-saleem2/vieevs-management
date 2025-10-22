@@ -34,26 +34,13 @@ export default function AttendanceManagement() {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   
   // Modal states
-  const [showMarkModal, setShowMarkModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState(null);
   const [error, setError] = useState('');
   
-  const [markForm, setMarkForm] = useState({
-    employee: '',
-    // Use local YYYY-MM-DD to avoid timezone rollovers
-    date: (() => {
-      const d = new Date();
-      const pad = n => n.toString().padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    })(),
-    attendance_type: 'Present',
-    check_in_time: '',
-    check_out_time: '',
-    notes: ''
-  });
+  const [markForm, setMarkForm] = useState(null);
 
   const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
 
@@ -494,8 +481,7 @@ const getAttendanceForDate = (employeeId, date) => {
         });
       }
 
-      setShowMarkModal(false);
-      resetMarkForm();
+      // legacy modal removed; refresh data after create/update
       fetchData();
     } catch (error) {
       console.error('Mark attendance error:', error);
@@ -504,16 +490,7 @@ const getAttendanceForDate = (employeeId, date) => {
   };
 
   const resetMarkForm = () => {
-    const d = new Date();
-    const pad = n => n.toString().padStart(2, '0');
-    setMarkForm({
-      employee: '',
-      date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-      attendance_type: 'Present',
-      check_in_time: '',
-      check_out_time: '',
-      notes: ''
-    });
+    setMarkForm(null);
   };
 
   if (loading) {
@@ -960,127 +937,7 @@ User ID,Name,Date,First,Last,VerifyMode
           </div>
         )}
 
-        {/* Manual Entry Modal */}
-        {/* {showMarkModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
-              <div className="p-6 border-b border-gray-200">
-                <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-                  <Clock className="w-6 h-6 text-blue-600" />
-                  Manual Attendance Entry
-                </h3>
-              </div>
-
-              <form onSubmit={handleMarkAttendance} className="p-6">
-                {error && (
-                  <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
-                    {error}
-                  </div>
-                )}
-
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Employee *</label>
-                    <select
-                      value={markForm.employee}
-                      onChange={(e) => setMarkForm({ ...markForm, employee: e.target.value })}
-                      required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="">Select Employee</option>
-                      {employees.map((emp) => (
-                        <option key={emp.id} value={emp.id}>
-                          {emp.full_name || emp.user_email} - {emp.employee_code}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Date *</label>
-                    <input
-                      type="date"
-                      value={markForm.date}
-                      onChange={(e) => setMarkForm({ ...markForm, date: e.target.value })}
-                      required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Attendance Type *</label>
-                    <select
-                      value={markForm.attendance_type}
-                      onChange={(e) => setMarkForm({ ...markForm, attendance_type: e.target.value })}
-                      required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="Present">Present</option>
-                      <option value="Absent">Absent</option>
-                      <option value="Leave">Leave</option>
-                    </select>
-                  </div>
-
-                  {markForm.attendance_type === 'Present' && (
-                    <>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Check-In Time</label>
-                        <input
-                          type="time"
-                          value={markForm.check_in_time}
-                          onChange={(e) => setMarkForm({ ...markForm, check_in_time: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Check-Out Time (Optional)</label>
-                        <input
-                          type="time"
-                          value={markForm.check_out_time}
-                          onChange={(e) => setMarkForm({ ...markForm, check_out_time: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
-                    <textarea
-                      value={markForm.notes}
-                      onChange={(e) => setMarkForm({ ...markForm, notes: e.target.value })}
-                      rows={3}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Add any additional notes..."
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-6 flex justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowMarkModal(false);
-                      resetMarkForm();
-                      setError('');
-                    }}
-                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
-                  >
-                    <Check className="w-4 h-4" />
-                    Mark Attendance
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )} */}
+        
       </main>
     </div>
   );
