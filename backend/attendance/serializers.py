@@ -136,14 +136,18 @@ class AttendanceRecordCreateSerializer(serializers.ModelSerializer):
         date = data.get('date')
         
         # Check if attendance already exists for this employee and date
-        existing = AttendanceRecord.objects.filter(
-            employee=employee,
-            date=date
-        ).exists()
-        
-        if existing:
+        qs = AttendanceRecord.objects.filter(employee=employee, date=date)
+        # If updating an existing record, allow the same record (exclude self)
+        if getattr(self, 'instance', None):
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            # employee may be an Employee instance; get a friendly identifier
+            try:
+                emp_identifier = employee.user.email
+            except Exception:
+                emp_identifier = getattr(employee, 'full_name', str(employee))
             raise serializers.ValidationError({
-                'date': f'Attendance record already exists for {employee.email} on {date}'
+                'date': f'Attendance record already exists for {emp_identifier} on {date}'
             })
         
         # If attendance_type is Leave or Absent, check_in_time is not required
