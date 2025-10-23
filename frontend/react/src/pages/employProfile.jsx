@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import API from "../api.config";
 
-import { ArrowLeft, Mail, Phone, MapPin, Building2, Calendar, User, CreditCard, Eye, Download, Briefcase, FileText } from "lucide-react";
+import { ArrowLeft, Mail, Phone, MapPin, Building2, Calendar, User, CreditCard, Eye, Download, Briefcase, FileText, GraduationCap } from "lucide-react";
 
 const ViewProfile = () => {
   const { id } = useParams();
@@ -93,9 +93,8 @@ const ViewProfile = () => {
   const isViewingOwnProfile = !id; // If no ID in URL, viewing own profile
 
   return (
-
-        
-        <div className="p-8">
+    <div className="min-h-screen py-8">
+      <div className="max-w-7xl mx-auto px-4">
           {/* Header */}
           <div className="mb-6">
             {/* Show back button only for HR/Admin viewing employee profiles */}
@@ -148,7 +147,7 @@ const ViewProfile = () => {
 
             {/* Tabs Navigation */}
             <div className="border-b border-gray-200">
-              <div className="flex  ">
+            <div className="flex overflow-auto text-sm">
                 <TabButton 
                   icon={<User className="w-4 h-4" />}
                   label="Personal Information" 
@@ -174,6 +173,12 @@ const ViewProfile = () => {
                   onClick={() => setActiveTab("employment")} 
                 />
                 <TabButton 
+                icon={<GraduationCap className="w-4 h-4" />}
+                label="Education Documents"
+                active={activeTab === "education"}
+                onClick={() => setActiveTab("education")}
+              />
+              <TabButton 
                   icon={<FileText className="w-4 h-4" />}
                   label="Documents Upload" 
                   active={activeTab === "documents"} 
@@ -185,58 +190,180 @@ const ViewProfile = () => {
             {/* Tab Content */}
             <div className="p-6">
               {activeTab === "personal" && (
-                <div className="max-w-3xl">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                    <InfoRow label="Full Name" value={employee.full_name} />
-                    <InfoRow label="Father's Name" value={employee.father_name} />
-                    <InfoRow label="Mother's Name" value={employee.mother_name} />
-                    <InfoRow label="CNIC Number" value={employee.cnic_number} />
-                    {employee.date_of_birth && (
-                      <InfoRow 
-                        label="Date of Birth" 
-                        value={new Date(employee.date_of_birth).toLocaleDateString()}
+              <div className="max-w-5xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                    <input
+                      type="text"
+                      value={employee.full_name || ''}
+                      readOnly
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
-                    )}
-                    {employee.gender && <InfoRow label="Gender" value={employee.gender} />}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Father's Name</label>
+                    <input
+                      type="text"
+                      value={employee.father_name || ''}
+                      readOnly
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Mother's Name</label>
+                    <input
+                      type="text"
+                      value={employee.mother_name || ''}
+                      readOnly
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">CNIC Number</label>
+                    <input
+                      type="text"
+                      value={employee.cnic_number || ''}
+                      readOnly
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Date of Birth</label>
+                    <input
+                      type="date"
+                      value={employee.date_of_birth || ''}
+                      readOnly
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+                    <select
+                      value={employee.gender || ''}
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      onChange={() => { }}
+                    >
+                      <option value="">Select Gender</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
                   </div>
                 </div>
               )}
 
               {activeTab === "contact" && (
-                <div className="max-w-3xl">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                    <InfoRow label="Phone Number" value={employee.phone_number} />
-                    <InfoRow label="Emergency Contact" value={employee.emergency_contact} />
-                    <InfoRow label="Email" value={employee.personal_email} />
-                    <InfoRow label="Permanent Address" value={employee.address} />
-                    <InfoRow label="Present Address" value={employee.present_address} />
+              <div className="max-w-5xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                    <input
+                      type="tel"
+                      value={employee.phone_number || ''}
+                      readOnly
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Emergency Contact</label>
+                    <input
+                      type="tel"
+                      value={employee.emergency_contact || ''}
+                      readOnly
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input
+                      type="email"
+                      value={employee.personal_email || ''}
+                      readOnly
+                      disabled
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Permanent Address</label>
+                    <textarea
+                      value={employee.address || ''}
+                      readOnly
+                      disabled
+                      rows={2}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Present Address</label>
+                    <textarea
+                      value={employee.present_address || ''}
+                      readOnly
+                      disabled
+                      rows={2}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
                   </div>
                 </div>
               )}
 
               {activeTab === "banking" && (
-                <div className="max-w-3xl">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                    <InfoRow label="Bank Name" value={employee.bank_name} />
-                    <InfoRow label="Branch Name" value={employee.branch_name} />
-                    <InfoRow label="Branch Code" value={employee.branch_code} />
-                    <InfoRow label="Account Number" value={employee.account_number} />
-                    <InfoRow label="IBAN" value={employee.iban} />
+              <div className="max-w-5xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Bank Name</label>
+                    <input type="text" value={employee.bank_name || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Branch Name</label>
+                    <input type="text" value={employee.branch_name || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Branch Code</label>
+                    <input type="text" value={employee.branch_code || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Account Number</label>
+                    <input type="text" value={employee.account_number || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">IBAN</label>
+                    <input type="text" value={employee.iban || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
                   </div>
                 </div>
               )}
 
               {activeTab === "employment" && (
-                <div className="max-w-3xl">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                    <InfoRow label="Department" value={employee.department} />
-                    <InfoRow label="Designation" value={employee.designation} />
-                    <InfoRow 
-                      label="Joining Date" 
-                      value={employee.joining_date ? new Date(employee.joining_date).toLocaleDateString() : null}
-                    />
-                    <InfoRow label="Employee Code" value={employee.employee_code} />
-                    <div className="col-span-2">
+              <div className="max-w-5xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                    <input type="text" value={employee.department || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Designation</label>
+                    <input type="text" value={employee.designation || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Joining Date</label>
+                    <input type="date" value={employee.joining_date || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Employee Code</label>
+                    <input type="text" value={employee.employee_code || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div className="md:col-span-2">
                       <span className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${
                         employee.is_profile_completed 
                           ? 'bg-green-100 text-green-800' 
@@ -249,9 +376,25 @@ const ViewProfile = () => {
                 </div>
               )}
 
+            {activeTab === "education" && (
+              <div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
+                  {employee.education_certificate && (
+                    <DocumentRow
+                      title="Education Certificate.pdf"
+                      url={employee.education_certificate}
+                    />
+                  )}
+                </div>
+                {!employee.education_certificate && (
+                  <p className="text-gray-500 text-center py-8">No educational documents uploaded yet</p>
+                )}
+              </div>
+            )}
+
               {activeTab === "documents" && (
                 <div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
                     {employee.resume && (
                       <DocumentRow 
                         title="Resume.pdf" 
@@ -263,13 +406,7 @@ const ViewProfile = () => {
                         title="Appointment Letter.pdf" 
                         url={employee.contract_paper}
                       />
-                    )}
-                    {employee.education_certificate && (
-                      <DocumentRow 
-                        title="Experience Letter.pdf" 
-                        url={employee.education_certificate}
-                      />
-                    )}
+                  )}
                     {employee.cnic_front && (
                       <DocumentRow 
                         title="CNIC Front.pdf" 
@@ -283,7 +420,7 @@ const ViewProfile = () => {
                       />
                     )}
                   </div>
-                  {!employee.resume && !employee.contract_paper && !employee.education_certificate && 
+                {!employee.resume && !employee.contract_paper &&
                    !employee.cnic_front && !employee.cnic_back && (
                     <p className="text-gray-500 text-center py-8">No documents uploaded yet</p>
                   )}
@@ -292,6 +429,7 @@ const ViewProfile = () => {
             </div>
           </div>
 
+      </div>
     </div>
   );
 };
@@ -317,7 +455,7 @@ function TabButton({ icon, label, active, onClick }) {
 function InfoRow({ label, value }) {
   return (
     <div className="py-3">
-      <span className="text-sm font-medium text-gray-600 block mb-1">
+      <span className="text-sm font-medium text-gray-700 block mb-1">
         {label}
       </span>
       <span className="text-sm text-gray-900">
