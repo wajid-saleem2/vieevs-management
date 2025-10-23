@@ -1,21 +1,44 @@
  import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import API from '../../api.config';
-import { Users, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Users, ArrowUpRight, ArrowDownRight, ChevronLeft, ChevronRight, Calendar, FolderKanban } from 'lucide-react';
 
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
+  const [attendances, setAttendances] = useState([]);
+  const [teams, setTeams] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [calMonth, setCalMonth] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const [rangeStart, setRangeStart] = useState(null);
+  const [rangeEnd, setRangeEnd] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragAnchor, setDragAnchor] = useState(null);
+  const clearRange = () => {
+    setRangeStart(null);
+    setRangeEnd(null);
+  };
 
   useEffect(() => {
     const load = async () => {
       try {
         setLoading(true);
-        const list = await API.getEmployees();
-        setEmployees(Array.isArray(list) ? list : []);
+        const [empList, attList, teamList, projectList] = await Promise.all([
+          API.getEmployees(),
+          API.getAttendances().catch(() => []),
+          API.getTeams().catch(() => []),
+          API.getProjects().catch(() => []),
+        ]);
+        setEmployees(Array.isArray(empList) ? empList : []);
+        setAttendances(Array.isArray(attList) ? attList : []);
+        setTeams(Array.isArray(teamList) ? teamList : []);
+        setProjects(Array.isArray(projectList) ? projectList : []);
       } catch (e) {
         setError(e?.message || 'Failed to load employees');
       } finally {
@@ -29,46 +52,326 @@ export default function Dashboard() {
   const yday = new Date();
   yday.setDate(today.getDate() - 1);
 
+  // Employee counts: compare today's total vs yesterday using joining_date
   const endOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
   const totalUntil = (target) => employees.filter(e => e.joining_date && new Date(e.joining_date) <= target).length;
-
   const totalYesterday = totalUntil(endOfDay(yday));
   const totalToday = totalUntil(endOfDay(today));
-
   const delta = totalToday - totalYesterday;
   const percentChange = totalYesterday === 0 ? (totalToday > 0 ? 100 : 0) : Math.round((delta / totalYesterday) * 100);
   const isUp = delta >= 0;
 
   const updatedDate = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 
+  // Attendance today (Present) using Attendance Management data
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtYMD = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const todayYMD = fmtYMD(today);
+  const ydayYMD = fmtYMD(yday);
+  const attendanceToday = (attendances || []).filter(a => a?.date === todayYMD && (a?.attendance_type ? a.attendance_type === 'Present' : true)).length;
+  const attendanceYesterday = (attendances || []).filter(a => a?.date === ydayYMD && (a?.attendance_type ? a.attendance_type === 'Present' : true)).length;
+  const attendanceDelta = attendanceToday - attendanceYesterday;
+  const attendancePercent = attendanceYesterday === 0 ? (attendanceToday > 0 ? 100 : 0) : Math.round((attendanceDelta / attendanceYesterday) * 100);
+  const isUpAttendance = attendanceDelta >= 0;
+
+  const totalTeams = Array.isArray(teams) ? teams.length : 0;
+  const totalProjects = Array.isArray(projects) ? projects.length : 0;
+
+  // Helpers to read created date from team/project objects (supports multiple common field names)
+  const getCreatedDate = (obj) => {
+    const v =
+      obj?.created_at ||
+      obj?.created ||
+      obj?.creation_date ||
+      obj?.created_on ||
+      obj?.date_created ||
+      obj?.createdAt ||
+      obj?.createdDate ||
+      obj?.start_date ||
+      obj?.started_at ||
+      obj?.timestamp;
+    return v ? new Date(v) : null;
+  };
+  const countUntil = (items, target) => items.filter(it => {
+    const d = getCreatedDate(it);
+    return d && d <= target;
+  }).length;
+
+  // Teams percent change
+  const teamsYesterday = countUntil(teams, endOfDay(yday));
+  const teamsToday = countUntil(teams, endOfDay(today));
+  const teamsDelta = teamsToday - teamsYesterday;
+  const teamsPercent = teamsYesterday === 0 ? (teamsToday > 0 ? 100 : 0) : Math.round((teamsDelta / teamsYesterday) * 100);
+  const isUpTeams = teamsDelta >= 0;
+
+  // Projects percent change
+  const projectsYesterday = countUntil(projects, endOfDay(yday));
+  const projectsToday = countUntil(projects, endOfDay(today));
+  const projectsDelta = projectsToday - projectsYesterday;
+  const projectsPercent = projectsYesterday === 0 ? (projectsToday > 0 ? 100 : 0) : Math.round((projectsDelta / projectsYesterday) * 100);
+  const isUpProjects = projectsDelta >= 0;
+
 
 
 
 
   return (
-    <div className="p-8">
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
-                <Users className="w-5 h-5" />
-              </span>
-              <span className="text-base font-medium text-gray-700">Total Employee</span>
+    <div className="px-4 md:px-8 lg:px-12 xl:px-12 2xl:px-16 py-3">
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-6 lg:gap-8 xl:gap-8 2xl:gap-12">
+        <div className="">
+          {/* KPI Cards 2x2 at lg */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-x-4 lg:gap-x-6 xl:gap-x-6 2xl:gap-x-8 gap-y-4 ">
+            {/* Total Employees */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 ">
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
+                      <Users className="w-5 h-5" />
+                    </span>
+                    <span className="text-base font-medium text-gray-700">Total Employees</span>
+                  </div>
+                  <div className="mt-2 w-10 xl:w-auto flex items-center justify-center gap-2">
+                    <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : totalToday}</span>
+                    <span className={`hidden xl:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUp ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                      {isUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                      {isNaN(percentChange) ? '0%' : `${Math.abs(percentChange)}%`}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 xl:hidden">
+                  <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUp ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                    {isUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                    {isNaN(percentChange) ? '0%' : `${Math.abs(percentChange)}%`}
+                  </span>
+                </div>
+              </div>
+              <div className="mb-3"></div>
+              <div className="mt-6 pt-4 border-t text-xs text-gray-500">
+                {loading ? 'Loading...' : error ? error : `Update: ${updatedDate}`}
+              </div>
             </div>
-            <div className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold ${isUp ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
-              {isUp ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
-              <span>{isNaN(percentChange) ? '0' : Math.abs(percentChange)}%</span>
+
+            {/* Total Attendance */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 w-full">
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
+                      <Calendar className="w-5 h-5" />
+                    </span>
+                    <span className="text-base font-medium text-gray-700">Total Attendance</span>
+                  </div>
+                  <div className="mt-2 w-10 xl:w-auto flex items-center justify-center gap-2">
+                    <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : attendanceToday}</span>
+                    <span className={`hidden xl:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpAttendance ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                      {isUpAttendance ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                      {isNaN(attendancePercent) ? '0%' : `${Math.abs(attendancePercent)}%`}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 xl:hidden">
+                  <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpAttendance ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                    {isUpAttendance ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                    {isNaN(attendancePercent) ? '0%' : `${Math.abs(attendancePercent)}%`}
+                  </span>
+                </div>
+              </div>
+              <div className="mb-3"></div>
+              <div className="mt-6 pt-4 border-t text-xs text-gray-500">
+                {loading ? 'Loading...' : error ? error : `Update: ${updatedDate}`}
+              </div>
+            </div>
+
+            {/* Total Teams */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 w-full">
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
+                      <Users className="w-5 h-5" />
+                    </span>
+                    <span className="text-base font-medium text-gray-700">Total Teams</span>
+                  </div>
+                  <div className="mt-2 w-10 xl:w-auto flex items-center justify-center gap-2">
+                    <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : totalTeams}</span>
+                    <span className={`hidden xl:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpTeams ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                      {isUpTeams ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                      {isNaN(teamsPercent) ? '0%' : `${Math.abs(teamsPercent)}%`}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 xl:hidden">
+                  <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpTeams ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                    {isUpTeams ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                    {isNaN(teamsPercent) ? '0%' : `${Math.abs(teamsPercent)}%`}
+                  </span>
+                </div>
+              </div>
+              <div className="mb-3"></div>
+              <div className="mt-6 pt-4 border-t text-xs text-gray-500">
+                {loading ? 'Loading...' : error ? error : `Update: ${updatedDate}`}
+              </div>
+            </div>
+
+            {/* Total Projects */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 w-full">
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
+                      <FolderKanban className="w-5 h-5" />
+                    </span>
+                    <span className="text-base font-medium text-gray-700">Total Projects</span>
+                  </div>
+                  <div className="mt-2 w-10 xl:w-auto flex items-center justify-center gap-2">
+                    <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : totalProjects}</span>
+                    <span className={`hidden xl:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpProjects ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                      {isUpProjects ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                      {isNaN(projectsPercent) ? '0%' : `${Math.abs(projectsPercent)}%`}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 xl:hidden">
+                  <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpProjects ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                    {isUpProjects ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                    {isNaN(projectsPercent) ? '0%' : `${Math.abs(projectsPercent)}%`}
+                  </span>
+                </div>
+              </div>
+              <div className="mb-3"></div>
+              <div className="mt-6 pt-4 border-t text-xs text-gray-500">
+                {loading ? 'Loading...' : error ? error : `Update: ${updatedDate}`}
+              </div>
             </div>
           </div>
-
-          <div>
-            <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : totalToday}</span>
+        </div>
+        {/* My Schedule Calendar */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 shrink-0 w-full xl:w-[380px] 2xl:w-[500px]">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-2xl font-extrabold p-2 text-gray-800">My Schedule</h3>
+            <button
+              type="button"
+              onClick={clearRange}
+              title="Clear selection"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-100"
+            >
+              <Calendar className="w-5 h-5" />
+            </button>
           </div>
+          <div className="flex items-center justify-between mb-3">
+            <button onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))} className="inline-flex items-center justify-center w-8 h-8 rounded-full border text-white bg-[#ffb634]">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-xl font-semibold text-gray-700 p-3">{calMonth.toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}</span>
+            <button onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1))} className="inline-flex items-center justify-center w-8 h-8 rounded-full border text-white bg-[#ffb634]">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-xs text-gray-500 pl-2 pr-1">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
+              <div key={d} className="text-center py-1">{d}</div>
+            ))}
+          </div>
+          {(() => {
+            const monthLabel = calMonth.toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
+            const startDay = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1).getDay();
+            const daysInMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0).getDate();
+            const dayCells = [];
+            for (let i = 0; i < startDay; i++) dayCells.push(null);
+            for (let d = 1; d <= daysInMonth; d++) dayCells.push(new Date(calMonth.getFullYear(), calMonth.getMonth(), d));
 
-          <div className="mt-6 pt-4 border-t text-xs text-gray-500">
-            {loading ? 'Loading...' : error ? error : `Update: ${updatedDate}`}
+            const todayStr = new Date().toDateString();
+            const isSameDay = (a, b) => !!a && !!b && new Date(a).toDateString() === new Date(b).toDateString();
+            const handleDayClick = (date) => {
+              if (!rangeStart || (rangeStart && rangeEnd)) {
+                setRangeStart(date);
+                setRangeEnd(null);
+                return;
+              }
+              if (date < rangeStart) {
+                setRangeStart(date);
+                setRangeEnd(null);
+              } else if (isSameDay(date, rangeStart)) {
+                setRangeEnd(date);
+              } else {
+                setRangeEnd(date);
+              }
+            };
+            const handleDayMouseDown = (date) => {
+              setDragAnchor(date);
+              setIsDragging(true);
+            };
+            const handleDayMouseEnter = (date) => {
+              if (!isDragging || !dragAnchor) return;
+              const start = date < dragAnchor ? date : dragAnchor;
+              const end = date < dragAnchor ? dragAnchor : date;
+              setRangeStart(start);
+              setRangeEnd(end);
+            };
+            // global mouseup to stop drag
+            if (typeof window !== 'undefined') {
+              window.onmouseup = () => setIsDragging(false);
+            }
+
+            return (
+              <div className="grid grid-cols-7 gap-1 pl-2 pr-1 select-none">
+                {dayCells.map((d, i) => {
+                  if (!d) return <div key={`e${i}`} className="h-9" />;
+                  const isToday = d.toDateString() === todayStr;
+                  const isStart = isSameDay(d, rangeStart);
+                  const isEnd = isSameDay(d, rangeEnd);
+                  const inBetween = rangeStart && rangeEnd && d > rangeStart && d < rangeEnd;
+
+                  let cellClasses = 'h-9 w-9 flex items-center justify-center rounded-md text-sm cursor-pointer ';
+                  if (isStart || isEnd) {
+                    cellClasses += 'bg-blue-600 text-white font-semibold rounded-l-full rounded-r-full ';
+                  } else if (inBetween) {
+                    cellClasses += 'bg-blue-100 text-blue-700 rounded-t-full rounded-b-full ';
+                  } else if (isToday) {
+                    cellClasses += 'ring-2 ring-[#ffb634] text-gray-800 rounded-r-full rounded-l-full ';
+                  } else {
+                    cellClasses += 'text-gray-700 hover:bg-gray-50 ';
+                  }
+
+                  return (
+                    <button
+                      type="button"
+                      key={d.toISOString()}
+                      onClick={() => handleDayClick(d)}
+                      onMouseDown={() => handleDayMouseDown(d)}
+                      onMouseEnter={() => handleDayMouseEnter(d)}
+                      className={cellClasses}
+                    >
+                      {d.getDate()}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+          <div className="mt-4">
+            {(function getRangeDates() {
+              const start = rangeStart || new Date();
+              const end = rangeEnd || start;
+              const arr = [];
+              const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+              const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+              let guard = 0;
+              while (cur <= last && guard < 60) {
+                arr.push(new Date(cur));
+                cur.setDate(cur.getDate() + 1);
+                guard++;
+              }
+              return arr;
+            })().map((d) => (
+              <div key={d.toISOString()} className="py-3 border-b last:border-b-0">
+                <div className="text-xs font-semibold text-gray-600 mb-1">
+                  {d.toLocaleDateString(undefined, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
+                </div>
+                <div className="text-xs text-gray-400">No schedule</div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
