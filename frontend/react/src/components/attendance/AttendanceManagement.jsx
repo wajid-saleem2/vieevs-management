@@ -709,7 +709,7 @@ const getAttendanceForDate = (employeeId, date) => {
                               <div className="leading-tight">
                                 <p className="font-medium text-gray-800 text-xs">{employee.full_name || employee.user_email}</p>
                                 {employee.employee_code && (
-                                  <p className="text-[11px] text-gray-500">ID: {employee.employee_code}</p>
+                                  <p className="text-[11px] text-gray-500"> {employee.employee_code}</p>
                                 )}
                               </div>
                             </div>
