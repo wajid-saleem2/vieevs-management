@@ -52,7 +52,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
       <div
         className={`${
           collapsed ? "w-20" : "w-[300px]"
-        } min-h-screen sticky top-0 bg-gradient-to-br from-[#0077FF] to-[#100c7A] text-white flex flex-col justify-between rounded-tl-[2px] rounded-bl-[2px] gap-[29px] fixed`}
+        } min-h-screen sticky top-0 bg-gradient-to-br from-[#0077FF] to-[#100c7A] text-white flex flex-col justify-between rounded-tl-[2px] rounded-bl-[2px] gap-[29px] fixed z-30 overflow-visible`}
       >
       <div className="p-2">
         <div
