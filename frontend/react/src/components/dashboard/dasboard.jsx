@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import API from '../../api.config';
 import { Users, ArrowUpRight, ArrowDownRight, ChevronLeft, ChevronRight, Calendar, FolderKanban } from 'lucide-react';
 
-
 export default function Dashboard() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
@@ -60,9 +59,7 @@ export default function Dashboard() {
   const delta = totalToday - totalYesterday;
   const percentChange = totalYesterday === 0 ? (totalToday > 0 ? 100 : 0) : Math.round((delta / totalYesterday) * 100);
   const isUp = delta >= 0;
-
   const updatedDate = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-
   // Attendance today (Present) using Attendance Management data
   const pad = (n) => String(n).padStart(2, '0');
   const fmtYMD = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -73,10 +70,8 @@ export default function Dashboard() {
   const attendanceDelta = attendanceToday - attendanceYesterday;
   const attendancePercent = attendanceYesterday === 0 ? (attendanceToday > 0 ? 100 : 0) : Math.round((attendanceDelta / attendanceYesterday) * 100);
   const isUpAttendance = attendanceDelta >= 0;
-
   const totalTeams = Array.isArray(teams) ? teams.length : 0;
   const totalProjects = Array.isArray(projects) ? projects.length : 0;
-
   // Helpers to read created date from team/project objects (supports multiple common field names)
   const getCreatedDate = (obj) => {
     const v =
@@ -111,9 +106,38 @@ export default function Dashboard() {
   const projectsPercent = projectsYesterday === 0 ? (projectsToday > 0 ? 100 : 0) : Math.round((projectsDelta / projectsYesterday) * 100);
   const isUpProjects = projectsDelta >= 0;
 
+  const totalEmp = Array.isArray(employees) ? employees.length : 0;
+  const startOfWeek = (d) => {
+    const x = new Date(d);
+    const day = x.getDay();
+    const diff = (day + 6) % 7; // Monday as first
+    x.setDate(x.getDate() - diff);
+    x.setHours(0, 0, 0, 0);
+    return x;
+  };
+  const sow = startOfWeek(today);
+  const days = Array.from({ length: 7 }, (_, i) => new Date(sow.getFullYear(), sow.getMonth(), sow.getDate() + i));
+  const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-
-
+  // Count records for a given date and type list. If type is Present and attendance_type is missing, treat as Present.
+  const byDateType = (dateYMD, types) => (attendances || []).filter(a => {
+    if (a?.date !== dateYMD) return false;
+    if (a?.attendance_type) return types.includes(a.attendance_type);
+    return types.includes('Present');
+  }).length;
+  const [overviewStart, setOverviewStart] = useState(sow);
+  const daysForOverview = Array.from({ length: 7 }, (_, i) => new Date(overviewStart.getFullYear(), overviewStart.getMonth(), overviewStart.getDate() + i));
+  const dayData = daysForOverview.map((d) => {
+    const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const present = byDateType(ymd, ['Present']);
+    const leave = byDateType(ymd, ['Leave', 'Late', 'Half Day', 'Sick', 'Vacation']);
+    let absent = Math.max(totalEmp - present - leave, 0);
+    const denom = Math.max(totalEmp, present + leave + absent);
+    const pPct = denom ? Math.round((present / denom) * 100) : 0;
+    const lPct = denom ? Math.round((leave / denom) * 100) : 0;
+    let aPct = Math.max(0, 100 - pPct - lPct);
+    return { present: pPct, leave: lPct, absent: aPct };
+  });
 
   return (
     <div className="px-4 md:px-8 lg:px-12 xl:px-12 2xl:px-16 py-3">
@@ -245,6 +269,101 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
+
+          {/* Attendance Overview (under KPI columns) */}
+          <div className="mt-6 bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-2">
+              <h3 className="text-xl font-extrabold text-gray-800">Attendance Overview</h3>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOverviewStart(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() - 7))}
+                  className="px-2 py-1 text-xs rounded-md border bg-white hover:bg-gray-50"
+                  title="Previous 7 days"
+                >Prev</button>
+                <input
+                  type="date"
+                  className="px-2 py-1 text-xs rounded-md border"
+                  value={fmtYMD(overviewStart)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (!v) return;
+                    const [yy, mm, dd] = v.split('-').map(Number);
+                    setOverviewStart(new Date(yy, mm - 1, dd));
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setOverviewStart(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 7))}
+                  className="px-2 py-1 text-xs rounded-md border bg-white hover:bg-gray-50"
+                  title="Next 7 days"
+                >Next</button>
+              </div>
+            </div>
+
+            {(() => {
+              const totalEmp = Array.isArray(employees) ? employees.length : 0;
+              const startOfWeek = (d) => {
+                const x = new Date(d);
+                const day = x.getDay();
+                const diff = (day + 6) % 7; // Monday as first
+                x.setDate(x.getDate() - diff);
+                x.setHours(0, 0, 0, 0);
+                return x;
+              };
+              const sow = startOfWeek(today);
+              const days = Array.from({ length: 7 }, (_, i) => new Date(sow.getFullYear(), sow.getMonth(), sow.getDate() + i));
+              const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+              const byDateType = (dateYMD, types) => (attendances || []).filter(a => a?.date === dateYMD && (a?.attendance_type ? types.includes(a.attendance_type) : false)).length;
+              const dayData = days.map((d) => {
+                const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const present = byDateType(ymd, ['Present']);
+                const leave = byDateType(ymd, ['Leave', 'Late', 'Half Day', 'Sick', 'Vacation']);
+                let absent = Math.max(totalEmp - present - leave, 0);
+                const denom = Math.max(totalEmp, present + leave + absent);
+                const pPct = denom ? Math.round((present / denom) * 100) : 0;
+                const lPct = denom ? Math.round((leave / denom) * 100) : 0;
+                let aPct = Math.max(0, 100 - pPct - lPct);
+                return { present: pPct, leave: lPct, absent: aPct };
+              });
+
+              return (
+                <div className="flex">
+                  <div className="mr-3 flex flex-col justify-between text-[10px] text-gray-400">
+                    <span>100%</span>
+                    <span>80%</span>
+                    <span>60%</span>
+                    <span>40%</span>
+                    <span>20%</span>
+                    <span>0</span>
+                  </div>
+                  <div className="flex-1">
+                    <div className="grid grid-cols-7 gap-8 items-end justify-items-center" style={{height:'400px'}} key={overviewStart.toISOString()}>
+                      {dayData.map((v, i) => (
+                        <div key={i} className="flex flex-col items-center justify-end h-full">
+                          <div className="w-3 h-full flex flex-col justify-end">
+                            <div className="bg-rose-300 rounded-t-full rounded-l-full rounded-r-full" style={{height: `${v.absent}%`}}></div>
+                            <div className="bg-amber-400 rounded-l-full rounded-r-full" style={{height: `${v.leave}%`}}></div>
+                            <div className="bg-blue-500 rounded-b-full rounded-l-full rounded-r-full" style={{height: `${v.present}%`}}></div>
+                          </div>
+                          <div className="mt-2 text-[10px] leading-tight text-center text-gray-600">
+                            <div>{daysForOverview[i].toLocaleDateString(undefined, { weekday: 'short' })}</div>
+                            <div className="text-gray-500">{daysForOverview[i].toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
+                      <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-blue-500"></span>Present</div>
+                      <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-amber-400"></span>Leave</div>
+                      <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-rose-300"></span>Absent</div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
         </div>
         {/* My Schedule Calendar */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 shrink-0 w-full xl:w-[380px] 2xl:w-[500px]">
@@ -268,7 +387,7 @@ export default function Dashboard() {
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-xs text-gray-500 pl-2 pr-1">
+          <div className="grid grid-cols-7 gap- text-xs text-gray-500 mr-5 ">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
               <div key={d} className="text-center py-1">{d}</div>
             ))}
@@ -315,7 +434,7 @@ export default function Dashboard() {
             }
 
             return (
-              <div className="grid grid-cols-7 gap-1 pl-2 pr-1 select-none">
+              <div className="grid grid-cols-7 gap-1 pl-6 ml-2 mr-2 select-none">
                 {dayCells.map((d, i) => {
                   if (!d) return <div key={`e${i}`} className="h-9" />;
                   const isToday = d.toDateString() === todayStr;
