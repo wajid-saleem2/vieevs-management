@@ -491,7 +491,7 @@ export default function AttendanceSheet({ manualEntry = false }) {
             <div className="flex gap-3">
               <button
                 onClick={() => navigate('/attendance/manage')}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+              className="flex items-center gap-2 px-4 py-2 bg-[#007bff] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
               >
                 <Clock className="w-5 h-5" />
                 Manage Attendance
@@ -510,8 +510,8 @@ export default function AttendanceSheet({ manualEntry = false }) {
                 disabled={dataLoading || employees.length === 0}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
                   dataLoading || employees.length === 0
-                    ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                    : 'bg-white text-gray-700 hover:bg-gray-100 shadow'
+                  ? 'bg-[#ffb634] text-white cursor-not-allowed'
+                  : 'bg-[#ffb634] text-white hover:bg-[#ffb634]/80 shadow'
                 }`}
                 title="Download attendance as CSV"
               >
