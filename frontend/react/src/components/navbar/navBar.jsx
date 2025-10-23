@@ -40,7 +40,8 @@ export default function NavBar({ onMenuToggle = null, collapsed = false, user = 
         {onMenuToggle && (
           <button
             onClick={onMenuToggle}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#FFB502] text-white shadow z-50"
+            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#FFB502] text-white shadow z-50"
+            style={{ left: collapsed ? '1px' : '1px' }}
             aria-label="Toggle sidebar"
             title="Toggle sidebar"
           >

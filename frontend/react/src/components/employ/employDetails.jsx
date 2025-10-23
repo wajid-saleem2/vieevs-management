@@ -180,7 +180,7 @@ export default function EmployDetails() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
                   type="text"
-                  placeholder="Search by name, email, designation, or employee code..."
+              placeholder="Search by name, email, designation, or employee ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -228,7 +228,7 @@ export default function EmployDetails() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
                     <input
                       type="text"
-                      placeholder="Search by name, email, designation, or employee code..."
+                  placeholder="Search by name, email, designation, or employee ID..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -345,7 +345,7 @@ export default function EmployDetails() {
                 <table className="w-full">
                   <thead className="bg-[#0077ff] text-white">
                     <tr>
-                      <th className="px-6 py-4 text-left text-sm font-semibold">Employee Code</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold">Employee ID</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Name</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Designation</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Email</th>
