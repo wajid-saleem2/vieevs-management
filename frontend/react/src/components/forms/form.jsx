@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
 import { User2Icon, Contact, Banknote, ClipboardCheck, FileUp, GraduationCap } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 const initialFormData = {
   name: '',
@@ -171,7 +172,11 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
 
   const error = (idCardNumber) => {
     if (idCardNumber.length !== 13) {
-      alert("CNIC number must be 13 digits long");
+      Swal.fire({
+        icon: 'error',
+        title: 'Invalid CNIC',
+        text: 'CNIC number must be 13 digits long',
+      });
     }
   };
 
@@ -246,7 +251,15 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
       API.setUser(updatedUser);
       
       // Show success and redirect
-      alert('Profile completed successfully!');
+      await Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Profile completed successfully',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
       navigate('/dashboard');
       
     } catch (error) {

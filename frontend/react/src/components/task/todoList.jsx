@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
+import Swal from 'sweetalert2';
 import { ListTodo, Plus, X, CheckCircle2, Circle, Clock, Trash2, Edit2 } from 'lucide-react';
 
 export default function TodoList() {
@@ -78,7 +79,15 @@ export default function TodoList() {
       setShowCreateModal(false);
       resetForm();
       await fetchData(); // Wait for fetch to complete
-      alert('Task created successfully!');
+      await Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Task created successfully',
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to create task:', error);
       setError(error.message || 'Failed to create task');
@@ -101,7 +110,15 @@ export default function TodoList() {
       setSelectedTask(null);
       resetForm();
       await fetchData(); // Wait for fetch to complete
-      alert('Task updated successfully!');
+      await Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Task updated successfully',
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to update task:', error);
       setError(error.message || 'Failed to update task');
@@ -109,15 +126,41 @@ export default function TodoList() {
   };
 
   const handleDeleteTask = async (taskId) => {
-    if (!confirm('Are you sure you want to delete this task?')) return;
+    const result = await Swal.fire({
+      title: 'Delete task?',
+      text: 'This action cannot be undone',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Yes, delete',
+      cancelButtonText: 'Cancel',
+    });
+    if (!result.isConfirmed) return;
 
     try {
       await API.deleteTask(taskId);
       await fetchData(); // Wait for fetch to complete
-      alert('Task deleted successfully!');
+      await Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Task deleted successfully',
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      });
     } catch (error) {
       console.error('Failed to delete task:', error);
-      alert(error.message || 'Failed to delete task');
+      await Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to delete task',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
@@ -127,7 +170,15 @@ export default function TodoList() {
       await fetchData(); // Wait for fetch to complete
     } catch (error) {
       console.error('Failed to update status:', error);
-      alert(error.message || 'Failed to update status');
+      await Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: error.message || 'Failed to update status',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
     }
   };
 
