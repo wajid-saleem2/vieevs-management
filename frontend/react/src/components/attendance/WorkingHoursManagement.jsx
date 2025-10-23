@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../sideBar/sideBar';
-import NavBar from '../navbar/navBar';
+
 import API from '../../api.config';
 import { 
   Clock, 
@@ -26,7 +25,6 @@ import Swal from 'sweetalert2';
 
 export default function WorkingHoursManagement() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const [employees, setEmployees] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -94,15 +92,7 @@ export default function WorkingHoursManagement() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await API.logout();
-      navigate('/');
-    } catch (error) {
-      API.clearTokens();
-      navigate('/');
-    }
-  };
+
 
   const resetTemplateForm = () => {
     setTemplateForm({
@@ -309,33 +299,18 @@ export default function WorkingHoursManagement() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex bg-gray-100">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-        <main className="flex-1 flex flex-col">
-          <NavBar
-            onMenuToggle={() => setCollapsed(!collapsed)}
-            collapsed={collapsed}
-            user={user}
-            onLogout={handleLogout}
-          />
+
           <div className="flex-1 flex items-center justify-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
           </div>
-        </main>
-      </div>
+
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-      <main className="flex-1 flex flex-col">
-        <NavBar
-          onMenuToggle={() => setCollapsed(!collapsed)}
-          collapsed={collapsed}
-          user={user}
-          onLogout={handleLogout}
-        />
+    <div className="">
+      <main className="">
+
 
         <div className="p-8">
           {/* Header */}
