@@ -689,9 +689,9 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
   }
 
   return (
-    <div className="min-h-screen py-8">
-      <div className="max-w-5xl mx-auto px-4">
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow overflow-hidden">
+    <div className="min-h-screen py-8 bg-gray-200">
+      <div className="max-w-5xl mx-auto px-0 border border-gray-200 rounded-lg overflow-hidden ">
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl overflow-hidden">
           <div className="border-b border-gray-200 ">
             <div className="flex overflow-auto text-sm  text-white">
               {tabs.map(({ id, label, Icon }) => (
