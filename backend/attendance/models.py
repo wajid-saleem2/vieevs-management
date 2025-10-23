@@ -237,28 +237,23 @@ class BiometricAttendance(models.Model):
     @staticmethod
     def match_employee_by_code(user_id):
         """
-        Match biometric user_id with employee_code
-        Example: user_id='22' matches 'EMP-2025-022' (last digits)
-        Example: user_id='4' matches 'EMP-2025-004'
+        Match biometric user_id with employee_code (VEE-## format)
+        Example: user_id='1' matches 'VEE-01', user_id='22' matches 'VEE-22'
         """
         from accounts.models import Employee
-        
         try:
-            # Get all employees
             employees = Employee.objects.all()
-            
             for emp in employees:
-                if emp.employee_code:
-                    # Extract last part of employee code (e.g., 'EMP-2025-022' -> '022')
-                    code_parts = emp.employee_code.split('-')
-                    if code_parts:
-                        code_number = code_parts[-1]  # '022'
-                        code_int = int(code_number)  # 22 (removes leading zeros)
-                        
-                        # Compare with user_id
-                        if str(code_int) == str(user_id):
-                            return emp
-            
+                if emp.employee_code and emp.employee_code.startswith('VEE-'):
+                    # Extract the number after 'VEE-'
+                    code_number = emp.employee_code[4:]
+                    # Remove leading zeros for comparison
+                    try:
+                        code_int = int(code_number)
+                    except ValueError:
+                        continue
+                    if str(code_int) == str(int(user_id)):
+                        return emp
             return None
         except Exception as e:
             print(f"Error matching employee: {e}")

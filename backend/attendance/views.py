@@ -207,8 +207,31 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
             
             # Read CSV with DictReader, then normalize field names (strip spaces)
             reader = csv.DictReader(io_string)
-            # Normalize fieldnames by stripping spaces
-            reader.fieldnames = [field.strip() if field else field for field in reader.fieldnames]
+
+            # Normalize fieldnames by stripping spaces and BOM (\ufeff)
+            def clean_field(field):
+                if not field:
+                    return field
+                # Remove BOM if present
+                if field.startswith('\ufeff'):
+                    field = field.replace('\ufeff', '')
+                return field.strip()
+            reader.fieldnames = [clean_field(field) for field in reader.fieldnames]
+
+            # Debug logging: print fieldnames and first row (without skipping any rows)
+            import logging
+            logger = logging.getLogger('attendance.csv_upload')
+            logger.warning(f"CSV Fieldnames: {reader.fieldnames}")
+            # Peek at the first row for debug, but process it in the main loop
+            import itertools
+            reader_iter, reader_iter_copy = itertools.tee(reader)
+            try:
+                first_row = next(reader_iter_copy)
+                logger.warning(f"First CSV Row: {first_row}")
+            except StopIteration:
+                logger.warning("CSV file is empty after header.")
+            # Use reader_iter for the main processing loop
+            reader = reader_iter
             
             total_records = 0
             successful_records = 0
@@ -217,7 +240,7 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
             
             for row_num, row in enumerate(reader, start=2):  # Start from 2 (header is 1)
                 total_records += 1
-                
+
                 try:
                     # Extract data from CSV (headers are now normalized)
                     user_id = row.get('User ID', '').strip()
@@ -226,12 +249,16 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
                     check_in_str = row.get('First', '').strip()
                     check_out_str = row.get('Last', '').strip()
                     verify_mode = row.get('VerifyMode', 'FP').strip()
-                    
+
+                    # Deep debug: log repr of key fields for first 5 rows
+                    if row_num <= 6:
+                        logger.warning(f"Row {row_num} raw values: user_id={repr(user_id)}, date_str={repr(date_str)}, check_in_str={repr(check_in_str)}")
+
                     # Skip completely empty rows (don't count as failed)
                     if not user_id and not date_str and not check_in_str:
                         total_records -= 1  # Don't count empty rows
                         continue
-                    
+
                     # Validate required fields (for non-empty rows)
                     if not user_id or not date_str or not check_in_str:
                         errors.append({
@@ -242,14 +269,20 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
                         failed_records += 1
                         continue
                     
-                    # Parse date (DD-MM-YY format)
-                    try:
-                        date_obj = datetime.strptime(date_str, '%d-%m-%y').date()
-                    except ValueError:
+                    # Parse date (accept both DD-MM-YY and YYYY-MM-DD)
+                    date_obj = None
+                    date_parse_errors = []
+                    for fmt in ('%d-%m-%y', '%Y-%m-%d'):
+                        try:
+                            date_obj = datetime.strptime(date_str, fmt).date()
+                            break
+                        except ValueError as ve:
+                            date_parse_errors.append(str(ve))
+                    if not date_obj:
                         errors.append({
                             'row': row_num,
                             'user_id': user_id,
-                            'error': f'Invalid date format: {date_str}. Expected DD-MM-YY'
+                            'error': f"Invalid date format: {date_str}. Expected DD-MM-YY or YYYY-MM-DD"
                         })
                         failed_records += 1
                         continue
