@@ -257,7 +257,7 @@ export default function PaymentHistory() {
                     <p className="font-medium">{selectedPayment.salary_calculation?.employee_name}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-600">Employee Code</p>
+                    <p className="text-sm text-gray-600">Employee ID</p>
                     <p className="font-medium">{selectedPayment.salary_calculation?.employee_code}</p>
                   </div>
                   <div className="col-span-2">

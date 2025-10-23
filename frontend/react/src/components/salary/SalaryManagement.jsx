@@ -509,7 +509,7 @@ export default function SalaryManagement() {
                     <p className="font-medium">{selectedSalary.employee_name}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-600">Employee Code</p>
+                    <p className="text-sm text-gray-600">Employee ID</p>
                     <p className="font-medium">{selectedSalary.employee_code || 'N/A'}</p>
                   </div>
                   <div>

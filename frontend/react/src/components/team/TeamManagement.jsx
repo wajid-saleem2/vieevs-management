@@ -779,7 +779,7 @@ export default function TeamManagement() {
                           <tr className="text-left text-white">
                             <th className="px-4 py-2 font-semibold">Name</th>
                             <th className="px-4 py-2 font-semibold">Role</th>
-                            <th className="px-4 py-2 font-semibold">Employee Code</th>
+                            <th className="px-4 py-2 font-semibold">Employee ID</th>
                             <th className="px-4 py-2 font-semibold">Designation</th>
                             <th className="px-4 py-2 font-semibold text-center">Actions</th>
                           </tr>

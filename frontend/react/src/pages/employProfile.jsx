@@ -138,7 +138,7 @@ const ViewProfile = () => {
                     <p className="text-sm">{employee.personal_email || 'No email provided'}</p>
                   </div>
                   <div className="mt-2">
-                    <span className="text-sm text-gray-500">Employee Code: </span>
+                  <span className="text-sm text-gray-500">Employee ID: </span>
                     <span className="text-sm font-semibold text-gray-900">{employee.employee_code || 'N/A'}</span>
                   </div>
                 </div>
@@ -360,7 +360,7 @@ const ViewProfile = () => {
                     <input type="date" value={employee.joining_date || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Employee Code</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Employee ID</label>
                     <input type="text" value={employee.employee_code || ''} readOnly disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                   <div className="md:col-span-2">
