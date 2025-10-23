@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
-import { User2Icon, Contact, Banknote, ClipboardCheck, FileUp, GraduationCap } from 'lucide-react';
+import { User2Icon, Contact, Banknote, ClipboardCheck, FileUp, GraduationCap, CheckCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const initialFormData = {
@@ -44,6 +44,15 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [stepError, setStepError] = useState('');
   const [loading, setLoading] = useState(false);
+  // Revoke created object URLs to avoid memory leaks
+  useEffect(() => {
+    const urls = Object.values(previewUrls || {}).filter(Boolean);
+    return () => {
+      urls.forEach((url) => {
+        try { URL.revokeObjectURL(url); } catch { }
+      });
+    };
+  }, [previewUrls]);
 
   const totalSteps = 6; // One for each section
 
@@ -305,229 +314,242 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
           </label>
         </div>
       </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Full Name:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.name}
-          onChange={(e) => handleChange('name', e.target.value)}
-          onKeyPress={handleKeyPress}
-          placeholder="Enter Your Name"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Father's Name:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.fatherName}
-          onChange={(e) => handleChange('fatherName', e.target.value)}
-          onKeyPress={handleKeyPress}
-          placeholder="Enter Your Father's Name"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Mother's Name:</label>
-        <input
-          type="text"
-          value={formData.motherName}
-          onChange={(e) => handleChange('motherName', e.target.value)}
-          onKeyPress={handleKeyPress}
-          placeholder="Enter Your Mother's Name"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">CNIC Number:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.idCardNumber}
-          onChange={(e) => handleCNICChange(e.target.value)}
-          onKeyPress={handleKeyPress}
-          placeholder="12345-1234567-1"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          maxLength={15}
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Date of Birth:</label>
-        <input
-          type="date"
-          value={formData.dateOfBirth}
-          onChange={(e) => handleChange('dateOfBirth', e.target.value)}
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Gender:</label>
-        <select
-          value={formData.gender}
-          onChange={(e) => handleChange('gender', e.target.value)}
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-        >
-          <option value="">Select Gender</option>
-          <option value="Male">Male</option>
-          <option value="Female">Female</option>
-          <option value="Other">Other</option>
-        </select>
-      </div>
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">ID Pic Front:<span className="text-red-500">*</span></label>
-        <div className="flex-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Full Name <span className="text-red-500">*</span></label>
           <input
-            id="idPicFront"
-            type="file"
-            accept="image/*"
-            capture="environment" // Use device camera
-            onChange={(e) => handleFileChange('idPicFront', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            type="text"
+            value={formData.name}
+            onChange={(e) => handleChange('name', e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="Enter Your Name"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
           />
         </div>
-        {renderImagePreview('idPicFront')}
-      </div>
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">ID Pic Back:<span className="text-red-500">*</span></label>
-        <div className="flex-1">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Father's Name <span className="text-red-500">*</span></label>
           <input
-            id="idPicBack"
-            type="file"
-            accept="image/*"
-            capture="environment" // Use device camera
-            onChange={(e) => handleFileChange('idPicBack', e.target.files[0])}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            type="text"
+            value={formData.fatherName}
+            onChange={(e) => handleChange('fatherName', e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="Enter Your Father's Name"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
           />
         </div>
-        {renderImagePreview('idPicBack')}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Mother's Name</label>
+          <input
+            type="text"
+            value={formData.motherName}
+            onChange={(e) => handleChange('motherName', e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="Enter Your Mother's Name"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">CNIC Number <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.idCardNumber}
+            onChange={(e) => handleCNICChange(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="12345-1234567-1"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            maxLength={15}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Date of Birth</label>
+          <input
+            type="date"
+            value={formData.dateOfBirth}
+            onChange={(e) => handleChange('dateOfBirth', e.target.value)}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+          <select
+            value={formData.gender}
+            onChange={(e) => handleChange('gender', e.target.value)}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          >
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <p className="text-sm font-medium text-gray-700 mb-2">ID Pic Front <span className="text-red-500">*</span></p>
+          <label className="block w-full rounded-xl border border-dashed border-blue-300 p-4 text-center hover:border-blue-500 transition cursor-pointer">
+            <div className="mx-auto mb-2 w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center">
+              <FileUp className="w-5 h-5" />
+            </div>
+            <p className="text-gray-600 text-sm">Drag & Drop or <span className="text-blue-600 underline">choose file</span></p>
+            <input
+              id="idPicFront"
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleFileChange('idPicFront', e.target.files[0])}
+              className="hidden"
+            />
+          </label>
+          {renderImagePreview('idPicFront')}
+        </div>
+        <div>
+          <p className="text-sm font-medium text-gray-700 mb-2">ID Pic Back <span className="text-red-500">*</span></p>
+          <label className="block w-full rounded-xl border border-dashed border-blue-300 p-4 text-center hover:border-blue-500 transition cursor-pointer">
+            <div className="mx-auto mb-2 w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center">
+              <FileUp className="w-5 h-5" />
+            </div>
+            <p className="text-gray-600 text-sm">Drag & Drop or <span className="text-blue-600 underline">choose file</span></p>
+            <input
+              id="idPicBack"
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleFileChange('idPicBack', e.target.files[0])}
+              className="hidden"
+            />
+          </label>
+          {renderImagePreview('idPicBack')}
+        </div>
       </div>
     </div>
   );
 
   const renderContactDetails = () => (
     <div>
-          <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Address as Per Cnic:<span className="text-red-500">*</span></label>
-        <textarea
-          value={formData.addressPermanent}
-          onChange={(e) => handleChange('addressPermanent', e.target.value)}
-          placeholder="Sector E, House # 83 , DHA Phase 2, Islamabad, Pakistan."
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          rows={2}
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Present Address:<span className="text-red-500">*</span></label>
-        <textarea
-          value={formData.addressPresent}
-          onChange={(e) => handleChange('addressPresent', e.target.value)}
-          placeholder="Sector E, House # 52 , DHA Phase 2, Islamabad, Pakistan.s"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          rows={2}d
-        />
-      </div>
-      <div className="mb-4 flex items-center"> 
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Phone Number:<span className="text-red-500">*</span></label>
-        <input
-          type="tel"
-          value={formData.phoneNumber}
-          onChange={(e) => handlePhoneChange('phoneNumber', e.target.value)}
-          placeholder="0300-1234567"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          maxLength={12}
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Emergency Phone:<span className="text-red-500">*</span></label>
-        <input
-          type="tel"
-          value={formData.emergencyPhoneNumber}
-          onChange={(e) => handlePhoneChange('emergencyPhoneNumber', e.target.value)}
-          placeholder="0300-1234567"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
-          maxLength={12}
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Email:<span className="text-red-500">*</span></label>
-        <input
-          type="email"
-          value={formData.email}
-          onChange={(e) => handleChange('email', e.target.value)}
-          placeholder="example@gmamil.com"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Address as Per CNIC <span className="text-red-500">*</span></label>
+          <textarea
+            value={formData.addressPermanent}
+            onChange={(e) => handleChange('addressPermanent', e.target.value)}
+            placeholder="Sector E, House # 83 , DHA Phase 2, Islamabad, Pakistan."
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            rows={2}
+          />
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Present Address <span className="text-red-500">*</span></label>
+          <textarea
+            value={formData.addressPresent}
+            onChange={(e) => handleChange('addressPresent', e.target.value)}
+            placeholder="Sector E, House # 52 , DHA Phase 2, Islamabad, Pakistan."
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            rows={2}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number <span className="text-red-500">*</span></label>
+          <input
+            type="tel"
+            value={formData.phoneNumber}
+            onChange={(e) => handlePhoneChange('phoneNumber', e.target.value)}
+            placeholder="0300-1234567"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+            maxLength={12}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Emergency Phone <span className="text-red-500">*</span></label>
+          <input
+            type="tel"
+            value={formData.emergencyPhoneNumber}
+            onChange={(e) => handlePhoneChange('emergencyPhoneNumber', e.target.value)}
+            placeholder="0300-1234567"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            required
+            maxLength={12}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Email <span className="text-red-500">*</span></label>
+          <input
+            type="email"
+            value={formData.email}
+            onChange={(e) => handleChange('email', e.target.value)}
+            placeholder="example@gmail.com"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            required
+          />
+        </div>
       </div>
     </div>
   );
 
   const renderBankDetails = () => (
     <div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Account Holder:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.accountHolder}
-          onChange={(e) => handleChange('accountHolder', e.target.value)}
-          placeholder="Enter name of Account Holder"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Bank Name:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.bankName}
-          onChange={(e) => handleChange('bankName', e.target.value)}
-          placeholder="Enter Bank Name"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Branch Name:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.branchName}
-          onChange={(e) => handleChange('branchName', e.target.value)}
-          placeholder="Enter Branch Name"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Branch Code:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.branchCode}
-          onChange={(e) => handleChange('branchCode', e.target.value)}
-          placeholder="Enter Branch Code"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Account Number:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.accountNumber}
-          onChange={(e) => handleChange('accountNumber', e.target.value)}
-          placeholder="0000001123456702"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">IBAN Number:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.ibanNumber}
-          onChange={(e) => handleChange('ibanNumber', e.target.value)}
-          placeholder="PK36SCBL0000001123456789"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-          required
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="md:col-span-1">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Account Holder <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.accountHolder}
+            onChange={(e) => handleChange('accountHolder', e.target.value)}
+            placeholder="Enter name of Account Holder"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          />
+        </div>
+        <div className="md:col-span-1">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Bank Name <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.bankName}
+            onChange={(e) => handleChange('bankName', e.target.value)}
+            placeholder="Enter Bank Name"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          />
+        </div>
+        <div className="md:col-span-1">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Branch Name <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.branchName}
+            onChange={(e) => handleChange('branchName', e.target.value)}
+            placeholder="Enter Branch Name"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+            required
+          />
+        </div>
+        <div className="md:col-span-1">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Branch Code <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.branchCode}
+            onChange={(e) => handleChange('branchCode', e.target.value)}
+            placeholder="Enter Branch Code"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+            required
+          />
+        </div>
+        <div className="md:col-span-1">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Account Number <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.accountNumber}
+            onChange={(e) => handleChange('accountNumber', e.target.value)}
+            placeholder="0000001123456702"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+            required
+          />
+        </div>
+        <div className="md:col-span-1">
+          <label className="block text-sm font-medium text-gray-700 mb-2">IBAN Number <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.ibanNumber}
+            onChange={(e) => handleChange('ibanNumber', e.target.value)}
+            placeholder="PK36SCBL0000001123456789"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 S"
+            required
+          />
+        </div>
       </div>
     </div>
   );
@@ -550,12 +572,22 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
               type="file"
               accept="image/*,.pdf"
               onChange={(e) => handleFileChange('lastQualificationDoc', e.target.files && e.target.files[0])}
-              className="hidden"red
+              className="hidden"
             />
           </label>
           {previewUrls.lastQualificationDoc && (
             <img src={previewUrls.lastQualificationDoc} alt="preview" className="mt-2 w-32 h-32 object-cover rounded border" />
           )}
+          <div className="mt-2 flex items-center gap-2 text-sm">
+            {formData.lastQualificationDoc ? (
+              <>
+                <CheckCircle className="w-4 h-4 text-green-500" />
+                <span className="text-gray-700">{formData.lastQualificationDoc.name}</span>
+              </>
+            ) : (
+              <span className="text-gray-400">No file selected</span>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -563,36 +595,37 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
 
   const renderEmploymentDetails = () => (
     <div>
-     <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Designation:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.designation}
-          onChange={(e) => handleChange('designation', e.target.value)}
-          placeholder="Frontend Developer"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Designation <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.designation}
+            onChange={(e) => handleChange('designation', e.target.value)}
+            placeholder="Frontend Developer"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Department <span className="text-red-500">*</span></label>
+          <input
+            type="text"
+            value={formData.department}
+            onChange={(e) => handleChange('department', e.target.value)}
+            placeholder="Development"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Joining Date <span className="text-red-500">*</span></label>
+          <input
+            type="date"
+            value={formData.joiningDate}
+            onChange={(e) => handleChange('joiningDate', e.target.value)}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
       </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Department:<span className="text-red-500">*</span></label>
-        <input
-          type="text"
-          value={formData.department}
-          onChange={(e) => handleChange('department', e.target.value)}
-          placeholder="Development"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"
-        />
-      </div>
-      <div className="mb-4 flex items-center">
-        <label className="block text-sm font-medium text-gray-700 w-1/4">Joining Date:<span className="text-red-500">*</span></label>
-        <input
-          type="date"
-          value={formData.joiningDate}
-          onChange={(e) => handleChange('joiningDate', e.target.value)}
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-200"d
-        />
-      </div>
-      
     </div>
   );
 
@@ -626,6 +659,16 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
             {previewUrls[cfg.key] && (
               <img src={previewUrls[cfg.key]} alt="preview" className="mt-2 w-32 h-32 object-cover rounded border" />
             )}
+            <div className="mt-2 flex items-center gap-2 text-sm">
+              {formData[cfg.key] ? (
+                <>
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                  <span className="text-gray-700">{formData[cfg.key].name}</span>
+                </>
+              ) : (
+                <span className="text-gray-400">No file selected</span>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -646,10 +689,10 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 py-8">
+    <div className="min-h-screen py-8">
       <div className="max-w-5xl mx-auto px-4">
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow overflow-hidden">
-          <div className="border-b border-gray-200 bg-gray-200">
+          <div className="border-b border-gray-200 ">
             <div className="flex overflow-auto text-sm  text-white">
               {tabs.map(({ id, label, Icon }) => (
                 <button
@@ -682,7 +725,7 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
                   disabled={loading}
                   className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
                 >
-                  Cancel
+                  Back
                 </button>
               )}
               <div className="flex-1" />
