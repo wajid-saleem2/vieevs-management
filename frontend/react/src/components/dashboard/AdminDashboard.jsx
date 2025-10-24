@@ -1283,7 +1283,7 @@ export default function AdminDashboard() {
                           if (key === 'face') cls = 'bg-indigo-50 text-indigo-700 border-indigo-200';
                           if (key === 'card') cls = 'bg-amber-50 text-amber-700 border-amber-200';
                           if (key === 'pin') cls = 'bg-violet-50 text-violet-700 border-violet-200';
-                          if (key === 'manual') cls = 'bg-gray-50 text-gray-700 border-gray-200';
+                          if (key === 'manual') cls = 'bg-purple-50 text-purple-700 border-purple-200';
                           return (
                             <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs border ${cls}`}>{m || '—'}</span>
                           );
