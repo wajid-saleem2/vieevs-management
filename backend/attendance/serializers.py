@@ -90,12 +90,14 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
     department = serializers.CharField(source='employee.department', read_only=True)
     created_by_email = serializers.EmailField(source='created_by.email', read_only=True)
     working_hours_info = serializers.SerializerMethodField()
+    verify_mode = serializers.SerializerMethodField()
     
     class Meta:
         model = AttendanceRecord
         fields = [
             'id', 'employee', 'employee_email', 'employee_name', 'employee_code', 'department',
             'date', 'attendance_type', 'source', 'biometric_data',
+            'verify_mode',
             'check_in_time', 'check_out_time', 'is_late', 'late_by_minutes',
             'is_early_leave', 'early_leave_by_minutes', 'total_hours_worked',
             'notes', 'created_by', 'created_by_email', 'working_hours_info',
@@ -117,6 +119,15 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
                 'late_threshold': wh.late_threshold,
                 'early_leave_threshold': wh.early_leave_threshold
             }
+        return None
+
+    def get_verify_mode(self, obj):
+        """Return verify_mode from linked biometric_data if present"""
+        try:
+            if obj.biometric_data:
+                return obj.biometric_data.verify_mode
+        except Exception:
+            pass
         return None
 
 

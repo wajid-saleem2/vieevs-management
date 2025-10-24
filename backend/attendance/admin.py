@@ -87,8 +87,8 @@ class BiometricAttendanceAdmin(admin.ModelAdmin):
     ]
     list_filter = ['is_processed', 'verify_mode', 'date', 'created_at']
     search_fields = [
-        'user_id', 'employee_name', 
-        'employee__username', 'employee__employee_code'
+        '=id', 'user_id', 'employee_name', 
+        'employee__user__username', 'employee__employee_code'
     ]
     readonly_fields = ['created_at']
     
@@ -132,7 +132,7 @@ class AttendanceRecordAdmin(admin.ModelAdmin):
         'is_early_leave', 'date'
     ]
     search_fields = [
-        'employee__username', 'employee__email', 
+        'employee__user__username', 'employee__user__email', 
         'employee__employee_code', 'notes'
     ]
     readonly_fields = [
