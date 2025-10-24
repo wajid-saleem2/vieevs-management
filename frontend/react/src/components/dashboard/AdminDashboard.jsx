@@ -1247,8 +1247,8 @@ export default function AdminDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[11px] sm:text-xs lg:text-[11px] xl:text-sm">
                 <thead>
-                  <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs text-gray-500">
-                    <th className="py-2 lg:py-1.5">Employee</th>
+                  <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs bg-blue-500 text-white ">
+                    <th className="py-2 lg:py-1.5 px-2">Employee</th>
                     <th className="py-2 lg:py-1.5 hidden lg:table-cell">Designation</th>
                     <th className="py-2 lg:py-1.5 hidden xl:table-cell">Method</th>
                     <th className="py-2 lg:py-1.5">Check In</th>
@@ -1263,14 +1263,14 @@ export default function AdminDashboard() {
                       </td>
                     </tr>
                   ) : (
-                  attendanceSample.map((row) => (
-                    <tr key={row.id} className="border-t border-gray-100">
+                  attendanceSample.map((row, idx) => (
+                    <tr key={row.id} className={`border-t border-gray-100 ${idx % 2 === 1 ? 'bg-blue-50' : 'bg-white'}`}>
                       <td className="py-2 sm:py-3 lg:py-2">
                         <div className="flex items-center gap-3">
-                          <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-semibold text-gray-700">
+                          {/* <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-semibold text-gray-700">
                             {row.initials}
-                          </div>
-                          <span className="text-gray-900 font-medium truncate max-w-[140px] sm:max-w-[220px] lg:max-w-[260px] xl:max-w-none">{row.name}</span>
+                          </div> */}
+                          <span className="text-gray-900 font-medium truncate max-w-[140px] sm:max-w-[220px] lg:max-w-[260px] xl:max-w-none px-4">{row.name}</span>
                         </div>
                       </td>
                       <td className="py-2 sm:py-3 lg:py-2 text-gray-600 hidden lg:table-cell">{row.designation}</td>
