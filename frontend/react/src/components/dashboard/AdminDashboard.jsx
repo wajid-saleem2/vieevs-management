@@ -690,109 +690,77 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-6">Employee Overview</h2>
             
-            <div className="flex items-end justify-around gap-3 h-80 relative">
-              {/* Background grid lines */}
-              <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
-                <div className="border-t border-gray-200"></div>
-                <div className="border-t border-gray-200"></div>
-                <div className="border-t border-gray-200"></div>
-                <div className="border-t border-gray-200"></div>
-              </div>
-
-              {/* Total Employees - Maximum Reference (100% height) */}
-              <div className="flex flex-col items-center flex-1 relative z-10">
-                <div className="w-full flex-1 flex flex-col justify-end">
-                  <div className="relative h-full w-full flex flex-col justify-end items-center">
-                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
-                    <div
-                      className="relative w-8 sm:w-10 mx-auto bg-blue-500 flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-md shadow-lg border-2 border-blue-600 hover:scale-[1.02]"
-                      style={{ height: '18rem' }}
-                      title={`Total Employees: ${totalEmployees}`}
-                    >
-                      <span className="text-sm font-bold text-white">{totalEmployees}</span>
-                      <span className="text-[10px] text-blue-100 mt-1">MAX</span>
-                    </div>
+            <div className="space-y-16 sm:space-y-12">
+              {/* Helper row renderer for consistency */}
+              {/* Total (100%) */}
+              <div className="flex items-center">
+                <div className="w-32 sm:w-40 text-xs sm:text-sm font-medium text-gray-700">Total Employee:</div>
+                <div className="flex-1">
+                  <div className="h-5 sm:h-6 bg-gray-100 rounded overflow-hidden">
+                    <div className="h-full bg-blue-500" style={{ width: '100%' }} title={`Total: ${totalEmployees}`}></div>
                   </div>
                 </div>
-                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Total</div>
+                <div className="w-28 sm:w-32 text-right text-xs sm:text-sm text-gray-700">
+                  <span className="font-semibold">{totalEmployees}</span>
+                  <span className="ml-1 text-gray-500">(100%)</span>
+                </div>
               </div>
 
-              {/* Active Employees - Stacked (Profile Complete + Incomplete) */}
-              <div className="flex flex-col items-center flex-1">
-                <div className="w-full flex-1 flex flex-col justify-end">
-                  <div className="relative h-full w-full flex flex-col justify-end items-center">
-                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
-                    <div
-                      className="relative w-8 sm:w-10 mx-auto flex flex-col justify-end rounded-md overflow-hidden shadow-md border-2 border-green-600 bg-transparent hover:scale-[1.02] transition-transform"
-                      title={`Active: ${activeEmployees} (Complete: ${profileCompletedEmployees}, Incomplete: ${profileIncompleteEmployees})`}
-                    >
-                      {/* Incomplete (bottom) */}
-                      <div
-                        className="bg-orange-400 w-full transition-all duration-300"
-                        style={{ height: `${adjustedActiveIncompletePercent}%` }}
-                      />
-                      {/* Complete (top) */}
-                      <div
-                        className="bg-green-500 w-full pt-2 flex items-start justify-center transition-all duration-300"
-                        style={{ height: `${adjustedActiveCompletedPercent}%` }}
-                      >
-                        <span className="text-sm font-bold text-white">{activeEmployees}</span>
-                      </div>
-                    </div>
+              {/* Active (stacked: complete + incomplete) */}
+              <div className="flex items-center">
+                <div className="w-32 sm:w-40 text-xs sm:text-sm font-medium text-gray-700">Active Employee:</div>
+                <div className="flex-1">
+                  <div className="h-6 sm:h-6 bg-gray-100 rounded overflow-hidden flex">
+                    <div className="h-full bg-orange-400" style={{ width: `${profileIncompletePercent}%` }} title={`Incomplete: ${profileIncompleteEmployees}`}></div>
+                    <div className="h-full bg-green-500" style={{ width: `${profileCompletedPercent}%` }} title={`Complete: ${profileCompletedEmployees}`}></div>
                   </div>
                 </div>
-                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Active</div>
+                <div className="w-28 sm:w-32 text-right text-xs sm:text-sm text-gray-700">
+                  <span className="font-semibold">{activeEmployees}</span>
+                  <span className="ml-1 text-gray-500">({activePercent.toFixed(1)}%)</span>
+                </div>
               </div>
 
-              {/* Inactive Employees */}
-              <div className="flex flex-col items-center flex-1">
-                <div className="w-full flex-1 flex flex-col justify-end">
-                  <div className="relative h-full w-full flex flex-col justify-end items-center">
-                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
-                    <div
-                      className="relative w-8 sm:w-10 mx-auto bg-red-500 flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-md shadow-md border-2 border-red-600 hover:scale-[1.02]"
-                      style={{ height: `${adjustedInactivePercent}%` }}
-                      title={`Inactive: ${inactiveEmployees}`}
-                    >
-                      <span className="text-sm font-bold text-white">{inactiveEmployees}</span>
-                    </div>
+              {/* Inactive */}
+              <div className="flex items-center">
+                <div className="w-32 sm:w-40 text-xs sm:text-sm font-medium text-gray-700">Inactive Employee:</div>
+                <div className="flex-1">
+                  <div className="h-6 sm:h-6 bg-gray-300 rounded overflow-hidden">
+                    <div className="h-full bg-red-500" style={{ width: `${inactivePercent}%` }} title={`Inactive: ${inactiveEmployees}`}></div>
                   </div>
                 </div>
-                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Inactive</div>
+                <div className="w-28 sm:w-32 text-right text-xs sm:text-sm text-gray-700">
+                  <span className="font-semibold">{inactiveEmployees}</span>
+                  <span className="ml-1 text-gray-500">({inactivePercent.toFixed(1)}%)</span>
+                </div>
               </div>
 
-              {/* Profile Completed (based on total) */}
-              <div className="flex flex-col items-center flex-1">
-                <div className="w-full flex-1 flex flex-col justify-end">
-                  <div className="relative h-full w-full flex flex-col justify-end items-center">
-                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
-                    <div
-                      className="relative w-8 sm:w-10 mx-auto bg-purple-500 flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-md shadow-md border-2 border-purple-600 hover:scale-[1.02]"
-                      style={{ height: `${adjustedProfileCompletedPercent}%` }}
-                      title={`Profile Complete: ${profileCompletedEmployees}`}
-                    >
-                      <span className="text-sm font-bold text-white">{profileCompletedEmployees}</span>
-                    </div>
+              {/* Profile Complete */}
+              <div className="flex items-center ">
+                <div className="w-32 sm:w-40 text-xs sm:text-sm font-medium text-gray-700">Profile Complete:</div>
+                <div className="flex-1">
+                  <div className="h-6 sm:h-6 bg-gray-100 rounded overflow-hidden">
+                    <div className="h-full bg-purple-500" style={{ width: `${profileCompletedPercent}%` }} title={`Profile Complete: ${profileCompletedEmployees}`}></div>
                   </div>
                 </div>
-                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Profile Complete</div>
+                <div className="w-28 sm:w-32 text-right text-xs sm:text-sm text-gray-700">
+                  <span className="font-semibold">{profileCompletedEmployees}</span>
+                  <span className="ml-1 text-gray-300">({profileCompletedPercent.toFixed(1)}%)</span>
+                </div>
               </div>
 
-              {/* Profile Incomplete (based on total) */}
-              <div className="flex flex-col items-center flex-1">
-                <div className="w-full flex-1 flex flex-col justify-end">
-                  <div className="relative h-full w-full flex flex-col justify-end items-center">
-                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
-                    <div
-                      className="relative w-8 sm:w-10 mx-auto bg-orange-500 flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-md shadow-md border-2 border-orange-600 hover:scale-[1.02]"
-                      style={{ height: `${adjustedProfileIncompletePercent}%` }}
-                      title={`Profile Incomplete: ${profileIncompleteEmployees}`}
-                    >
-                      <span className="text-sm font-bold text-white">{profileIncompleteEmployees}</span>
-                    </div>
+              {/* Profile Incomplete */}
+              <div className="flex items-center">
+                <div className="w-32 sm:w-40 text-xs sm:text-sm font-medium text-gray-700">Profile Incomplete:</div>
+                <div className="flex-1">
+                  <div className="h-6 sm:h-6 bg-gray-100 rounded overflow-hidden">
+                    <div className="h-full bg-orange-500" style={{ width: `${profileIncompletePercent}%` }} title={`Profile Incomplete: ${profileIncompleteEmployees}`}></div>
                   </div>
                 </div>
-                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Incomplete</div>
+                <div className="w-28 sm:w-32 text-right text-xs sm:text-sm text-gray-700">
+                  <span className="font-semibold">{profileIncompleteEmployees}</span>
+                  <span className="ml-1 text-gray-500">({profileIncompletePercent.toFixed(1)}%)</span>
+                </div>
               </div>
             </div>
           </div>
@@ -807,20 +775,20 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setTaskCalendarMonthOffset(prev => prev - 1)}
-                    className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                    className="p-1.5 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-700 hover:bg-yellow-100 transition-colors"
                     title="Previous Month"
                   >
-                    <ChevronLeft className="w-4 h-4 text-gray-600" />
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
                   <span className="text-xs font-medium text-gray-600 min-w-[180px] text-center">
                     {formatTaskMonthDisplay()}
                   </span>
                   <button
                     onClick={() => setTaskCalendarMonthOffset(prev => prev + 1)}
-                    className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                    className="p-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 transition-colors"
                     title="Next Month"
                   >
-                    <ChevronRight className="w-4 h-4 text-gray-600" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -832,14 +800,14 @@ export default function AdminDashboard() {
                   type="date"
                   value={taskDateRange.start}
                   onChange={(e) => setTaskDateRange(prev => ({ ...prev, start: e.target.value }))}
-                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
                 />
                 <label className="text-xs font-medium text-gray-600">To:</label>
                 <input
                   type="date"
                   value={taskDateRange.end}
                   onChange={(e) => setTaskDateRange(prev => ({ ...prev, end: e.target.value }))}
-                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
                 />
                 {(taskCalendarMonthOffset !== 0 || taskDateRange.start || taskDateRange.end) && (
                   <button
@@ -1010,11 +978,11 @@ export default function AdminDashboard() {
                     setAttendanceMonthOffset(prev => prev - 1);
                     setUseCustomRange(false);
                   }}
-                  className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                  className={`p-1.5 rounded-lg border transition-colors ${useCustomRange ? 'bg-gray-50 border-gray-200 text-gray-300 cursor-not-allowed' : 'bg-yellow-50 border-yellow-200 text-yellow-700 hover:bg-yellow-100'}`}
                   title="Previous Month"
                   disabled={useCustomRange}
                 >
-                  <ChevronLeft className={`w-4 h-4 ${useCustomRange ? 'text-gray-300' : 'text-gray-600'}`} />
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
                 <span className="text-xs font-medium text-gray-600 min-w-[180px] text-center">
                   {formatMonthDisplay()}
@@ -1024,11 +992,11 @@ export default function AdminDashboard() {
                     setAttendanceMonthOffset(prev => prev + 1);
                     setUseCustomRange(false);
                   }}
-                  className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                  className={`p-1.5 rounded-lg border transition-colors ${useCustomRange ? 'bg-gray-50 border-gray-200 text-gray-300 cursor-not-allowed' : 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'}`}
                   title="Next Month"
                   disabled={useCustomRange}
                 >
-                  <ChevronRight className={`w-4 h-4 ${useCustomRange ? 'text-gray-300' : 'text-gray-600'}`} />
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -1041,7 +1009,7 @@ export default function AdminDashboard() {
                   type="date"
                   value={customDateRange.start}
                   onChange={(e) => handleCustomDateChange('start', e.target.value)}
-                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -1050,7 +1018,7 @@ export default function AdminDashboard() {
                   type="date"
                   value={customDateRange.end}
                   onChange={(e) => handleCustomDateChange('end', e.target.value)}
-                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
                 />
               </div>
               {(useCustomRange || customDateRange.start || customDateRange.end || attendanceMonthOffset !== 0) && (
@@ -1153,30 +1121,30 @@ export default function AdminDashboard() {
                     <>
                       <div className="text-4xl font-bold text-green-600">{presentPercentage.toFixed(1)}%</div>
                       <div className="text-sm text-gray-600">Present</div>
-                      <div className="text-xs text-gray-500 mt-1">{presentCount} days</div>
+                      <div className="text-xs text-gray-500 mt-1">{presentCount}</div>
                     </>
                   ) : hoveredAttendanceSegment === 'absent' ? (
                     <>
                       <div className="text-4xl font-bold text-red-600">{absentPercentage.toFixed(1)}%</div>
                       <div className="text-sm text-gray-600">Absent</div>
-                      <div className="text-xs text-gray-500 mt-1">{absentCount} days</div>
+                      <div className="text-xs text-gray-500 mt-1">{absentCount}</div>
                     </>
                   ) : hoveredAttendanceSegment === 'late' ? (
                     <>
                       <div className="text-4xl font-bold text-orange-600">{latePercentage.toFixed(1)}%</div>
                       <div className="text-sm text-gray-600">Late</div>
-                      <div className="text-xs text-gray-500 mt-1">{lateCount} days</div>
+                      <div className="text-xs text-gray-500 mt-1">{lateCount}</div>
                     </>
                   ) : hoveredAttendanceSegment === 'leave' ? (
                     <>
                       <div className="text-4xl font-bold text-blue-600">{leavePercentage.toFixed(1)}%</div>
                       <div className="text-sm text-gray-600">Leave</div>
-                      <div className="text-xs text-gray-500 mt-1">{leaveCount} days</div>
+                      <div className="text-xs text-gray-500 mt-1">{leaveCount} </div>
                     </>
                   ) : (
                     <>
                       <div className="text-4xl font-bold text-gray-900">{totalAttendance}</div>
-                      <div className="text-sm text-gray-600">Total Days</div>
+                      <div className="text-sm text-gray-600">Total attendance</div>
                     </>
                   )}
                 </div>
@@ -1245,44 +1213,46 @@ export default function AdminDashboard() {
           </div>
 
           {/* Attendance Overview Table */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 pt-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-gray-900">Attendance Overview</h2>
-              <div className="flex items-center gap-2">
-              <div className="hidden sm:flex items-center ">
-                <label className="text-xs font-medium text-gray-600">Date:</label>
-                <input
-                  type="date"
-                  value={attendanceSampleDate}
-                  onChange={(e) => setAttendanceSampleDate(e.target.value)}
-                  className="px-1 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">Attendance Overview</h2>
+                <div className="flex items-center gap-2 mt-1">
+                  <label className="text-xs font-medium text-gray-600">Date:</label>
+                  <input
+                    type="date"
+                    value={attendanceSampleDate}
+                    onChange={(e) => setAttendanceSampleDate(e.target.value)}
+                    className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
+                  />
+                </div>
               </div>
-              <button
-                onClick={() => setAttendanceSampleSeed(s => s + 1)}
-                className="px-2 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut flex items-center gap-1"
-                title="Refresh"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Refresh
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setAttendanceSampleSeed(s => s + 1)}
+                  className="px-2 py-1.5 text-sm font-medium rounded-lg border bg-yellow-50 border-yellow-200 text-yellow-700 hover:bg-yellow-100 transition-colors flex items-center gap-1"
+                  title="Refresh"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Refresh
+                </button>
                 <button
                   onClick={() => navigate('/attendance/manage')}
-                  className="px-3 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut"
+                  className="px-3 py-1.5 text-sm font-medium rounded-lg border bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 transition-colors"
                 >
                   View All
                 </button>
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="w-full text-left text-[11px] sm:text-xs lg:text-[11px] xl:text-sm">
                 <thead>
-                  <tr className="text-xs text-gray-500">
-                    <th className="py-2">Employee Name</th>
-                    <th className="py-2">Designation</th>
-                    <th className="py-2">Method</th>
-                    <th className="py-2">Check In Time</th>
-                    <th className="py-2">Status</th>
+                  <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs text-gray-500">
+                    <th className="py-2 lg:py-1.5">Employee</th>
+                    <th className="py-2 lg:py-1.5 hidden lg:table-cell">Designation</th>
+                    <th className="py-2 lg:py-1.5 hidden xl:table-cell">Method</th>
+                    <th className="py-2 lg:py-1.5">Check In</th>
+                    <th className="py-2 lg:py-1.5">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1294,17 +1264,17 @@ export default function AdminDashboard() {
                     </tr>
                   ) : (
                   attendanceSample.map((row) => (
-                    <tr key={row.id} className="border-t border-gray-100 text-sm">
-                      <td className="py-3">
+                    <tr key={row.id} className="border-t border-gray-100">
+                      <td className="py-2 sm:py-3 lg:py-2">
                         <div className="flex items-center gap-3">
                           <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-semibold text-gray-700">
                             {row.initials}
                           </div>
-                          <span className="text-gray-900 font-medium">{row.name}</span>
+                          <span className="text-gray-900 font-medium truncate max-w-[140px] sm:max-w-[220px] lg:max-w-[260px] xl:max-w-none">{row.name}</span>
                         </div>
                       </td>
-                      <td className="py-3 text-gray-600">{row.designation}</td>
-                      <td className="py-3">
+                      <td className="py-2 sm:py-3 lg:py-2 text-gray-600 hidden lg:table-cell">{row.designation}</td>
+                      <td className="py-2 sm:py-3 lg:py-2 hidden xl:table-cell">
                         {(() => {
                           const m = (row.method || '').toString();
                           const key = m.toLowerCase();
@@ -1315,16 +1285,16 @@ export default function AdminDashboard() {
                           if (key === 'pin') cls = 'bg-violet-50 text-violet-700 border-violet-200';
                           if (key === 'manual') cls = 'bg-gray-50 text-gray-700 border-gray-200';
                           return (
-                            <span className={`px-2 py-0.5 rounded-full text-xs border ${cls}`}>{m || '—'}</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs border ${cls}`}>{m || '—'}</span>
                           );
                         })()}
                       </td>
-                      <td className="py-3 text-gray-700">{row.checkIn}</td>
-                      <td className="py-3">
+                      <td className="py-2 sm:py-3 lg:py-2 text-gray-700">{row.checkIn}</td>
+                      <td className="py-2 sm:py-3 lg:py-2">
                         {row.status === 'On Time' ? (
-                          <span className="px-2 py-0.5 rounded-md text-xs bg-green-50 text-green-700 border border-green-200">On Time</span>
+                          <span className="px-2 py-0.5 rounded-md text-[10px] sm:text-xs bg-green-50 text-green-700 border border-green-200">On Time</span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-xs bg-red-50 text-red-700 border border-red-200">Late</span>
+                          <span className="px-2 py-0.5 rounded-md text-[10px] sm:text-xs bg-red-50 text-red-700 border border-red-200">Late</span>
                         )}
                       </td>
                     </tr>
