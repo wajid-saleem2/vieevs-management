@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { Users, UsersRound, FolderKanban, Calendar, Banknote, Receipt, Settings, ListTodo, CheckCircle2, Clock, Circle, ChevronLeft, ChevronRight, UserCheck, UserX, AlertCircle, Plane } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Users, UsersRound, FolderKanban, Calendar, Banknote, Receipt, Settings, ListTodo, CheckCircle2, Clock, Circle, ChevronLeft, ChevronRight, UserCheck, UserX, AlertCircle, Plane, RefreshCw } from 'lucide-react';
 import API from '../../api.config';
 
 /**
@@ -19,6 +19,8 @@ export default function AdminDashboard() {
   const [useCustomRange, setUseCustomRange] = useState(false);
   const [taskCalendarMonthOffset, setTaskCalendarMonthOffset] = useState(0); // 0 = current company month
   const [taskDateRange, setTaskDateRange] = useState({ start: '', end: '' });
+  const [attendanceSampleSeed, setAttendanceSampleSeed] = useState(0);
+  const [attendanceSampleDate, setAttendanceSampleDate] = useState(() => new Date().toISOString().slice(0,10));
 
   useEffect(() => {
     fetchTasks();
@@ -177,6 +179,67 @@ export default function AdminDashboard() {
   
   // Profile incomplete: active employees without complete profile (excludes inactive)
   const profileIncompleteEmployees = activeEmployees - profileCompletedEmployees;
+
+  // Candle height percentages based on total employees
+  const activePercent = totalEmployees > 0 ? (activeEmployees / totalEmployees) * 100 : 0;
+  const inactivePercent = totalEmployees > 0 ? (inactiveEmployees / totalEmployees) * 100 : 0;
+  const profileCompletedPercent = totalEmployees > 0 ? (profileCompletedEmployees / totalEmployees) * 100 : 0;
+  const profileIncompletePercent = totalEmployees > 0 ? (profileIncompleteEmployees / totalEmployees) * 100 : 0;
+
+  // Average of non-zero candle heights; used as minimum height floor
+  const nonZeroPercents = [activePercent, inactivePercent, profileCompletedPercent, profileIncompletePercent].filter((p) => p > 0);
+  const avgPercent = nonZeroPercents.length > 0 ? nonZeroPercents.reduce((a, b) => a + b, 0) / nonZeroPercents.length : 0;
+
+  // Apply minimum height floor based on average
+  const adjustedActivePercent = Math.max(activePercent, avgPercent);
+  const adjustedInactivePercent = Math.max(inactivePercent, avgPercent);
+  const adjustedProfileCompletedPercent = Math.max(profileCompletedPercent, avgPercent);
+  const adjustedProfileIncompletePercent = Math.max(profileIncompletePercent, avgPercent);
+
+  // For stacked Active candle, distribute the adjusted active height proportionally
+  const activePartsTotal = profileCompletedEmployees + profileIncompleteEmployees;
+  const completedRatio = activePartsTotal > 0 ? profileCompletedEmployees / activePartsTotal : 1;
+  const incompleteRatio = activePartsTotal > 0 ? profileIncompleteEmployees / activePartsTotal : 0;
+  const adjustedActiveCompletedPercent = adjustedActivePercent * completedRatio;
+  const adjustedActiveIncompletePercent = adjustedActivePercent * incompleteRatio;
+
+  // Random Attendance Sample (5–7 employees) for table preview
+  const attendanceSample = useMemo(() => {
+    if (!employees || employees.length === 0) return [];
+    const count = Math.min(Math.max(Math.floor(Math.random() * 3) + 5, 5), employees.length);
+    const shuffled = [...employees].sort(() => Math.random() - 0.5).slice(0, count);
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const formatTime = (date) => {
+      let h = date.getHours();
+      const m = date.getMinutes();
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12; if (h === 0) h = 12;
+      return `${pad2(h)}:${pad2(m)} ${ampm}`;
+    };
+
+    const randomCheckIn = () => {
+      // Random time between 9:00 and 11:59 on selected date
+      const base = new Date(attendanceSampleDate);
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+      const hour = 9 + Math.floor(Math.random() * 3); // 9,10,11
+      const minute = Math.floor(Math.random() * 60);
+      d.setHours(hour, minute, 0, 0);
+      return d;
+    };
+
+    return shuffled.map((emp) => {
+      const name = emp.full_name || emp.name || 'Employee';
+      const designation = emp.designation || emp.role_display || emp.role || '—';
+      const method = Math.random() > 0.5 ? 'Manual' : 'FP';
+      const ci = randomCheckIn();
+      const checkIn = formatTime(ci);
+      const onTime = ci.getHours() < 9 || (ci.getHours() === 9 && ci.getMinutes() <= 30);
+      const status = onTime ? 'On Time' : 'Late';
+      const initials = name.split(' ').map(s => s[0]).slice(0,2).join('').toUpperCase();
+      return { id: emp.id || name, name, designation, method, checkIn, status, initials };
+    });
+  }, [employees, attendanceSampleSeed, attendanceSampleDate]);
 
   // Helper function to get attendance month range with offset
   const getAttendanceMonthRange = (offset = 0) => {
@@ -461,7 +524,7 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-6">Employee Overview</h2>
             
-                      <div className="flex items-end justify-around gap-3 h-80 relative">
+            <div className="flex items-end justify-around gap-3 h-80 relative">
               {/* Background grid lines */}
               <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
                 <div className="border-t border-gray-200"></div>
@@ -473,12 +536,16 @@ export default function AdminDashboard() {
               {/* Total Employees - Maximum Reference (100% height) */}
               <div className="flex flex-col items-center flex-1 relative z-10">
                 <div className="w-full flex-1 flex flex-col justify-end">
-                  <div 
-                    className="bg-blue-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-lg border-2 border-blue-600"
-                                      style={{ height: '18rem' }}
-                  >
-                    <span className="text-sm font-bold text-white">{totalEmployees}</span>
-                    <span className="text-[10px] text-blue-100 mt-1">MAX</span>
+                  <div className="relative h-full w-full flex flex-col justify-end items-center">
+                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
+                    <div
+                      className="relative w-8 sm:w-10 mx-auto bg-blue-500 flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-md shadow-lg border-2 border-blue-600 hover:scale-[1.02]"
+                      style={{ height: '18rem' }}
+                      title={`Total Employees: ${totalEmployees}`}
+                    >
+                      <span className="text-sm font-bold text-white">{totalEmployees}</span>
+                      <span className="text-[10px] text-blue-100 mt-1">MAX</span>
+                    </div>
                   </div>
                 </div>
                 <div className="text-xs font-medium text-gray-700 mt-2 text-center">Total</div>
@@ -487,18 +554,25 @@ export default function AdminDashboard() {
               {/* Active Employees - Stacked (Profile Complete + Incomplete) */}
               <div className="flex flex-col items-center flex-1">
                 <div className="w-full flex-1 flex flex-col justify-end">
-                  {/* Profile Incomplete (bottom part of active) */}
-                  <div 
-                    className="bg-orange-400 w-full flex flex-col items-center justify-start transition-all duration-300"
-                    style={{ height: totalEmployees > 0 ? `${(profileIncompleteEmployees / totalEmployees) * 100}%` : '0%' }}
-                  >
-                  </div>
-                  {/* Profile Complete (top part of active) */}
-                  <div 
-                    className="bg-green-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-md border-2 border-green-600"
-                    style={{ height: totalEmployees > 0 ? `${(profileCompletedEmployees / totalEmployees) * 100}%` : '0%' }}
-                  >
-                    <span className="text-sm font-bold text-white">{activeEmployees}</span>
+                  <div className="relative h-full w-full flex flex-col justify-end items-center">
+                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
+                    <div
+                      className="relative w-8 sm:w-10 mx-auto flex flex-col justify-end rounded-md overflow-hidden shadow-md border-2 border-green-600 bg-transparent hover:scale-[1.02] transition-transform"
+                      title={`Active: ${activeEmployees} (Complete: ${profileCompletedEmployees}, Incomplete: ${profileIncompleteEmployees})`}
+                    >
+                      {/* Incomplete (bottom) */}
+                      <div
+                        className="bg-orange-400 w-full transition-all duration-300"
+                        style={{ height: `${adjustedActiveIncompletePercent}%` }}
+                      />
+                      {/* Complete (top) */}
+                      <div
+                        className="bg-green-500 w-full pt-2 flex items-start justify-center transition-all duration-300"
+                        style={{ height: `${adjustedActiveCompletedPercent}%` }}
+                      >
+                        <span className="text-sm font-bold text-white">{activeEmployees}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
                 <div className="text-xs font-medium text-gray-700 mt-2 text-center">Active</div>
@@ -507,11 +581,15 @@ export default function AdminDashboard() {
               {/* Inactive Employees */}
               <div className="flex flex-col items-center flex-1">
                 <div className="w-full flex-1 flex flex-col justify-end">
-                  <div 
-                    className="bg-red-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-md border-2 border-red-600"
-                    style={{ height: totalEmployees > 0 ? `${(inactiveEmployees / totalEmployees) * 100}%` : '0%' }}
-                  >
-                    <span className="text-sm font-bold text-white">{inactiveEmployees}</span>
+                  <div className="relative h-full w-full flex flex-col justify-end items-center">
+                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
+                    <div
+                      className="relative w-8 sm:w-10 mx-auto bg-red-500 flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-md shadow-md border-2 border-red-600 hover:scale-[1.02]"
+                      style={{ height: `${adjustedInactivePercent}%` }}
+                      title={`Inactive: ${inactiveEmployees}`}
+                    >
+                      <span className="text-sm font-bold text-white">{inactiveEmployees}</span>
+                    </div>
                   </div>
                 </div>
                 <div className="text-xs font-medium text-gray-700 mt-2 text-center">Inactive</div>
@@ -520,11 +598,15 @@ export default function AdminDashboard() {
               {/* Profile Completed (based on total) */}
               <div className="flex flex-col items-center flex-1">
                 <div className="w-full flex-1 flex flex-col justify-end">
-                  <div 
-                    className="bg-purple-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-md border-2 border-purple-600"
-                    style={{ height: totalEmployees > 0 ? `${(profileCompletedEmployees / totalEmployees) * 100}%` : '0%' }}
-                  >
-                    <span className="text-sm font-bold text-white">{profileCompletedEmployees}</span>
+                  <div className="relative h-full w-full flex flex-col justify-end items-center">
+                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
+                    <div
+                      className="relative w-8 sm:w-10 mx-auto bg-purple-500 flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-md shadow-md border-2 border-purple-600 hover:scale-[1.02]"
+                      style={{ height: `${adjustedProfileCompletedPercent}%` }}
+                      title={`Profile Complete: ${profileCompletedEmployees}`}
+                    >
+                      <span className="text-sm font-bold text-white">{profileCompletedEmployees}</span>
+                    </div>
                   </div>
                 </div>
                 <div className="text-xs font-medium text-gray-700 mt-2 text-center">Profile Complete</div>
@@ -533,14 +615,18 @@ export default function AdminDashboard() {
               {/* Profile Incomplete (based on total) */}
               <div className="flex flex-col items-center flex-1">
                 <div className="w-full flex-1 flex flex-col justify-end">
-                  <div 
-                    className="bg-orange-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-md border-2 border-orange-600"
-                    style={{ height: totalEmployees > 0 ? `${(profileIncompleteEmployees / totalEmployees) * 100}%` : '0%' }}
-                  >
-                    <span className="text-sm font-bold text-white">{profileIncompleteEmployees}</span>
+                  <div className="relative h-full w-full flex flex-col justify-end items-center">
+                    <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gray-200"></div>
+                    <div
+                      className="relative w-8 sm:w-10 mx-auto bg-orange-500 flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-md shadow-md border-2 border-orange-600 hover:scale-[1.02]"
+                      style={{ height: `${adjustedProfileIncompletePercent}%` }}
+                      title={`Profile Incomplete: ${profileIncompleteEmployees}`}
+                    >
+                      <span className="text-sm font-bold text-white">{profileIncompleteEmployees}</span>
+                    </div>
                   </div>
                 </div>
-                              <div className="text-xs font-medium text-gray-700 mt-2 text-center">Incomplete</div>
+                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Incomplete</div>
               </div>
             </div>
           </div>
@@ -990,6 +1076,72 @@ export default function AdminDashboard() {
               </div>
             </div>
           </div>
+          </div>
+
+          {/* Attendance Overview Table */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-gray-900">Attendance Overview</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setAttendanceSampleSeed(s => s + 1)}
+                  className="px-3 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut flex items-center gap-1"
+                  title="Refresh"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Refresh
+                </button>
+                <button
+                  onClick={() => navigate('/attendance/manage')}
+                  className="px-3 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut"
+                >
+                  View All
+                </button>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="text-xs text-gray-500">
+                    <th className="py-2">Employee Name</th>
+                    <th className="py-2">Designation</th>
+                    <th className="py-2">Method</th>
+                    <th className="py-2">Check In Time</th>
+                    <th className="py-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {attendanceSample.map((row) => (
+                    <tr key={row.id} className="border-t border-gray-100 text-sm">
+                      <td className="py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-semibold text-gray-700">
+                            {row.initials}
+                          </div>
+                          <span className="text-gray-900 font-medium">{row.name}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 text-gray-600">{row.designation}</td>
+                      <td className="py-3">
+                        {row.method === 'FP' ? (
+                          <span className="px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700 border border-blue-200">FP</span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-xs bg-gray-50 text-gray-700 border border-gray-200">Manual</span>
+                        )}
+                      </td>
+                      <td className="py-3 text-gray-700">{row.checkIn}</td>
+                      <td className="py-3">
+                        {row.status === 'On Time' ? (
+                          <span className="px-2 py-0.5 rounded-md text-xs bg-green-50 text-green-700 border border-green-200">On Time</span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md text-xs bg-red-50 text-red-700 border border-red-200">Late</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>

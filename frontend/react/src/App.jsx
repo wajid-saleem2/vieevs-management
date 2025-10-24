@@ -70,7 +70,7 @@ function App() {
           <Route path="/attendance/working-hours" element={<WorkingHoursManagement />} />
           <Route path="/salary" element={<SalaryManagement />} />
           <Route path="/payment-history" element={<PaymentHistory />} />
-          <Route path="/settings" element={<Settings />} />
+          /<Route path="/settings" element={<Settings />} />
         </Route>
         {/* Catch all - redirect to login */}
         <Route path="*" element={<Navigate to="/" replace />} />
