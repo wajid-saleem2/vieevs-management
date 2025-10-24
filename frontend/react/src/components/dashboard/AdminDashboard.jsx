@@ -10,6 +10,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [tasks, setTasks] = useState([]);
   const [attendances, setAttendances] = useState([]);
+  const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hoveredSegment, setHoveredSegment] = useState(null);
   const [hoveredAttendanceSegment, setHoveredAttendanceSegment] = useState(null);
@@ -22,6 +23,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     fetchTasks();
     fetchAttendances();
+    fetchEmployees();
   }, []);
 
   const fetchTasks = async () => {
@@ -41,6 +43,15 @@ export default function AdminDashboard() {
       setAttendances(attendanceData || []);
     } catch (error) {
       console.error('Failed to fetch attendances:', error);
+    }
+  };
+
+  const fetchEmployees = async () => {
+    try {
+      const employeeData = await API.getEmployees();
+      setEmployees(employeeData || []);
+    } catch (error) {
+      console.error('Failed to fetch employees:', error);
     }
   };
 
@@ -141,6 +152,31 @@ export default function AdminDashboard() {
   
   // Total: Sum of filtered tasks
   const totalTasks = completedTasks + inProgressTasks + pendingTasks;
+
+  // Calculate employee statistics
+  const totalEmployees = employees.length;
+  const activeEmployees = employees.filter(emp => emp.is_active === true || emp.is_active === 1).length;
+  const inactiveEmployees = totalEmployees - activeEmployees;
+  
+  // Profile completed: use is_profile_completed flag or check required fields (excludes inactive)
+  const profileCompletedEmployees = employees.filter(emp => {
+    const isActive = emp.is_active === true || emp.is_active === 1;
+    if (!isActive) return false;
+    
+    // Use is_profile_completed if available, otherwise check key fields
+    if (emp.is_profile_completed !== undefined) {
+      return emp.is_profile_completed === true || emp.is_profile_completed === 1;
+    }
+    
+    // Fallback: check if key fields are filled
+    const hasFullName = emp.full_name && emp.full_name.trim() !== '';
+    const hasPhone = emp.phone_number && emp.phone_number.trim() !== '';
+    const hasAddress = emp.address && emp.address.trim() !== '';
+    return hasFullName && hasPhone && hasAddress;
+  }).length;
+  
+  // Profile incomplete: active employees without complete profile (excludes inactive)
+  const profileIncompleteEmployees = activeEmployees - profileCompletedEmployees;
 
   // Helper function to get attendance month range with offset
   const getAttendanceMonthRange = (offset = 0) => {
@@ -419,8 +455,96 @@ export default function AdminDashboard() {
           })}
         </div>
 
-        {/* Overview Charts Row - Two Half-Width Boxes */}
+        {/* Overview Charts Row - Three Boxes */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* Employee Overview - Candlestick Chart */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-6">Employee Overview</h2>
+            
+            <div className="flex items-end justify-around gap-3 h-80 relative">
+              {/* Background grid lines */}
+              <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                <div className="border-t border-gray-200"></div>
+                <div className="border-t border-gray-200"></div>
+                <div className="border-t border-gray-200"></div>
+                <div className="border-t border-gray-200"></div>
+              </div>
+
+              {/* Total Employees - Maximum Reference (100% height) */}
+              <div className="flex flex-col items-center flex-1 relative z-10">
+                <div className="w-full flex-1 flex flex-col justify-end">
+                  <div 
+                    className="bg-blue-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-lg border-2 border-blue-600"
+                    style={{ height: '100%' }}
+                  >
+                    <span className="text-sm font-bold text-white">{totalEmployees}</span>
+                    <span className="text-[10px] text-blue-100 mt-1">MAX</span>
+                  </div>
+                </div>
+                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Total</div>
+              </div>
+
+              {/* Active Employees - Stacked (Profile Complete + Incomplete) */}
+              <div className="flex flex-col items-center flex-1">
+                <div className="w-full flex-1 flex flex-col justify-end">
+                  {/* Profile Incomplete (bottom part of active) */}
+                  <div 
+                    className="bg-orange-400 w-full flex flex-col items-center justify-start transition-all duration-300"
+                    style={{ height: totalEmployees > 0 ? `${(profileIncompleteEmployees / totalEmployees) * 100}%` : '0%' }}
+                  >
+                  </div>
+                  {/* Profile Complete (top part of active) */}
+                  <div 
+                    className="bg-green-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-md border-2 border-green-600"
+                    style={{ height: totalEmployees > 0 ? `${(profileCompletedEmployees / totalEmployees) * 100}%` : '0%' }}
+                  >
+                    <span className="text-sm font-bold text-white">{activeEmployees}</span>
+                  </div>
+                </div>
+                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Active</div>
+              </div>
+
+              {/* Inactive Employees */}
+              <div className="flex flex-col items-center flex-1">
+                <div className="w-full flex-1 flex flex-col justify-end">
+                  <div 
+                    className="bg-red-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-md border-2 border-red-600"
+                    style={{ height: totalEmployees > 0 ? `${(inactiveEmployees / totalEmployees) * 100}%` : '0%' }}
+                  >
+                    <span className="text-sm font-bold text-white">{inactiveEmployees}</span>
+                  </div>
+                </div>
+                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Inactive</div>
+              </div>
+
+              {/* Profile Completed (based on total) */}
+              <div className="flex flex-col items-center flex-1">
+                <div className="w-full flex-1 flex flex-col justify-end">
+                  <div 
+                    className="bg-purple-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-md border-2 border-purple-600"
+                    style={{ height: totalEmployees > 0 ? `${(profileCompletedEmployees / totalEmployees) * 100}%` : '0%' }}
+                  >
+                    <span className="text-sm font-bold text-white">{profileCompletedEmployees}</span>
+                  </div>
+                </div>
+                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Profile Complete</div>
+              </div>
+
+              {/* Profile Incomplete (based on total) */}
+              <div className="flex flex-col items-center flex-1">
+                <div className="w-full flex-1 flex flex-col justify-end">
+                  <div 
+                    className="bg-orange-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-md border-2 border-orange-600"
+                    style={{ height: totalEmployees > 0 ? `${(profileIncompleteEmployees / totalEmployees) * 100}%` : '0%' }}
+                  >
+                    <span className="text-sm font-bold text-white">{profileIncompleteEmployees}</span>
+                  </div>
+                </div>
+                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Profile Incomplete</div>
+              </div>
+            </div>
+          </div>
+
           {/* Tasks Overview */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
             <div className="mb-6">
@@ -484,7 +608,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-6">
             {/* Circular Chart - Left Side */}
             <div className="flex-shrink-0">
-              <div className="relative w-48 h-48">
+              <div className="relative w-64 h-64">
                 {/* SVG Donut Chart */}
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
                   {/* Background circle */}
@@ -693,7 +817,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-6">
             {/* Circular Chart - Left Side */}
             <div className="flex-shrink-0">
-              <div className="relative w-48 h-48">
+              <div className="relative w-64 h-64">
                 {/* SVG Donut Chart */}
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
                   {/* Background circle */}
