@@ -1,0 +1,874 @@
+import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Users, UsersRound, FolderKanban, Calendar, Banknote, Receipt, Settings, ListTodo, CheckCircle2, Clock, Circle, ChevronLeft, ChevronRight, UserCheck, UserX, AlertCircle, Plane } from 'lucide-react';
+import API from '../../api.config';
+
+/**
+ * Admin/HR Dashboard - Quick access to main components
+ */
+export default function AdminDashboard() {
+  const navigate = useNavigate();
+  const [tasks, setTasks] = useState([]);
+  const [attendances, setAttendances] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [hoveredSegment, setHoveredSegment] = useState(null);
+  const [hoveredAttendanceSegment, setHoveredAttendanceSegment] = useState(null);
+  const [attendanceMonthOffset, setAttendanceMonthOffset] = useState(0); // 0 = current, -1 = previous, +1 = next
+  const [customDateRange, setCustomDateRange] = useState({ start: '', end: '' });
+  const [useCustomRange, setUseCustomRange] = useState(false);
+  const [taskCalendarMonthOffset, setTaskCalendarMonthOffset] = useState(0); // 0 = current company month
+  const [taskDateRange, setTaskDateRange] = useState({ start: '', end: '' });
+
+  useEffect(() => {
+    fetchTasks();
+    fetchAttendances();
+  }, []);
+
+  const fetchTasks = async () => {
+    try {
+      const tasksData = await API.getTasks();
+      setTasks(tasksData || []);
+    } catch (error) {
+      console.error('Failed to fetch tasks:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchAttendances = async () => {
+    try {
+      const attendanceData = await API.getAttendances();
+      setAttendances(attendanceData || []);
+    } catch (error) {
+      console.error('Failed to fetch attendances:', error);
+    }
+  };
+
+  // Helper function to get current company month range (21st to 20th)
+  const getCompanyMonthRange = () => {
+    const today = new Date();
+    const currentDay = today.getDate();
+    
+    let startDate, endDate;
+    
+    if (currentDay >= 21) {
+      // Current month 21st to next month 20th
+      startDate = new Date(today.getFullYear(), today.getMonth(), 21);
+      endDate = new Date(today.getFullYear(), today.getMonth() + 1, 20, 23, 59, 59);
+    } else {
+      // Previous month 21st to current month 20th
+      startDate = new Date(today.getFullYear(), today.getMonth() - 1, 21);
+      endDate = new Date(today.getFullYear(), today.getMonth(), 20, 23, 59, 59);
+    }
+    
+    return { startDate, endDate };
+  };
+
+  const { startDate, endDate } = getCompanyMonthRange();
+
+  // Task Calendar Month Range Helper (21st to 20th cycle)
+  const getTaskCalendarMonthRange = (offset = 0) => {
+    const today = new Date();
+    const currentDay = today.getDate();
+    
+    let baseMonth = today.getMonth();
+    let baseYear = today.getFullYear();
+    
+    // Adjust for current position in company month
+    if (currentDay < 21) {
+      baseMonth -= 1;
+    }
+    
+    // Apply offset
+    baseMonth += offset;
+    
+    // Handle year boundaries
+    while (baseMonth < 0) {
+      baseMonth += 12;
+      baseYear -= 1;
+    }
+    while (baseMonth >= 12) {
+      baseMonth -= 12;
+      baseYear += 1;
+    }
+    
+    const startDate = new Date(baseYear, baseMonth, 21);
+    const endDate = new Date(baseYear, baseMonth + 1, 20, 23, 59, 59);
+    
+    return { startDate, endDate };
+  };
+
+  const { startDate: taskStartDate, endDate: taskEndDate } = getTaskCalendarMonthRange(taskCalendarMonthOffset);
+
+  // Calculate task statistics based on the viewed month (taskStartDate/taskEndDate)
+  // Completed: Show in completion month AND the next month only
+  const completedTasks = tasks.filter(t => {
+    if (t.status !== 'Completed') return false;
+    
+    // Check if task has a completion date
+    const taskDate = t.completed_at || t.updated_at;
+    if (!taskDate) return false;
+    
+    const completionDate = new Date(taskDate);
+    
+    // Calculate the completion month range (21st-20th)
+    let completionMonthStart, completionMonthEnd;
+    if (completionDate.getDate() >= 21) {
+      completionMonthStart = new Date(completionDate.getFullYear(), completionDate.getMonth(), 21);
+      completionMonthEnd = new Date(completionDate.getFullYear(), completionDate.getMonth() + 1, 20, 23, 59, 59);
+    } else {
+      completionMonthStart = new Date(completionDate.getFullYear(), completionDate.getMonth() - 1, 21);
+      completionMonthEnd = new Date(completionDate.getFullYear(), completionDate.getMonth(), 20, 23, 59, 59);
+    }
+    
+    // Calculate the next month range
+    const nextMonthStart = new Date(completionMonthEnd);
+    nextMonthStart.setDate(nextMonthStart.getDate() + 1); // Day after completion month ends
+    const nextMonthEnd = new Date(nextMonthStart.getFullYear(), nextMonthStart.getMonth() + 1, 20, 23, 59, 59);
+    
+    // Show if viewed month is the completion month OR the next month
+    const isCompletionMonth = taskStartDate >= completionMonthStart && taskStartDate <= completionMonthEnd;
+    const isNextMonth = taskStartDate >= nextMonthStart && taskStartDate <= nextMonthEnd;
+    
+    return isCompletionMonth || isNextMonth;
+  }).length;
+
+  // In Progress: All time (real-time data - show until completed)
+  const inProgressTasks = tasks.filter(t => t.status === 'In Progress').length;
+  
+  // Pending: All time (real-time data - show until completed)
+  const pendingTasks = tasks.filter(t => t.status === 'Pending').length;
+  
+  // Total: Sum of filtered tasks
+  const totalTasks = completedTasks + inProgressTasks + pendingTasks;
+
+  // Helper function to get attendance month range with offset
+  const getAttendanceMonthRange = (offset = 0) => {
+    const today = new Date();
+    const currentDay = today.getDate();
+    
+    let baseMonth = today.getMonth();
+    let baseYear = today.getFullYear();
+    
+    // Adjust for current position in company month
+    if (currentDay < 21) {
+      baseMonth -= 1;
+    }
+    
+    // Apply offset
+    baseMonth += offset;
+    
+    // Handle year boundaries
+    while (baseMonth < 0) {
+      baseMonth += 12;
+      baseYear -= 1;
+    }
+    while (baseMonth >= 12) {
+      baseMonth -= 12;
+      baseYear += 1;
+    }
+    
+    const startDate = new Date(baseYear, baseMonth, 21);
+    const endDate = new Date(baseYear, baseMonth + 1, 20, 23, 59, 59);
+    
+    return { startDate, endDate };
+  };
+
+  // Get attendance date range - use custom if set, otherwise use month offset
+  const getAttendanceDateRange = () => {
+    if (useCustomRange && customDateRange.start && customDateRange.end) {
+      return {
+        startDate: new Date(customDateRange.start),
+        endDate: new Date(new Date(customDateRange.end).setHours(23, 59, 59))
+      };
+    }
+    return getAttendanceMonthRange(attendanceMonthOffset);
+  };
+
+  const { startDate: attStartDate, endDate: attEndDate } = getAttendanceDateRange();
+
+  // Reset to current month function
+  const resetToCurrentMonth = () => {
+    setAttendanceMonthOffset(0);
+    setUseCustomRange(false);
+    setCustomDateRange({ start: '', end: '' });
+  };
+
+  // Handle custom date change
+  const handleCustomDateChange = (field, value) => {
+    setCustomDateRange(prev => ({ ...prev, [field]: value }));
+    if (field === 'end' && customDateRange.start && value) {
+      setUseCustomRange(true);
+    }
+  };
+
+  // Calculate attendance statistics for selected month
+  const presentCount = attendances.filter(a => {
+    if (!a.date) return false;
+    const date = new Date(a.date);
+    return date >= attStartDate && date <= attEndDate && (a.status === 'Present' || a.attendance_type === 'Present');
+  }).length;
+
+  const absentCount = attendances.filter(a => {
+    if (!a.date) return false;
+    const date = new Date(a.date);
+    return date >= attStartDate && date <= attEndDate && (a.status === 'Absent' || a.attendance_type === 'Absent');
+  }).length;
+
+  const lateCount = attendances.filter(a => {
+    if (!a.date) return false;
+    const date = new Date(a.date);
+    return date >= attStartDate && date <= attEndDate && (a.status === 'Late' || a.attendance_type === 'Late' || a.is_late);
+  }).length;
+
+  const leaveCount = attendances.filter(a => {
+    if (!a.date) return false;
+    const date = new Date(a.date);
+    return date >= attStartDate && date <= attEndDate && (a.status === 'Leave' || a.attendance_type === 'Leave' || a.status === 'Sick' || a.status === 'Vacation');
+  }).length;
+
+  const totalAttendance = presentCount + absentCount + lateCount + leaveCount;
+
+  // Calculate percentages for attendance
+  const presentPercentage = totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : 0;
+  const absentPercentage = totalAttendance > 0 ? (absentCount / totalAttendance) * 100 : 0;
+  const latePercentage = totalAttendance > 0 ? (lateCount / totalAttendance) * 100 : 0;
+  const leavePercentage = totalAttendance > 0 ? (leaveCount / totalAttendance) * 100 : 0;
+
+  // Format month display
+  const formatMonthDisplay = () => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const start = attStartDate;
+    const end = attEndDate;
+    return `${monthNames[start.getMonth()]} ${start.getDate()} - ${monthNames[end.getMonth()]} ${end.getDate()}, ${end.getFullYear()}`;
+  };
+
+  const quickAccessItems = [
+    {
+      title: 'Employees',
+      description: 'Manage employee profiles',
+      icon: Users,
+      path: '/employDetails',
+      color: 'blue',
+    },
+    {
+      title: 'Teams',
+      description: 'Create and manage teams',
+      icon: UsersRound,
+      path: '/teams',
+      color: 'purple',
+    },
+    {
+      title: 'Projects',
+      description: 'Manage projects',
+      icon: FolderKanban,
+      path: '/projects',
+      color: 'green',
+    },
+    {
+      title: 'Tasks',
+      description: 'View and manage tasks',
+      icon: ListTodo,
+      path: '/tasks',
+      color: 'pink',
+    },
+    {
+      title: 'Attendance',
+      description: 'View attendance records',
+      icon: Calendar,
+      path: '/attendance/manage',
+      color: 'orange',
+    },
+    {
+      title: 'Salary',
+      description: 'Manage salaries',
+      icon: Banknote,
+      path: '/salary',
+      color: 'emerald',
+    },
+    {
+      title: 'Payments',
+      description: 'Payment history',
+      icon: Receipt,
+      path: '/payment-history',
+      color: 'indigo',
+    },
+    {
+      title: 'Settings',
+      description: 'System settings',
+      icon: Settings,
+      path: '/settings',
+      color: 'gray',
+    },
+  ];
+
+  const colorClasses = {
+    blue: 'bg-blue-50 text-blue-600 hover:bg-blue-100',
+    purple: 'bg-purple-50 text-purple-600 hover:bg-purple-100',
+    green: 'bg-green-50 text-green-600 hover:bg-green-100',
+    pink: 'bg-pink-50 text-pink-600 hover:bg-pink-100',
+    orange: 'bg-orange-50 text-orange-600 hover:bg-orange-100',
+    emerald: 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100',
+    indigo: 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100',
+    gray: 'bg-gray-50 text-gray-600 hover:bg-gray-100',
+  };
+
+  // Calculate percentages for the circular chart
+  const completedPercentage = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+  const inProgressPercentage = totalTasks > 0 ? (inProgressTasks / totalTasks) * 100 : 0;
+  const pendingPercentage = totalTasks > 0 ? (pendingTasks / totalTasks) * 100 : 0;
+
+  // Format task calendar month display
+  const formatTaskMonthDisplay = () => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const start = taskStartDate;
+    const end = taskEndDate;
+    return `${monthNames[start.getMonth()]} ${start.getDate()} - ${monthNames[end.getMonth()]} ${end.getDate()}, ${end.getFullYear()}`;
+  };
+
+  // Helper function to get tasks for a specific date
+  const getTasksForDate = (date) => {
+    const dateStr = date.toDateString();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Reset to start of day for comparison
+    
+    // Check if date is within custom date range filter
+    let isInCustomRange = true;
+    if (taskDateRange.start || taskDateRange.end) {
+      const dateToCheck = new Date(date);
+      dateToCheck.setHours(0, 0, 0, 0);
+      
+      if (taskDateRange.start) {
+        const startFilter = new Date(taskDateRange.start);
+        startFilter.setHours(0, 0, 0, 0);
+        if (dateToCheck < startFilter) isInCustomRange = false;
+      }
+      
+      if (taskDateRange.end) {
+        const endFilter = new Date(taskDateRange.end);
+        endFilter.setHours(23, 59, 59, 999);
+        if (dateToCheck > endFilter) isInCustomRange = false;
+      }
+    }
+    
+    // If date is not in custom range, return empty
+    if (!isInCustomRange) return [];
+    
+    return tasks.filter(task => {
+      // Pending: Show in all months until completed, but only up to today
+      if (task.status === 'Pending') {
+        const createdDate = task.created_at ? new Date(task.created_at) : null;
+        if (!createdDate) return false;
+        
+        // Only show if date is between creation and today (not future)
+        return createdDate <= date && date <= today;
+      }
+      
+      // In Progress: Show when in progress, but only up to today
+      if (task.status === 'In Progress') {
+        const startDate = task.updated_at ? new Date(task.updated_at) : task.created_at ? new Date(task.created_at) : null;
+        if (!startDate) return false;
+        
+        // Only show if date is between start and today (not future)
+        return startDate <= date && date <= today;
+      }
+      
+      // Completed: Show only on the date they were completed
+      if (task.status === 'Completed') {
+        const completedDate = task.completed_at || task.updated_at;
+        if (!completedDate) return false;
+        
+        const compDate = new Date(completedDate);
+        return compDate.toDateString() === dateStr;
+      }
+      
+      return false;
+    });
+  };
+
+  return (
+    <div className="px-4 md:px-8 lg:px-12 py-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Dashboard</h1>
+          <p className="text-gray-600">Quick access to all management sections</p>
+        </div>
+
+        {/* Quick Access Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
+          {quickAccessItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`card-hover ${colorClasses[item.color]} rounded-xl p-6 text-left transition-all duration-200 border border-gray-200 shadow-sm`}
+              >
+                <div className="flex flex-col items-start gap-3">
+                  <div className="p-3 rounded-lg bg-white/50">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold mb-1">{item.title}</h3>
+                    <p className="text-sm opacity-80">{item.description}</p>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Overview Charts Row - Two Half-Width Boxes */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* Tasks Overview */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+            <div className="mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-gray-900">Tasks Overview</h2>
+                
+                {/* Month Navigation */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setTaskCalendarMonthOffset(prev => prev - 1)}
+                    className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                    title="Previous Month"
+                  >
+                    <ChevronLeft className="w-4 h-4 text-gray-600" />
+                  </button>
+                  <span className="text-xs font-medium text-gray-600 min-w-[180px] text-center">
+                    {formatTaskMonthDisplay()}
+                  </span>
+                  <button
+                    onClick={() => setTaskCalendarMonthOffset(prev => prev + 1)}
+                    className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                    title="Next Month"
+                  >
+                    <ChevronRight className="w-4 h-4 text-gray-600" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Date Range Selector */}
+              <div className="flex items-center gap-3 flex-wrap">
+                <label className="text-xs font-medium text-gray-600">From:</label>
+                <input
+                  type="date"
+                  value={taskDateRange.start}
+                  onChange={(e) => setTaskDateRange(prev => ({ ...prev, start: e.target.value }))}
+                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <label className="text-xs font-medium text-gray-600">To:</label>
+                <input
+                  type="date"
+                  value={taskDateRange.end}
+                  onChange={(e) => setTaskDateRange(prev => ({ ...prev, end: e.target.value }))}
+                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                {(taskCalendarMonthOffset !== 0 || taskDateRange.start || taskDateRange.end) && (
+                  <button
+                    onClick={() => {
+                      setTaskCalendarMonthOffset(0);
+                      setTaskDateRange({ start: '', end: '' });
+                    }}
+                    className="px-3 py-1 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors flex items-center gap-1"
+                    title="Clear All Filters & Go to Today"
+                  >
+                    <Calendar className="w-3 h-3" />
+                    Clear Filter & Today
+                  </button>
+                )}
+              </div>
+            </div>
+          
+          <div className="flex items-center gap-6">
+            {/* Circular Chart - Left Side */}
+            <div className="flex-shrink-0">
+              <div className="relative w-48 h-48">
+                {/* SVG Donut Chart */}
+                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                  {/* Background circle */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#f3f4f6"
+                    strokeWidth="12"
+                  />
+                  
+                  {/* Completed (Green) */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#10b981"
+                    strokeWidth="12"
+                    strokeDasharray={`${completedPercentage * 2.513} ${251.3 - completedPercentage * 2.513}`}
+                    strokeDashoffset="0"
+                    className="transition-all duration-300 cursor-pointer hover:opacity-80"
+                    onMouseEnter={() => setHoveredSegment('completed')}
+                    onMouseLeave={() => setHoveredSegment(null)}
+                    style={{ filter: hoveredSegment === 'completed' ? 'brightness(1.1)' : 'none' }}
+                  />
+                  
+                  {/* In Progress (Yellow) - starts after completed */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#f59e0b"
+                    strokeWidth="12"
+                    strokeDasharray={`${inProgressPercentage * 2.513} ${251.3 - inProgressPercentage * 2.513}`}
+                    strokeDashoffset={`-${completedPercentage * 2.513}`}
+                    className="transition-all duration-300 cursor-pointer hover:opacity-80"
+                    onMouseEnter={() => setHoveredSegment('inProgress')}
+                    onMouseLeave={() => setHoveredSegment(null)}
+                    style={{ filter: hoveredSegment === 'inProgress' ? 'brightness(1.1)' : 'none' }}
+                  />
+                  
+                  {/* Pending (Gray) - starts after in progress */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#6b7280"
+                    strokeWidth="12"
+                    strokeDasharray={`${pendingPercentage * 2.513} ${251.3 - pendingPercentage * 2.513}`}
+                    strokeDashoffset={`-${(completedPercentage + inProgressPercentage) * 2.513}`}
+                    className="transition-all duration-300 cursor-pointer hover:opacity-80"
+                    onMouseEnter={() => setHoveredSegment('pending')}
+                    onMouseLeave={() => setHoveredSegment(null)}
+                    style={{ filter: hoveredSegment === 'pending' ? 'brightness(1.1)' : 'none' }}
+                  />
+                </svg>
+                
+                {/* Center text - shows hovered segment info or total */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  {hoveredSegment === 'completed' ? (
+                    <>
+                      <div className="text-4xl font-bold text-green-600">{completedPercentage.toFixed(1)}%</div>
+                      <div className="text-sm text-gray-600">Completed</div>
+                      <div className="text-xs text-gray-500 mt-1">{completedTasks} tasks</div>
+                    </>
+                  ) : hoveredSegment === 'inProgress' ? (
+                    <>
+                      <div className="text-4xl font-bold text-yellow-600">{inProgressPercentage.toFixed(1)}%</div>
+                      <div className="text-sm text-gray-600">In Progress</div>
+                      <div className="text-xs text-gray-500 mt-1">{inProgressTasks} tasks</div>
+                    </>
+                  ) : hoveredSegment === 'pending' ? (
+                    <>
+                      <div className="text-4xl font-bold text-gray-600">{pendingPercentage.toFixed(1)}%</div>
+                      <div className="text-sm text-gray-600">Pending</div>
+                      <div className="text-xs text-gray-500 mt-1">{pendingTasks} tasks</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-4xl font-bold text-gray-900">{totalTasks}</div>
+                      <div className="text-sm text-gray-600">Total Tasks</div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Compact Stats Bars - Right Side */}
+            <div className="flex-1 space-y-2">
+              {/* Completed - Viewed Month Only */}
+              <div className="flex items-center justify-between p-2 bg-green-50 rounded-lg border border-green-100">
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-green-500 rounded">
+                    <CheckCircle2 className="w-3 h-3 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium text-gray-700">Completed</div>
+                    <div className="text-[10px] text-gray-600">Viewed Month ({completedPercentage.toFixed(1)}%)</div>
+                  </div>
+                </div>
+                <div className="text-base font-bold text-green-600">{completedTasks}</div>
+              </div>
+
+              {/* In Progress - All Time */}
+              <div className="flex items-center justify-between p-2 bg-yellow-50 rounded-lg border border-yellow-100">
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-yellow-500 rounded">
+                    <Clock className="w-3 h-3 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium text-gray-700">In Progress</div>
+                    <div className="text-[10px] text-gray-600">All Time ({inProgressPercentage.toFixed(1)}%)</div>
+                  </div>
+                </div>
+                <div className="text-base font-bold text-yellow-600">{inProgressTasks}</div>
+              </div>
+
+              {/* Pending - All Time */}
+              <div className="flex items-center justify-between p-2 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-gray-500 rounded">
+                    <Circle className="w-3 h-3 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium text-gray-700">Pending</div>
+                    <div className="text-[10px] text-gray-600">All Time ({pendingPercentage.toFixed(1)}%)</div>
+                  </div>
+                </div>
+                <div className="text-base font-bold text-gray-600">{pendingTasks}</div>
+              </div>
+            </div>
+          </div>
+          </div>
+
+          {/* Attendance Overview Chart */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-gray-900">Attendance Overview</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setAttendanceMonthOffset(prev => prev - 1);
+                    setUseCustomRange(false);
+                  }}
+                  className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                  title="Previous Month"
+                  disabled={useCustomRange}
+                >
+                  <ChevronLeft className={`w-4 h-4 ${useCustomRange ? 'text-gray-300' : 'text-gray-600'}`} />
+                </button>
+                <span className="text-xs font-medium text-gray-600 min-w-[180px] text-center">
+                  {formatMonthDisplay()}
+                </span>
+                <button
+                  onClick={() => {
+                    setAttendanceMonthOffset(prev => prev + 1);
+                    setUseCustomRange(false);
+                  }}
+                  className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                  title="Next Month"
+                  disabled={useCustomRange}
+                >
+                  <ChevronRight className={`w-4 h-4 ${useCustomRange ? 'text-gray-300' : 'text-gray-600'}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Custom Date Range Picker and Clear Filter */}
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium text-gray-600">From:</label>
+                <input
+                  type="date"
+                  value={customDateRange.start}
+                  onChange={(e) => handleCustomDateChange('start', e.target.value)}
+                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium text-gray-600">To:</label>
+                <input
+                  type="date"
+                  value={customDateRange.end}
+                  onChange={(e) => handleCustomDateChange('end', e.target.value)}
+                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              {(useCustomRange || customDateRange.start || customDateRange.end || attendanceMonthOffset !== 0) && (
+                <button
+                  onClick={resetToCurrentMonth}
+                  className="px-3 py-1 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors flex items-center gap-1"
+                  title="Clear Filter & Go to Today"
+                >
+                  <Calendar className="w-3 h-3" />
+                  Clear Filter & Today
+                </button>
+              )}
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-6">
+            {/* Circular Chart - Left Side */}
+            <div className="flex-shrink-0">
+              <div className="relative w-48 h-48">
+                {/* SVG Donut Chart */}
+                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                  {/* Background circle */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#f3f4f6"
+                    strokeWidth="12"
+                  />
+                  
+                  {/* Present (Green - matching attendance management totals) */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#15803d"
+                    strokeWidth="12"
+                    strokeDasharray={`${presentPercentage * 2.513} ${251.3 - presentPercentage * 2.513}`}
+                    strokeDashoffset="0"
+                    className="transition-all duration-300 cursor-pointer hover:opacity-80"
+                    onMouseEnter={() => setHoveredAttendanceSegment('present')}
+                    onMouseLeave={() => setHoveredAttendanceSegment(null)}
+                    style={{ filter: hoveredAttendanceSegment === 'present' ? 'brightness(1.1)' : 'none' }}
+                  />
+                  
+                  {/* Absent (Red - matching attendance management totals) */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#b91c1c"
+                    strokeWidth="12"
+                    strokeDasharray={`${absentPercentage * 2.513} ${251.3 - absentPercentage * 2.513}`}
+                    strokeDashoffset={`-${presentPercentage * 2.513}`}
+                    className="transition-all duration-300 cursor-pointer hover:opacity-80"
+                    onMouseEnter={() => setHoveredAttendanceSegment('absent')}
+                    onMouseLeave={() => setHoveredAttendanceSegment(null)}
+                    style={{ filter: hoveredAttendanceSegment === 'absent' ? 'brightness(1.1)' : 'none' }}
+                  />
+                  
+                  {/* Late (Purple - matching attendance management totals) */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#7e22ce"
+                    strokeWidth="12"
+                    strokeDasharray={`${latePercentage * 2.513} ${251.3 - latePercentage * 2.513}`}
+                    strokeDashoffset={`-${(presentPercentage + absentPercentage) * 2.513}`}
+                    className="transition-all duration-300 cursor-pointer hover:opacity-80"
+                    onMouseEnter={() => setHoveredAttendanceSegment('late')}
+                    onMouseLeave={() => setHoveredAttendanceSegment(null)}
+                    style={{ filter: hoveredAttendanceSegment === 'late' ? 'brightness(1.1)' : 'none' }}
+                  />
+                  
+                  {/* Leave (Blue - matching attendance management average) */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#1e40af"
+                    strokeWidth="12"
+                    strokeDasharray={`${leavePercentage * 2.513} ${251.3 - leavePercentage * 2.513}`}
+                    strokeDashoffset={`-${(presentPercentage + absentPercentage + latePercentage) * 2.513}`}
+                    className="transition-all duration-300 cursor-pointer hover:opacity-80"
+                    onMouseEnter={() => setHoveredAttendanceSegment('leave')}
+                    onMouseLeave={() => setHoveredAttendanceSegment(null)}
+                    style={{ filter: hoveredAttendanceSegment === 'leave' ? 'brightness(1.1)' : 'none' }}
+                  />
+                </svg>
+                
+                {/* Center text - shows hovered segment info or total */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  {hoveredAttendanceSegment === 'present' ? (
+                    <>
+                      <div className="text-4xl font-bold text-green-600">{presentPercentage.toFixed(1)}%</div>
+                      <div className="text-sm text-gray-600">Present</div>
+                      <div className="text-xs text-gray-500 mt-1">{presentCount} days</div>
+                    </>
+                  ) : hoveredAttendanceSegment === 'absent' ? (
+                    <>
+                      <div className="text-4xl font-bold text-red-600">{absentPercentage.toFixed(1)}%</div>
+                      <div className="text-sm text-gray-600">Absent</div>
+                      <div className="text-xs text-gray-500 mt-1">{absentCount} days</div>
+                    </>
+                  ) : hoveredAttendanceSegment === 'late' ? (
+                    <>
+                      <div className="text-4xl font-bold text-orange-600">{latePercentage.toFixed(1)}%</div>
+                      <div className="text-sm text-gray-600">Late</div>
+                      <div className="text-xs text-gray-500 mt-1">{lateCount} days</div>
+                    </>
+                  ) : hoveredAttendanceSegment === 'leave' ? (
+                    <>
+                      <div className="text-4xl font-bold text-blue-600">{leavePercentage.toFixed(1)}%</div>
+                      <div className="text-sm text-gray-600">Leave</div>
+                      <div className="text-xs text-gray-500 mt-1">{leaveCount} days</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-4xl font-bold text-gray-900">{totalAttendance}</div>
+                      <div className="text-sm text-gray-600">Total Days</div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Compact Stats Bars - Right Side (matching attendance management totals) */}
+            <div className="flex-1 space-y-2">
+              {/* Present - Green (matching attendance management totals bg-green-50 text-green-800) */}
+              <div className="flex items-center justify-between p-2 bg-green-50 rounded-lg border border-green-200">
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-green-700 rounded">
+                    <UserCheck className="w-3 h-3 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium text-green-800">Present</div>
+                    <div className="text-[10px] text-green-700">{presentPercentage.toFixed(1)}%</div>
+                  </div>
+                </div>
+                <div className="text-base font-bold text-green-700">{presentCount}</div>
+              </div>
+
+              {/* Absent - Red (matching attendance management totals bg-red-50 text-red-800) */}
+              <div className="flex items-center justify-between p-2 bg-red-50 rounded-lg border border-red-200">
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-red-700 rounded">
+                    <UserX className="w-3 h-3 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium text-red-800">Absent</div>
+                    <div className="text-[10px] text-red-700">{absentPercentage.toFixed(1)}%</div>
+                  </div>
+                </div>
+                <div className="text-base font-bold text-red-700">{absentCount}</div>
+              </div>
+
+              {/* Late - Purple (matching attendance management totals bg-purple-50 text-purple-800) */}
+              <div className="flex items-center justify-between p-2 bg-purple-50 rounded-lg border border-purple-200">
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-purple-700 rounded">
+                    <AlertCircle className="w-3 h-3 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium text-purple-800">Late</div>
+                    <div className="text-[10px] text-purple-700">{latePercentage.toFixed(1)}%</div>
+                  </div>
+                </div>
+                <div className="text-base font-bold text-purple-700">{lateCount}</div>
+              </div>
+
+              {/* Leave - Blue (matching attendance management average bg-blue-50 text-blue-800) */}
+              <div className="flex items-center justify-between p-2 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-blue-700 rounded">
+                    <Plane className="w-3 h-3 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium text-blue-800">Leave</div>
+                    <div className="text-[10px] text-blue-700">{leavePercentage.toFixed(1)}%</div>
+                  </div>
+                </div>
+                <div className="text-base font-bold text-blue-700">{leaveCount}</div>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

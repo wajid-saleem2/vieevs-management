@@ -3,6 +3,12 @@ import { useState, useEffect } from 'react';
 import API from '../../api.config';
 import { Users, ArrowUpRight, ArrowDownRight, ChevronLeft, ChevronRight, Calendar, FolderKanban } from 'lucide-react';
 
+/**
+ * Employee Dashboard Component
+ * This dashboard is designed for regular employees (not HR/Admin/PM)
+ * Shows: Total employees, attendance stats, teams, projects, and personal schedule
+ * Access: Only visible to users with EMPLOYEE role in sidebar
+ */
 export default function Dashboard() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);

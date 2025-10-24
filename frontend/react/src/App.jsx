@@ -2,6 +2,7 @@ import "./App.css";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./components/authentication/Login";
 import ProtectedRoute from "./components/authentication/ProtectedRoute";
+import RoleSwitcher from "./components/authentication/EmployeeOnlyRoute";
 import Dashboard from "./components/dashboard/dasboard";
 import FormComponent from "./components/forms/form";
 import EmployDetails from "./components/employ/employDetails";
@@ -17,6 +18,7 @@ import AttendanceSheet from "./components/attendance/AttendanceSheet";
 import WorkingHoursManagement from "./components/attendance/WorkingHoursManagement";
 import SalaryManagement from "./components/salary/SalaryManagement";
 import PaymentHistory from "./components/salary/PaymentHistory";
+import Settings from "./components/setting/Settings";
 import Layout from "./components/layout/Layout";
 function App() {
   return (
@@ -43,7 +45,15 @@ function App() {
             </ProtectedRoute>
           }
         >
-          <Route path="/dashboard" element={<Dashboard />} />
+          {/* Dashboard - Shows different content based on role */}
+          <Route 
+            path="/dashboard" 
+            element={
+              <RoleSwitcher>
+                <Dashboard />
+              </RoleSwitcher>
+            } 
+          />
           <Route path="/form" element={<FormComponent />} />
           <Route path="/employDetails" element={<EmployDetails />} />
           <Route path="/taskMangement" element={<TaskMangement />} />
@@ -60,6 +70,7 @@ function App() {
           <Route path="/attendance/working-hours" element={<WorkingHoursManagement />} />
           <Route path="/salary" element={<SalaryManagement />} />
           <Route path="/payment-history" element={<PaymentHistory />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
         {/* Catch all - redirect to login */}
         <Route path="*" element={<Navigate to="/" replace />} />

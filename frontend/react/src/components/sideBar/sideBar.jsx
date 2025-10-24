@@ -83,6 +83,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
         </div> */}
         <div className="flex-1 overflow-y-auto nav-scrollable" style={{ maxHeight: 'calc(100vh - 250px)' }}>
           <nav className="space-y-2">
+          {/* Dashboard - Available for all users */}
           <NavLink
             to="/dashboard"
             className={({ isActive }) =>
@@ -328,7 +329,15 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
 
       <div className="p-4 border-t border-white/20 text-center align-center justify-center">
         <button
-          onClick={() => navigate("/")}
+          onClick={async () => {
+            try {
+              await API.logout();
+            } catch (error) {
+              console.error('Logout error:', error);
+            } finally {
+              navigate("/");
+            }
+          }}
           className={`w-full ${collapsed ? "px-1 " : "px-4 "} py-2 hover:bg-white/10 transition-colors   `}
         >
           {collapsed ? (
