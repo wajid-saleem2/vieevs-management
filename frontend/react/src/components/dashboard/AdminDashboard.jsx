@@ -339,13 +339,37 @@ export default function AdminDashboard() {
       return d;
     };
 
+    // Compute On Time/Late using backend semantics
+    const computeStatus = (att, checkInDate) => {
+      if (!(checkInDate instanceof Date) || isNaN(checkInDate.getTime())) return 'On Time';
+      // 1) Trust backend flag if provided
+      if (typeof att?.is_late === 'boolean') return att.is_late ? 'Late' : 'On Time';
+      // 2) If working hours template exists, use start_time and late_threshold
+      const wh = att?.working_hours_info;
+      if (wh?.start_time) {
+        const start = parseHHMMSS(wh.start_time) || parseDateTime(wh.start_time);
+        const threshold = Number(wh.late_threshold ?? 0);
+        if (start instanceof Date && !isNaN(start.getTime())) {
+          const diffMin = Math.round((checkInDate.getTime() - start.getTime()) / 60000);
+          return diffMin > threshold ? 'Late' : 'On Time';
+        }
+      }
+      // 3) Fallback: 9:30 AM local threshold
+      const onTime = checkInDate.getHours() < 9 || (checkInDate.getHours() === 9 && checkInDate.getMinutes() <= 30);
+      return onTime ? 'On Time' : 'Late';
+    };
+
     const normalizeMethod = (rec) => {
-      const raw = (rec.source || rec.method || rec.attendance_source || rec.type || '').toString().toLowerCase();
-      const isBio = raw.includes('biometric') || raw.includes('finger') || raw.includes('fp') || raw.includes('device') || raw.includes('machine') || rec.is_biometric === true;
-      const isMan = raw.includes('manual') || rec.is_manual === true;
-      if (isBio) return 'FP';
+      const src = (rec?.source || rec?.method || rec?.attendance_source || rec?.type || '').toString().toLowerCase();
+      const isBio = src.includes('biometric') || rec?.biometric_data || rec?.is_biometric === true;
+      const isMan = src.includes('manual') || rec?.is_manual === true;
+      if (isBio) {
+        // Show verify mode text directly if present
+        const vm = (rec?.verify_mode || rec?.verification_mode || rec?.verify_type || '').toString();
+        return vm || 'Biometric';
+      }
       if (isMan) return 'Manual';
-      return 'Manual';
+      return src ? src.charAt(0).toUpperCase() + src.slice(1) : 'Manual';
     };
 
     const pickDesignation = (emp, att) => {
@@ -361,7 +385,7 @@ export default function AdminDashboard() {
     const rows = todays
       .filter(att => typeof att?.check_in_time === 'string' && att.check_in_time !== '')
       .map((att) => {
-      const attEmpId = att.employee_id || att.user_id || att.emp_id || att.id;
+      const attEmpId = att.employee || att.employee_id || att.user_id || att.emp_id || att.id;
       let emp = empIndexByAnyId.get(attEmpId);
       // If ID lookup fails, try name-based match from attendance
       if (!emp && att.employee_name) emp = empIndexByName.get(norm(att.employee_name));
@@ -372,8 +396,7 @@ export default function AdminDashboard() {
       const ci = getCheckInDisplay(att);
       const checkIn = ci.text;
       const d = ci.date || parseHHMMSS(att?.check_in_time) || new Date(attendanceSampleDate);
-      const onTime = d.getHours() < 9 || (d.getHours() === 9 && d.getMinutes() <= 30);
-      const status = onTime ? 'On Time' : 'Late';
+      const status = computeStatus(att, d);
       const initials = (name || 'E').split(' ').map(s => s[0]).slice(0,2).join('').toUpperCase();
       return { id: `${attEmpId}-${checkIn}`, name, designation, method, checkIn, status, initials };
     });
@@ -1226,18 +1249,18 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-gray-900">Attendance Overview</h2>
               <div className="flex items-center gap-2">
-              <div className="hidden sm:flex items-center gap-2 mr-2">
+              <div className="hidden sm:flex items-center ">
                 <label className="text-xs font-medium text-gray-600">Date:</label>
                 <input
                   type="date"
                   value={attendanceSampleDate}
                   onChange={(e) => setAttendanceSampleDate(e.target.value)}
-                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-1 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <button
                 onClick={() => setAttendanceSampleSeed(s => s + 1)}
-                className="px-3 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut flex items-center gap-1"
+                className="px-2 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut flex items-center gap-1"
                 title="Refresh"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -1282,11 +1305,19 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 text-gray-600">{row.designation}</td>
                       <td className="py-3">
-                        {row.method === 'FP' ? (
-                          <span className="px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700 border border-blue-200">FP</span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-xs bg-gray-50 text-gray-700 border border-gray-200">Manual</span>
-                        )}
+                        {(() => {
+                          const m = (row.method || '').toString();
+                          const key = m.toLowerCase();
+                          let cls = 'bg-gray-50 text-gray-700 border-gray-200';
+                          if (key === 'fp' || key === 'biometric') cls = 'bg-blue-50 text-blue-700 border-blue-200';
+                          if (key === 'face') cls = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+                          if (key === 'card') cls = 'bg-amber-50 text-amber-700 border-amber-200';
+                          if (key === 'pin') cls = 'bg-violet-50 text-violet-700 border-violet-200';
+                          if (key === 'manual') cls = 'bg-gray-50 text-gray-700 border-gray-200';
+                          return (
+                            <span className={`px-2 py-0.5 rounded-full text-xs border ${cls}`}>{m || '—'}</span>
+                          );
+                        })()}
                       </td>
                       <td className="py-3 text-gray-700">{row.checkIn}</td>
                       <td className="py-3">
