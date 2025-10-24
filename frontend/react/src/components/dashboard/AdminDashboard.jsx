@@ -731,7 +731,7 @@ export default function AdminDashboard() {
                 </div>
                 <div className="w-28 sm:w-32 text-right text-xs sm:text-sm text-gray-700">
                   <span className="font-semibold">{inactiveEmployees}</span>
-                  <span className="ml-1 text-gray-500">({inactivePercent.toFixed(1)}%)</span>
+                  <span className="ml-1 text-gray-700">({inactivePercent.toFixed(1)}%)</span>
                 </div>
               </div>
 
@@ -745,7 +745,7 @@ export default function AdminDashboard() {
                 </div>
                 <div className="w-28 sm:w-32 text-right text-xs sm:text-sm text-gray-700">
                   <span className="font-semibold">{profileCompletedEmployees}</span>
-                  <span className="ml-1 text-gray-300">({profileCompletedPercent.toFixed(1)}%)</span>
+                  <span className="ml-1 text-gray-700">({profileCompletedPercent.toFixed(1)}%)</span>
                 </div>
               </div>
 
@@ -1247,8 +1247,8 @@ export default function AdminDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[11px] sm:text-xs lg:text-[11px] xl:text-sm">
                 <thead>
-                  <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs text-gray-500">
-                    <th className="py-2 lg:py-1.5">Employee</th>
+                  <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs text-white bg-blue-500">
+                    <th className="py-2 lg:py-1.5 px-2">Employee</th>
                     <th className="py-2 lg:py-1.5 hidden lg:table-cell">Designation</th>
                     <th className="py-2 lg:py-1.5 hidden xl:table-cell">Method</th>
                     <th className="py-2 lg:py-1.5">Check In</th>
@@ -1257,14 +1257,14 @@ export default function AdminDashboard() {
                 </thead>
                 <tbody>
                   {!hasAttendanceForDate ? (
-                    <tr className="border-t border-gray-100">
+                    <tr className="border-t border-gray-200">
                       <td className="py-6 text-center text-sm text-gray-600" colSpan={5}>
                         No attendance recorded for this date.
                       </td>
                     </tr>
                   ) : (
                   attendanceSample.map((row, idx) => (
-                    <tr key={row.id} className={`border-t border-gray-100 ${idx % 2 === 1 ? 'bg-blue-50' : 'bg-white'}`}>
+                    <tr key={row.id} className={`border-t border-gray-200 ${idx % 2 === 1 ? 'bg-blue-50' : 'bg-white'}`}>
                       <td className="py-2 sm:py-3 lg:py-2">
                         <div className="flex items-center gap-3">
                           {/* <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-semibold text-gray-700">
