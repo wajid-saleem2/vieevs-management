@@ -319,9 +319,9 @@ export default function AdminDashboard() {
       return null;
     };
 
-    // Extract check-in time: strictly prefer check_in_time, then start_time, then working_hours_info.start_time
+    // Extract check-in time: use check_in_time only
     const getCheckInDisplay = (att) => {
-      const raw = att?.check_in_time ?? att?.start_time ?? att?.working_hours_info?.start_time ?? '';
+      const raw = att?.check_in_time ?? '';
       if (typeof raw === 'string') {
         const parsed = parseHHMMSS(raw) || parseDateTime(raw);
         return { text: raw, date: parsed };
@@ -358,7 +358,9 @@ export default function AdminDashboard() {
     };
 
     // Build rows from today's attendance
-    const rows = todays.map((att) => {
+    const rows = todays
+      .filter(att => typeof att?.check_in_time === 'string' && att.check_in_time !== '')
+      .map((att) => {
       const attEmpId = att.employee_id || att.user_id || att.emp_id || att.id;
       let emp = empIndexByAnyId.get(attEmpId);
       // If ID lookup fails, try name-based match from attendance
@@ -369,7 +371,7 @@ export default function AdminDashboard() {
       const method = normalizeMethod(att);
       const ci = getCheckInDisplay(att);
       const checkIn = ci.text;
-      const d = ci.date || parseHHMMSS(att?.check_in_time || att?.start_time || att?.working_hours_info?.start_time) || new Date(attendanceSampleDate);
+      const d = ci.date || parseHHMMSS(att?.check_in_time) || new Date(attendanceSampleDate);
       const onTime = d.getHours() < 9 || (d.getHours() === 9 && d.getMinutes() <= 30);
       const status = onTime ? 'On Time' : 'Late';
       const initials = (name || 'E').split(' ').map(s => s[0]).slice(0,2).join('').toUpperCase();
