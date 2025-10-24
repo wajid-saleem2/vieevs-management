@@ -1247,8 +1247,8 @@ export default function AdminDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[11px] sm:text-xs lg:text-[11px] xl:text-sm">
                 <thead>
-                  <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs bg-blue-500 text-white ">
-                    <th className="py-2 lg:py-1.5 px-2">Employee</th>
+                  <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs text-gray-500">
+                    <th className="py-2 lg:py-1.5">Employee</th>
                     <th className="py-2 lg:py-1.5 hidden lg:table-cell">Designation</th>
                     <th className="py-2 lg:py-1.5 hidden xl:table-cell">Method</th>
                     <th className="py-2 lg:py-1.5">Check In</th>
