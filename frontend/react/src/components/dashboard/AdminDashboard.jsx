@@ -461,7 +461,7 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-6">Employee Overview</h2>
             
-            <div className="flex items-end justify-around gap-3 h-80 relative">
+                      <div className="flex items-end justify-around gap-3 h-80 relative">
               {/* Background grid lines */}
               <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
                 <div className="border-t border-gray-200"></div>
@@ -475,7 +475,7 @@ export default function AdminDashboard() {
                 <div className="w-full flex-1 flex flex-col justify-end">
                   <div 
                     className="bg-blue-500 w-full flex flex-col items-center justify-start pt-2 transition-all duration-300 rounded-t-lg shadow-lg border-2 border-blue-600"
-                    style={{ height: '100%' }}
+                                      style={{ height: '18rem' }}
                   >
                     <span className="text-sm font-bold text-white">{totalEmployees}</span>
                     <span className="text-[10px] text-blue-100 mt-1">MAX</span>
@@ -540,7 +540,7 @@ export default function AdminDashboard() {
                     <span className="text-sm font-bold text-white">{profileIncompleteEmployees}</span>
                   </div>
                 </div>
-                <div className="text-xs font-medium text-gray-700 mt-2 text-center">Profile Incomplete</div>
+                              <div className="text-xs font-medium text-gray-700 mt-2 text-center">Incomplete</div>
               </div>
             </div>
           </div>
