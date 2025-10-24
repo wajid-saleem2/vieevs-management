@@ -558,13 +558,13 @@ export default function AdminDashboard() {
       path: '/payment-history',
       color: 'indigo',
     },
-    {
-      title: 'Settings',
-      description: 'System settings',
-      icon: Settings,
-      path: '/settings',
-      color: 'gray',
-    },
+    // {
+    //   title: 'Settings',
+    //   description: 'System settings',
+    //   icon: Settings,
+    //   path: '/settings',
+    //   color: 'gray',
+    // },
   ];
 
   const colorClasses = {
@@ -661,7 +661,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Quick Access Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {quickAccessItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -920,8 +920,8 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Compact Stats Bars - Right Side */}
-            <div className="flex-1 space-y-2">
+            {/* Compact Stats Bars - Right Side (Hidden on small screens) */}
+            <div className="flex-1 space-y-2 hidden sm:block">
               {/* Completed - Viewed Month Only */}
               <div className="flex items-center justify-between p-2 bg-green-50 rounded-lg border border-green-100">
                 <div className="flex items-center gap-2">
@@ -1151,8 +1151,8 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Compact Stats Bars - Right Side (matching attendance management totals) */}
-            <div className="flex-1 space-y-2">
+            {/* Compact Stats Bars - Right Side (Hidden on small screens) */}
+            <div className="flex-1 space-y-2 hidden sm:block">
               {/* Present - Green (matching attendance management totals bg-green-50 text-green-800) */}
               <div className="flex items-center justify-between p-2 bg-green-50 rounded-lg border border-green-200">
                 <div className="flex items-center gap-2">
@@ -1250,7 +1250,7 @@ export default function AdminDashboard() {
                   <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs text-white bg-blue-500">
                     <th className="py-2 lg:py-1.5 px-2">Employee</th>
                     <th className="py-2 lg:py-1.5 hidden lg:table-cell">Designation</th>
-                    <th className="py-2 lg:py-1.5 hidden xl:table-cell">Method</th>
+                    <th className="py-2 lg:py-1.5 hidden lg:table-cell">Method</th>
                     <th className="py-2 lg:py-1.5">Check In</th>
                     <th className="py-2 lg:py-1.5">Status</th>
                   </tr>
@@ -1270,11 +1270,11 @@ export default function AdminDashboard() {
                           {/* <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-semibold text-gray-700">
                             {row.initials}
                           </div> */}
-                          <span className="text-gray-900 font-medium truncate max-w-[140px] sm:max-w-[220px] lg:max-w-[260px] xl:max-w-none px-4">{row.name}</span>
+                          <span className="text-gray-900 font-medium truncate max-w-[140px] sm:max-w-[220px] lg:max-w-none px-4">{row.name}</span>
                         </div>
                       </td>
                       <td className="py-2 sm:py-3 lg:py-2 text-gray-600 hidden lg:table-cell">{row.designation}</td>
-                      <td className="py-2 sm:py-3 lg:py-2 hidden xl:table-cell">
+                      <td className="py-2 sm:py-3 lg:py-2 hidden lg:table-cell">
                         {(() => {
                           const m = (row.method || '').toString();
                           const key = m.toLowerCase();

@@ -196,7 +196,7 @@ export default function Dashboard() {
 
   return (
     <div className="px-4 md:px-8 lg:px-12 xl:px-12 2xl:px-16 py-3">
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-6 lg:gap-8 xl:gap-8 2xl:gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-6 lg:gap-8 xl:gap-8 2xl:gap-12">
         <div className="">
           {/* KPI Cards 2x2 at lg */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-x-4 lg:gap-x-6 xl:gap-x-6 2xl:gap-x-8 gap-y-4 ">
@@ -210,18 +210,18 @@ export default function Dashboard() {
                     </span>
                     <span className="text-base font-medium text-gray-700">Total Presents</span>
                   </div>
-                  <div className="mt-2 w-10 xl:w-auto flex items-center justify-center gap-2">
+                  <div className="mt-2 w-10 lg:w-auto flex items-center justify-center gap-2">
                     <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : presentsInCycle}</span>
-                    <span className={`hidden xl:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpPresents ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                    <span className={`hidden lg:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpPresents ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                       {isUpPresents ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                       {isNaN(presentsPct) ? '0%' : `${Math.abs(presentsPct)}%`}
                     </span>
                   </div>
-                  <div className="text-xs text-gray-500 mt-1 text-center xl:text-left">
+                  <div className="text-xs text-gray-500 mt-1 text-center lg:text-left">
                     {`${cycleBounds.start.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })} – ${cycleBounds.end.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}`}
                   </div>
                 </div>
-                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 xl:hidden">
+                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 lg:hidden">
                   <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpPresents ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                     {isUpPresents ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                     {isNaN(presentsPct) ? '0%' : `${Math.abs(presentsPct)}%`}
@@ -244,18 +244,18 @@ export default function Dashboard() {
                     </span>
                     <span className="text-base font-medium text-gray-700">Total Absent </span>
                   </div>
-                  <div className="mt-2 w-10 xl:w-auto flex items-center justify-center gap-2">
+                  <div className="mt-2 w-10 lg:w-auto flex items-center justify-center gap-2">
                     <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : absentsInCycle}</span>
-                    <span className={`hidden xl:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpAbsents ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                    <span className={`hidden lg:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpAbsents ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                       {isUpAbsents ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                       {isNaN(absentsPct) ? '0%' : `${Math.abs(absentsPct)}%`}
                     </span>
                   </div>
-                  <div className="text-xs text-gray-500 mt-1 text-center xl:text-left">
+                  <div className="text-xs text-gray-500 mt-1 text-center lg:text-left">
                     {`${cycleBounds.start.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })} – ${cycleBounds.end.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}`}
                   </div>
                 </div>
-                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 xl:hidden">
+                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 lg:hidden">
                   <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpAbsents ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                     {isUpAbsents ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                     {isNaN(absentsPct) ? '0%' : `${Math.abs(absentsPct)}%`}
@@ -278,15 +278,15 @@ export default function Dashboard() {
                     </span>
                     <span className="text-base font-medium text-gray-700">Teams</span>
                   </div>
-                  <div className="mt-2 w-10 xl:w-auto flex items-center justify-center gap-2">
+                  <div className="mt-2 w-10 lg:w-auto flex items-center justify-center gap-2">
                     <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : totalTeams}</span>
-                    <span className={`hidden xl:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpTeams ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                    <span className={`hidden lg:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpTeams ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                       {isUpTeams ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                       {isNaN(teamsPercent) ? '0%' : `${Math.abs(teamsPercent)}%`}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 xl:hidden">
+                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 lg:hidden">
                   <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpTeams ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                     {isUpTeams ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                     {isNaN(teamsPercent) ? '0%' : `${Math.abs(teamsPercent)}%`}
@@ -309,15 +309,15 @@ export default function Dashboard() {
                     </span>
                     <span className="text-base font-medium text-gray-700">Projects</span>
                   </div>
-                  <div className="mt-2 w-10 xl:w-auto flex items-center justify-center gap-2">
+                  <div className="mt-2 w-10 lg:w-auto flex items-center justify-center gap-2">
                     <span className="text-5xl font-extrabold text-gray-900">{loading ? '--' : totalProjects}</span>
-                    <span className={`hidden xl:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpProjects ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                    <span className={`hidden lg:inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpProjects ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                       {isUpProjects ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                       {isNaN(projectsPercent) ? '0%' : `${Math.abs(projectsPercent)}%`}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 xl:hidden">
+                <div className="flex items-center justify-center mt-4 lg:mt-12 xl:mt-16 transform -translate-x-1 lg:-translate-x-3 xl:-translate-x-4 lg:hidden">
                   <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${isUpProjects ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                     {isUpProjects ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                     {isNaN(projectsPercent) ? '0%' : `${Math.abs(projectsPercent)}%`}
@@ -447,7 +447,7 @@ export default function Dashboard() {
           })()}
         </div>
         {/* My Schedule Calendar */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 shrink-0 w-full xl:w-[380px] 2xl:w-[500px]">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 shrink-0 w-full lg:w-[380px] 2xl:w-[500px]">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-2xl font-extrabold p-2 text-gray-800">My Schedule</h3>
             <button
