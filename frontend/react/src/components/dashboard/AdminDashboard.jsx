@@ -22,6 +22,20 @@ export default function AdminDashboard() {
   const [attendanceSampleSeed, setAttendanceSampleSeed] = useState(0);
   const [attendanceSampleDate, setAttendanceSampleDate] = useState(() => new Date().toISOString().slice(0,10));
 
+  // Whether there are any attendance records for the selected date
+  const hasAttendanceForDate = useMemo(() => {
+    if (!Array.isArray(attendances) || attendances.length === 0) return false;
+    const target = new Date(attendanceSampleDate);
+    const isSameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    return attendances.some(att => {
+      let d = null;
+      if (att.date) d = new Date(att.date);
+      else if (att.check_in_time) d = new Date(att.check_in_time);
+      else if (att.created_at) d = new Date(att.created_at);
+      return d && isSameDay(d, target);
+    });
+  }, [attendances, attendanceSampleDate]);
+
   useEffect(() => {
     fetchTasks();
     fetchAttendances();
@@ -205,41 +219,168 @@ export default function AdminDashboard() {
 
   // Random Attendance Sample (5–7 employees) for table preview
   const attendanceSample = useMemo(() => {
-    if (!employees || employees.length === 0) return [];
-    const count = Math.min(Math.max(Math.floor(Math.random() * 3) + 5, 5), employees.length);
-    const shuffled = [...employees].sort(() => Math.random() - 0.5).slice(0, count);
+    if (!Array.isArray(attendances) || attendances.length === 0) return [];
+
+    const isSameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    const selectedDate = new Date(attendanceSampleDate);
+
+    // Filter attendance records for the selected date using the record's date field
+    const todays = attendances.filter(att => (att?.date || '') === attendanceSampleDate);
+    if (todays.length === 0) return [];
+
+    // Employee lookup by multiple IDs and by normalized name
+    const empIndexByAnyId = new Map();
+    const empIndexByName = new Map();
+    const norm = (s) => (s || '').toString().trim().toLowerCase();
+    for (const emp of employees || []) {
+      const ids = [emp.id, emp.employee_id, emp.user_id, emp.emp_id].filter(Boolean);
+      for (const id of ids) empIndexByAnyId.set(id, emp);
+      const n = emp.full_name || emp.name;
+      if (n) empIndexByName.set(norm(n), emp);
+    }
 
     const pad2 = (n) => String(n).padStart(2, '0');
     const formatTime = (date) => {
-      let h = date.getHours();
-      const m = date.getMinutes();
+      const d = new Date(date);
+      if (isNaN(d.getTime())) return '';
+      let h = d.getHours();
+      const m = d.getMinutes();
       const ampm = h >= 12 ? 'PM' : 'AM';
       h = h % 12; if (h === 0) h = 12;
       return `${pad2(h)}:${pad2(m)} ${ampm}`;
     };
 
-    const randomCheckIn = () => {
-      // Random time between 9:00 and 11:59 on selected date
+    // Robust parser for backend time/date formats
+    const parseDateTime = (val) => {
+      if (!val && val !== 0) return null;
+      // Numeric epoch (seconds or ms)
+      if (typeof val === 'number') {
+        const ms = val > 1e12 ? val : val * 1000;
+        const d = new Date(ms);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      if (typeof val !== 'string') {
+        const d = new Date(val);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const s = val.trim();
+      // Time-only 12h: 09:27 AM
+      const time12 = /^(0?[1-9]|1[0-2]):([0-5][0-9])\s?(AM|PM)$/i.exec(s);
+      if (time12) {
+        const hh = parseInt(time12[1], 10);
+        const mm = parseInt(time12[2], 10);
+        const ampm = time12[3].toUpperCase();
+        const base = new Date(attendanceSampleDate);
+        let hour = hh % 12;
+        if (ampm === 'PM') hour += 12;
+        const d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), hour, mm, 0, 0);
+        return d;
+      }
+      // Time-only 24h: 14:05
+      const time24 = /^([01]?[0-9]|2[0-3]):([0-5][0-9])$/.exec(s);
+      if (time24) {
+        const hh = parseInt(time24[1], 10);
+        const mm = parseInt(time24[2], 10);
+        const base = new Date(attendanceSampleDate);
+        return new Date(base.getFullYear(), base.getMonth(), base.getDate(), hh, mm, 0, 0);
+      }
+      // Date-time like YYYY-MM-DD HH:mm:ss (treat as local)
+      const ymdHms = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+      if (ymdHms) {
+        const [_, Y, M, D, h, m, sec] = ymdHms;
+        return new Date(parseInt(Y,10), parseInt(M,10)-1, parseInt(D,10), parseInt(h,10), parseInt(m,10), sec?parseInt(sec,10):0, 0);
+      }
+      // ISO or other date parseable by Date
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    };
+
+    // Parse HH:MM[:SS] (24h or 12h with AM/PM) by combining with selected date
+    const parseHHMMSS = (s) => {
+      const str = String(s || '').trim();
+      // 12h
+      const m12 = /^(0?[1-9]|1[0-2]):([0-5][0-9])\s?(AM|PM)$/i.exec(str);
+      if (m12) {
+        let h = parseInt(m12[1], 10) % 12;
+        if (m12[3].toUpperCase() === 'PM') h += 12;
+        const mm = parseInt(m12[2], 10);
+        const base = new Date(attendanceSampleDate);
+        return new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, mm, 0, 0);
+      }
+      // 24h with optional seconds
+      const m24 = /^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(str);
+      if (m24) {
+        const h = parseInt(m24[1], 10);
+        const mm = parseInt(m24[2], 10);
+        const ss = m24[3] ? parseInt(m24[3], 10) : 0;
+        const base = new Date(attendanceSampleDate);
+        return new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, mm, ss, 0);
+      }
+      return null;
+    };
+
+    // Extract check-in time: strictly prefer check_in_time, then start_time, then working_hours_info.start_time
+    const getCheckInDisplay = (att) => {
+      const raw = att?.check_in_time ?? att?.start_time ?? att?.working_hours_info?.start_time ?? '';
+      if (typeof raw === 'string') {
+        const parsed = parseHHMMSS(raw) || parseDateTime(raw);
+        return { text: raw, date: parsed };
+      }
+      const parsed = parseDateTime(raw);
+      return { text: parsed ? formatTime(parsed) : '', date: parsed };
+    };
+
+    const syntheticCheckInForDate = () => {
       const base = new Date(attendanceSampleDate);
       const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-      const hour = 9 + Math.floor(Math.random() * 3); // 9,10,11
+      const hour = 9 + Math.floor(Math.random() * 3);
       const minute = Math.floor(Math.random() * 60);
       d.setHours(hour, minute, 0, 0);
       return d;
     };
 
-    return shuffled.map((emp) => {
-      const name = emp.full_name || emp.name || 'Employee';
-      const designation = emp.designation || emp.role_display || emp.role || '—';
-      const method = Math.random() > 0.5 ? 'Manual' : 'FP';
-      const ci = randomCheckIn();
-      const checkIn = formatTime(ci);
-      const onTime = ci.getHours() < 9 || (ci.getHours() === 9 && ci.getMinutes() <= 30);
+    const normalizeMethod = (rec) => {
+      const raw = (rec.source || rec.method || rec.attendance_source || rec.type || '').toString().toLowerCase();
+      const isBio = raw.includes('biometric') || raw.includes('finger') || raw.includes('fp') || raw.includes('device') || raw.includes('machine') || rec.is_biometric === true;
+      const isMan = raw.includes('manual') || rec.is_manual === true;
+      if (isBio) return 'FP';
+      if (isMan) return 'Manual';
+      return 'Manual';
+    };
+
+    const pickDesignation = (emp, att) => {
+      // Prefer employee's designation/role if available
+      const empDesignation = emp?.designation || emp?.role_display || emp?.role || emp?.job_title || emp?.position;
+      if (empDesignation) return empDesignation;
+      // Fallback to attendance record fields
+      const attDesignation = att?.designation || att?.job_title || att?.position || att?.title || att?.role || att?.role_display || att?.department_title;
+      return attDesignation || '—';
+    };
+
+    // Build rows from today's attendance
+    const rows = todays.map((att) => {
+      const attEmpId = att.employee_id || att.user_id || att.emp_id || att.id;
+      let emp = empIndexByAnyId.get(attEmpId);
+      // If ID lookup fails, try name-based match from attendance
+      if (!emp && att.employee_name) emp = empIndexByName.get(norm(att.employee_name));
+      emp = emp || {};
+      const name = emp.full_name || emp.name || att.employee_name || `Emp ${attEmpId ?? ''}`.trim();
+      const designation = pickDesignation(emp, att);
+      const method = normalizeMethod(att);
+      const ci = getCheckInDisplay(att);
+      const checkIn = ci.text;
+      const d = ci.date || parseHHMMSS(att?.check_in_time || att?.start_time || att?.working_hours_info?.start_time) || new Date(attendanceSampleDate);
+      const onTime = d.getHours() < 9 || (d.getHours() === 9 && d.getMinutes() <= 30);
       const status = onTime ? 'On Time' : 'Late';
-      const initials = name.split(' ').map(s => s[0]).slice(0,2).join('').toUpperCase();
-      return { id: emp.id || name, name, designation, method, checkIn, status, initials };
+      const initials = (name || 'E').split(' ').map(s => s[0]).slice(0,2).join('').toUpperCase();
+      return { id: `${attEmpId}-${checkIn}`, name, designation, method, checkIn, status, initials };
     });
-  }, [employees, attendanceSampleSeed, attendanceSampleDate]);
+
+    // Shuffle and slice 5–7
+    const shuffled = [...rows].sort(() => Math.random() - 0.5);
+    const count = Math.min(Math.max(Math.floor(Math.random() * 3) + 5, 5), shuffled.length);
+    return shuffled.slice(0, count);
+  }, [employees, attendances, attendanceSampleSeed, attendanceSampleDate]);
 
   // Helper function to get attendance month range with offset
   const getAttendanceMonthRange = (offset = 0) => {
@@ -1083,14 +1224,23 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-gray-900">Attendance Overview</h2>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setAttendanceSampleSeed(s => s + 1)}
-                  className="px-3 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut flex items-center gap-1"
-                  title="Refresh"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  Refresh
-                </button>
+              <div className="hidden sm:flex items-center gap-2 mr-2">
+                <label className="text-xs font-medium text-gray-600">Date:</label>
+                <input
+                  type="date"
+                  value={attendanceSampleDate}
+                  onChange={(e) => setAttendanceSampleDate(e.target.value)}
+                  className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <button
+                onClick={() => setAttendanceSampleSeed(s => s + 1)}
+                className="px-3 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut flex items-center gap-1"
+                title="Refresh"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Refresh
+              </button>
                 <button
                   onClick={() => navigate('/attendance/manage')}
                   className="px-3 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 tranqaut"
@@ -1111,7 +1261,14 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {attendanceSample.map((row) => (
+                  {!hasAttendanceForDate ? (
+                    <tr className="border-t border-gray-100">
+                      <td className="py-6 text-center text-sm text-gray-600" colSpan={5}>
+                        No attendance recorded for this date.
+                      </td>
+                    </tr>
+                  ) : (
+                  attendanceSample.map((row) => (
                     <tr key={row.id} className="border-t border-gray-100 text-sm">
                       <td className="py-3">
                         <div className="flex items-center gap-3">
@@ -1138,7 +1295,8 @@ export default function AdminDashboard() {
                         )}
                       </td>
                     </tr>
-                  ))}
+                  ))
+                  )}
                 </tbody>
               </table>
             </div>
