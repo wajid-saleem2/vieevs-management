@@ -242,7 +242,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </NavLink>
           )}
 
-          <NavLink
+          {/* <NavLink
             to="/settings"
             className={() =>
               `${sidetab} ${location.pathname.startsWith('/settings') ? active : "hover:bg-white/10"} ${
@@ -254,7 +254,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               <Settings alt="settings" className="w-5 h-5 " />
             </span>
             {!collapsed && <span>Settings</span>}
-          </NavLink>
+          </NavLink> */}
 
           {/* <NavLink
             to="/taskMangement"
