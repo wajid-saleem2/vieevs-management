@@ -448,13 +448,17 @@ class API {
   }
 
   // CSV Upload for Biometric Data
-  static async uploadAttendanceCSV(file) {
+  static async uploadAttendanceCSV(file, filterDate = null) {
     const url = 'http://localhost:8000/api/attendance/records/upload_csv/';
     const token = this.getToken();
-    
+
     const formData = new FormData();
     formData.append('file', file);
-    
+    if (filterDate) {
+      // send as filter_date (backend expects 'filter_date') in YYYY-MM-DD format
+      formData.append('filter_date', filterDate);
+    }
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
@@ -463,7 +467,7 @@ class API {
       },
       body: formData,
     });
-    
+
     return this.handleResponse(response);
   }
 

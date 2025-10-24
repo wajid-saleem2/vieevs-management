@@ -236,7 +236,25 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
             total_records = 0
             successful_records = 0
             failed_records = 0
+            skipped_records = 0
             errors = []
+
+            # Optional filter date (only import rows matching this date)
+            filter_date_str = request.data.get('filter_date') if hasattr(request, 'data') else None
+            filter_date_obj = None
+            if filter_date_str:
+                # Accept both YYYY-MM-DD and DD-MM-YY for the filter input
+                for fmt in ('%Y-%m-%d', '%d-%m-%y'):
+                    try:
+                        filter_date_obj = datetime.strptime(filter_date_str, fmt).date()
+                        break
+                    except ValueError:
+                        continue
+                if not filter_date_obj:
+                    upload_log.status = 'Failed'
+                    upload_log.errors = [{'error': f'Invalid filter_date format: {filter_date_str}. Use YYYY-MM-DD or DD-MM-YY'}]
+                    upload_log.save()
+                    return Response({'error': 'Invalid filter_date format. Use YYYY-MM-DD or DD-MM-YY.'}, status=status.HTTP_400_BAD_REQUEST)
             
             for row_num, row in enumerate(reader, start=2):  # Start from 2 (header is 1)
                 total_records += 1
@@ -314,6 +332,12 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
                                 # Ignore invalid check-out time
                                 pass
                     
+                    # If a filter date is provided, skip rows that don't match
+                    if filter_date_obj and date_obj != filter_date_obj:
+                        skipped_records += 1
+                        # do not create biometric or attendance records for this row
+                        continue
+
                     # Match employee by user_id
                     employee = BiometricAttendance.match_employee_by_code(user_id)
                     
@@ -380,6 +404,9 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
             upload_log.total_records = total_records
             upload_log.successful_records = successful_records
             upload_log.failed_records = failed_records
+            # store skipped rows count in notes
+            if skipped_records:
+                upload_log.notes = f"Skipped {skipped_records} rows due to filter_date"
             upload_log.errors = errors
             
             if failed_records == 0:
@@ -397,6 +424,7 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
                 'total_records': total_records,
                 'successful': successful_records,
                 'failed': failed_records,
+                'skipped': skipped_records,
                 'errors': errors,
                 'status': upload_log.status
             }, status=status.HTTP_200_OK)

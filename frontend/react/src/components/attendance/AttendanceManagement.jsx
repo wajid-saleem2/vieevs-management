@@ -33,6 +33,7 @@ export default function AttendanceManagement() {
   // Modal states
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [filterDate, setFilterDate] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState(null);
   const [error, setError] = useState('');
@@ -362,7 +363,8 @@ const getAttendanceForDate = (employeeId, date) => {
     setUploadResult(null);
 
     try {
-      const result = await API.uploadAttendanceCSV(selectedFile);
+      // Pass optional filterDate (YYYY-MM-DD) to API helper
+      const result = await API.uploadAttendanceCSV(selectedFile, filterDate || null);
       setUploadResult(result);
       
       if (result.status === 'Success') {
@@ -384,6 +386,7 @@ const getAttendanceForDate = (employeeId, date) => {
           setShowUploadModal(false);
           setSelectedFile(null);
           setUploadResult(null);
+          setFilterDate('');
         }, 2000);
       }
     } catch (error) {
@@ -823,6 +826,17 @@ const getAttendanceForDate = (employeeId, date) => {
                           <span>{selectedFile.name}</span>
                         </div>
                       )}
+                      {/* Optional: select a date to filter which rows are imported */}
+                      <div className="mt-3 text-sm">
+                        <label className="block text-xs font-medium text-gray-700">Import only this date (optional)</label>
+                        <input
+                          type="date"
+                          value={filterDate}
+                          onChange={(e) => setFilterDate(e.target.value)}
+                          className="mt-1 block w-full border border-gray-200 rounded px-2 py-1 text-sm"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">If set, only rows with this date will be saved.</p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -882,6 +896,7 @@ User ID,Name,Date,First,Last,VerifyMode
                     setShowUploadModal(false);
                     setSelectedFile(null);
                     setUploadResult(null);
+                    setFilterDate('');
                   }}
                   disabled={uploading}
                   className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
