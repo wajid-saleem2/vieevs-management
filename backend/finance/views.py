@@ -4,53 +4,55 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Sum, Q, Count
 from decimal import Decimal
-from .models import SalaryCalculation, SalaryPayment
+from datetime import datetime
+from .models import Salary, Arrears, Deduction
 from .serializers import (
-    SalaryCalculationSerializer,
-    SalaryCalculationCreateSerializer,
-    SalaryPaymentSerializer,
-    SalaryPaymentCreateSerializer,
+    SalarySerializer,
+    SalaryCreateSerializer,
+    ArrearsSerializer,
+    DeductionSerializer,
     SalaryBreakdownSerializer
 )
+from accounts.models import Employee
 
 
-class SalaryCalculationViewSet(viewsets.ModelViewSet):
+class SalaryViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for Salary Calculation
-    - HR/Admin can view and manage all salary calculations
-    - Employees can view only their own salary calculations
+    ViewSet for Salary Management
+    - HR/Admin can view and manage all salaries
+    - Employees can view only their own salaries
     """
     permission_classes = [IsAuthenticated]
     
     def get_serializer_class(self):
         if self.action in ['create']:
-            return SalaryCalculationCreateSerializer
-        return SalaryCalculationSerializer
+            return SalaryCreateSerializer
+        return SalarySerializer
     
     def get_queryset(self):
         user = self.request.user
         
-        # HR, Admin can see all salary calculations for users with employee_profile
+        # HR, Admin can see all salaries
         if user.role in ['HR', 'ADMIN'] or user.is_superuser:
-            return SalaryCalculation.objects.filter(
-                employee__employee_profile__isnull=False  # Only users with employee profile
+            return Salary.objects.select_related('employee', 'calculated_by').all()
+        
+        # Employees see only their own salaries
+        if hasattr(user, 'employee_profile'):
+            return Salary.objects.filter(
+                employee=user.employee_profile
             ).select_related('employee', 'calculated_by')
         
-        # Employees see only their own salary calculations
-        else:
-            return SalaryCalculation.objects.filter(
-                employee=user
-            ).select_related('employee', 'calculated_by')
+        return Salary.objects.none()
     
     def perform_create(self, serializer):
-        """Create salary calculation with calculated_by field"""
+        """Create salary with calculated_by field"""
         serializer.save(calculated_by=self.request.user)
     
     @action(detail=False, methods=['post'])
     def calculate_all(self, request):
         """
-        Calculate salary for all employees for a given month
-        Requires: month_start, month_end in request data
+        Calculate salary for all employees for a given period
+        Requires: pay_period_start, pay_period_end in request data
         Only HR/Admin can use this
         """
         user = request.user
@@ -61,33 +63,26 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
         
-        month_start = request.data.get('month_start')
-        month_end = request.data.get('month_end')
+        pay_period_start = request.data.get('pay_period_start')
+        pay_period_end = request.data.get('pay_period_end')
         
-        if not month_start or not month_end:
+        if not pay_period_start or not pay_period_end:
             return Response(
-                {'error': 'month_start and month_end are required'},
+                {'error': 'pay_period_start and pay_period_end are required'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
         # Convert string dates to date objects if needed
-        from datetime import datetime
-        if isinstance(month_start, str):
-            month_start = datetime.strptime(month_start, '%Y-%m-%d').date()
-        if isinstance(month_end, str):
-            month_end = datetime.strptime(month_end, '%Y-%m-%d').date()
+        if isinstance(pay_period_start, str):
+            pay_period_start = datetime.strptime(pay_period_start, '%Y-%m-%d').date()
+        if isinstance(pay_period_end, str):
+            pay_period_end = datetime.strptime(pay_period_end, '%Y-%m-%d').date()
         
-        # Get all active users with employee profile and salary configured
-        from accounts.models import User
-        employees = User.objects.filter(
-            is_active=True
-        ).exclude(
-            employee_profile__isnull=True  # Must have employee profile
-        ).exclude(
-            employee_profile__salary__isnull=True  # Must have salary set
-        ).exclude(
-            employee_profile__salary=0  # Salary must be > 0
-        )
+        # Get all active employees with salary configured
+        employees = Employee.objects.filter(
+            user__is_active=True,
+            salary__isnull=False
+        ).exclude(salary=0)
         
         created_count = 0
         updated_count = 0
@@ -96,20 +91,11 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
         
         for employee in employees:
             try:
-                # Verify employee has salary
-                if not hasattr(employee, 'employee_profile') or not employee.employee_profile.salary:
-                    skipped_count += 1
-                    errors.append({
-                        'employee': employee.email,
-                        'error': 'No salary configured'
-                    })
-                    continue
-                
-                # Check if salary calculation already exists
-                salary_calc, created = SalaryCalculation.objects.get_or_create(
+                # Check if salary already exists
+                salary, created = Salary.objects.get_or_create(
                     employee=employee,
-                    month_start=month_start,
-                    month_end=month_end,
+                    pay_period_start=pay_period_start,
+                    pay_period_end=pay_period_end,
                     defaults={'calculated_by': user}
                 )
                 
@@ -117,14 +103,14 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
                     created_count += 1
                 else:
                     # Recalculate existing record
-                    salary_calc.calculate_salary()
-                    salary_calc.calculated_by = user
-                    salary_calc.save()
+                    salary.calculate_salary()
+                    salary.calculated_by = user
+                    salary.save()
                     updated_count += 1
                     
             except Exception as e:
                 errors.append({
-                    'employee': employee.email,
+                    'employee': employee.full_name or employee.employee_code,
                     'error': str(e)
                 })
         
@@ -139,7 +125,7 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
     
     @action(detail=True, methods=['post'])
     def recalculate(self, request, pk=None):
-        """Recalculate salary for a specific calculation"""
+        """Recalculate salary for a specific record"""
         user = request.user
         
         if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
@@ -148,12 +134,12 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
         
-        salary_calc = self.get_object()
-        salary_calc.calculate_salary()
-        salary_calc.calculated_by = user
-        salary_calc.save()
+        salary = self.get_object()
+        salary.calculate_salary()
+        salary.calculated_by = user
+        salary.save()
         
-        serializer = self.get_serializer(salary_calc)
+        serializer = self.get_serializer(salary)
         return Response({
             'message': 'Salary recalculated successfully',
             'data': serializer.data
@@ -161,7 +147,7 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
     
     @action(detail=False, methods=['get'])
     def breakdown(self, request):
-        """Get salary breakdown summary for a month or all"""
+        """Get salary breakdown summary"""
         user = request.user
         
         if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
@@ -170,41 +156,48 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
         
-        month_start = request.query_params.get('month_start')
-        month_end = request.query_params.get('month_end')
+        pay_period_start = request.query_params.get('pay_period_start')
+        pay_period_end = request.query_params.get('pay_period_end')
         
-        queryset = SalaryCalculation.objects.filter(
-            employee__employee_profile__isnull=False  # Only users with employee profile
-        )
+        queryset = Salary.objects.all()
         
-        if month_start and month_end:
-            queryset = queryset.filter(month_start=month_start, month_end=month_end)
+        if pay_period_start and pay_period_end:
+            queryset = queryset.filter(
+                pay_period_start=pay_period_start,
+                pay_period_end=pay_period_end
+            )
         
         # Calculate aggregates
         total_employees = queryset.count()
         
         aggregates = queryset.aggregate(
-            total_base=Sum('base_salary'),
-            total_deductions=Sum('deduction_amount'),
-            total_final=Sum('final_salary'),
+            total_basic=Sum('basic_salary'),
+            total_net_basic=Sum('net_basic'),
+            total_arrears=Sum('total_arrears'),
+            total_gross=Sum('gross_salary'),
+            total_deductions=Sum('total_deductions'),
+            total_net_payroll=Sum('net_payroll'),
             paid_count=Count('id', filter=Q(is_paid=True)),
         )
         
         unpaid_count = total_employees - (aggregates['paid_count'] or 0)
         
         paid_amount = queryset.filter(is_paid=True).aggregate(
-            total=Sum('final_salary')
+            total=Sum('net_payroll')
         )['total'] or Decimal('0.00')
         
         pending_amount = queryset.filter(is_paid=False).aggregate(
-            total=Sum('final_salary')
+            total=Sum('net_payroll')
         )['total'] or Decimal('0.00')
         
         breakdown_data = {
             'total_employees': total_employees,
-            'total_base_salary': aggregates['total_base'] or Decimal('0.00'),
+            'total_basic_salary': aggregates['total_basic'] or Decimal('0.00'),
+            'total_net_basic': aggregates['total_net_basic'] or Decimal('0.00'),
+            'total_arrears': aggregates['total_arrears'] or Decimal('0.00'),
+            'total_gross_salary': aggregates['total_gross'] or Decimal('0.00'),
             'total_deductions': aggregates['total_deductions'] or Decimal('0.00'),
-            'total_final_salary': aggregates['total_final'] or Decimal('0.00'),
+            'total_net_payroll': aggregates['total_net_payroll'] or Decimal('0.00'),
             'paid_count': aggregates['paid_count'] or 0,
             'unpaid_count': unpaid_count,
             'total_paid_amount': paid_amount,
@@ -214,89 +207,193 @@ class SalaryCalculationViewSet(viewsets.ModelViewSet):
         serializer = SalaryBreakdownSerializer(breakdown_data)
         return Response(serializer.data)
     
-    @action(detail=False, methods=['get'])
-    def current_month(self, request):
-        """Get salary calculations for current company month"""
-        from attendance.models import Attendance
-        start_date, end_date = Attendance.get_current_month_range()
-        
-        queryset = self.get_queryset().filter(
-            month_start=start_date,
-            month_end=end_date
-        )
-        
-        serializer = self.get_serializer(queryset, many=True)
-        return Response({
-            'month_start': start_date,
-            'month_end': end_date,
-            'salaries': serializer.data
-        })
-    
-    @action(detail=False, methods=['get'])
-    def unpaid(self, request):
-        """Get unpaid salary calculations"""
+    @action(detail=True, methods=['post'])
+    def mark_paid(self, request, pk=None):
+        """Mark salary as paid"""
         user = request.user
         
         if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
             return Response(
-                {'error': 'Only HR and Admin can view unpaid salaries'},
+                {'error': 'Only HR and Admin can mark salaries as paid'},
                 status=status.HTTP_403_FORBIDDEN
             )
         
-        queryset = self.get_queryset().filter(is_paid=False)
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+        salary = self.get_object()
+        
+        if salary.is_paid:
+            return Response(
+                {'error': 'Salary is already marked as paid'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        salary.is_paid = True
+        salary.payment_date = request.data.get('payment_date', datetime.now().date())
+        salary.payment_method = request.data.get('payment_method', 'Bank Transfer')
+        salary.payment_reference = request.data.get('payment_reference', '')
+        salary.save()
+        
+        serializer = self.get_serializer(salary)
+        return Response({
+            'message': 'Salary marked as paid successfully',
+            'data': serializer.data
+        })
 
 
-class SalaryPaymentViewSet(viewsets.ModelViewSet):
+class ArrearsViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for Salary Payment
-    Only HR/Admin can manage salary payments
+    ViewSet for managing Arrears
+    Only HR/Admin can manage arrears
     """
     permission_classes = [IsAuthenticated]
-    
-    def get_serializer_class(self):
-        if self.action in ['create']:
-            return SalaryPaymentCreateSerializer
-        return SalaryPaymentSerializer
+    serializer_class = ArrearsSerializer
     
     def get_queryset(self):
         user = self.request.user
         
-        # Only HR, Admin can see salary payments
         if user.role in ['HR', 'ADMIN'] or user.is_superuser:
-            return SalaryPayment.objects.all()
+            return Arrears.objects.select_related('employee', 'added_by').all()
         
-        # Employees cannot access this
-        return SalaryPayment.objects.none()
+        return Arrears.objects.none()
     
     def create(self, request, *args, **kwargs):
-        """Create salary payment (HR/Admin only)"""
+        """Create arrears (HR/Admin only)"""
         user = request.user
         
         if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
             return Response(
-                {'error': 'Only HR and Admin can make salary payments'},
+                {'error': 'Only HR and Admin can add arrears'},
                 status=status.HTTP_403_FORBIDDEN
             )
         
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(paid_by=user)
+        serializer.save(added_by=user)
+        
+        # Recalculate salary if it exists
+        employee = serializer.validated_data['employee']
+        month_start = serializer.validated_data['month_start']
+        month_end = serializer.validated_data['month_end']
+        
+        try:
+            salary = Salary.objects.get(
+                employee=employee,
+                pay_period_start=month_start,
+                pay_period_end=month_end
+            )
+            salary.calculate_salary()
+            salary.save()
+        except Salary.DoesNotExist:
+            pass
         
         return Response(serializer.data, status=status.HTTP_201_CREATED)
     
-    @action(detail=False, methods=['get'])
-    def recent(self, request):
-        """Get recent salary payments"""
+    def destroy(self, request, *args, **kwargs):
+        """Delete arrears and recalculate salary"""
         user = request.user
         
         if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
             return Response(
-                {'error': 'Only HR and Admin can view salary payments'},
+                {'error': 'Only HR and Admin can delete arrears'},
                 status=status.HTTP_403_FORBIDDEN
             )
         
-        queryset = self.get_queryset()[:20]  # Last 20 payments
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+        arrears = self.get_object()
+        employee = arrears.employee
+        month_start = arrears.month_start
+        month_end = arrears.month_end
+        
+        arrears.delete()
+        
+        # Recalculate salary if it exists
+        try:
+            salary = Salary.objects.get(
+                employee=employee,
+                pay_period_start=month_start,
+                pay_period_end=month_end
+            )
+            salary.calculate_salary()
+            salary.save()
+        except Salary.DoesNotExist:
+            pass
+        
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DeductionViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing Deductions
+    Only HR/Admin can manage deductions
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = DeductionSerializer
+    
+    def get_queryset(self):
+        user = self.request.user
+        
+        if user.role in ['HR', 'ADMIN'] or user.is_superuser:
+            return Deduction.objects.select_related('employee', 'added_by').all()
+        
+        return Deduction.objects.none()
+    
+    def create(self, request, *args, **kwargs):
+        """Create deduction (HR/Admin only)"""
+        user = request.user
+        
+        if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
+            return Response(
+                {'error': 'Only HR and Admin can add deductions'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(added_by=user)
+        
+        # Recalculate salary if it exists
+        employee = serializer.validated_data['employee']
+        month_start = serializer.validated_data['month_start']
+        month_end = serializer.validated_data['month_end']
+        
+        try:
+            salary = Salary.objects.get(
+                employee=employee,
+                pay_period_start=month_start,
+                pay_period_end=month_end
+            )
+            salary.calculate_salary()
+            salary.save()
+        except Salary.DoesNotExist:
+            pass
+        
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+    def destroy(self, request, *args, **kwargs):
+        """Delete deduction and recalculate salary"""
+        user = request.user
+        
+        if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
+            return Response(
+                {'error': 'Only HR and Admin can delete deductions'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        deduction = self.get_object()
+        employee = deduction.employee
+        month_start = deduction.month_start
+        month_end = deduction.month_end
+        
+        deduction.delete()
+        
+        # Recalculate salary if it exists
+        try:
+            salary = Salary.objects.get(
+                employee=employee,
+                pay_period_start=month_start,
+                pay_period_end=month_end
+            )
+            salary.calculate_salary()
+            salary.save()
+        except Salary.DoesNotExist:
+            pass
+        
+        return Response(status=status.HTTP_204_NO_CONTENT)

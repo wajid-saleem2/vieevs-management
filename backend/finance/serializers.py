@@ -1,150 +1,132 @@
 from rest_framework import serializers
-from .models import SalaryCalculation, SalaryPayment
-from accounts.serializers import UserSerializer
+from .models import Salary, Arrears, Deduction
+from accounts.models import Employee
 
 
-class SalaryCalculationSerializer(serializers.ModelSerializer):
-    """Serializer for Salary Calculation"""
-    employee = UserSerializer(read_only=True)
-    calculated_by = UserSerializer(read_only=True)
-    employee_name = serializers.SerializerMethodField()
-    employee_code = serializers.SerializerMethodField()
-    employee_bank_name = serializers.SerializerMethodField()
-    employee_account_number = serializers.SerializerMethodField()
-    month_display = serializers.SerializerMethodField()
+class ArrearsSerializer(serializers.ModelSerializer):
+    """Serializer for Arrears"""
+    employee_name = serializers.CharField(source='employee.full_name', read_only=True)
+    employee_code = serializers.CharField(source='employee.employee_code', read_only=True)
+    added_by_email = serializers.CharField(source='added_by.email', read_only=True)
     
     class Meta:
-        model = SalaryCalculation
+        model = Arrears
         fields = [
             'id', 'employee', 'employee_name', 'employee_code',
-            'employee_bank_name', 'employee_account_number',
-            'month_start', 'month_end', 'month_display',
-            'total_working_days', 'present_days', 'absent_days',
-            'half_days', 'leave_days', 'late_count',
-            'late_converted_to_absent', 'allowed_absents', 'deductible_absents',
-            'base_salary', 'per_day_salary', 'earned_salary',
-            'deduction_amount', 'final_salary',
-            'is_paid', 'payment_date', 'payment_method', 'payment_reference',
-            'calculated_by', 'calculated_at', 'updated_at', 'notes'
+            'amount', 'description', 'month_start', 'month_end',
+            'added_by', 'added_by_email', 'created_at', 'updated_at'
         ]
-        read_only_fields = [
-            'id', 'employee', 'total_working_days', 'present_days',
-            'absent_days', 'half_days', 'leave_days', 'late_count',
-            'late_converted_to_absent', 'deductible_absents',
-            'base_salary', 'per_day_salary', 'earned_salary',
-            'deduction_amount', 'final_salary', 'calculated_by',
-            'calculated_at', 'updated_at'
-        ]
-    
-    def get_employee_name(self, obj):
-        """Get employee full name"""
-        if hasattr(obj.employee, 'employee_profile'):
-            return obj.employee.employee_profile.full_name
-        return obj.employee.username or obj.employee.email
-    
-    def get_employee_code(self, obj):
-        """Get employee code"""
-        if hasattr(obj.employee, 'employee_profile'):
-            return obj.employee.employee_profile.employee_code
-        return None
-    
-    def get_employee_bank_name(self, obj):
-        """Get employee bank name"""
-        if hasattr(obj.employee, 'employee_profile'):
-            return obj.employee.employee_profile.bank_name
-        return None
-    
-    def get_employee_account_number(self, obj):
-        """Get employee account number"""
-        if hasattr(obj.employee, 'employee_profile'):
-            return obj.employee.employee_profile.account_number
-        return None
-    
-    def get_month_display(self, obj):
-        """Get formatted month display"""
-        return f"{obj.month_start.strftime('%b %d, %Y')} - {obj.month_end.strftime('%b %d, %Y')}"
+        read_only_fields = ['id', 'added_by', 'created_at', 'updated_at']
 
 
-class SalaryCalculationCreateSerializer(serializers.ModelSerializer):
-    """Serializer for creating salary calculation"""
+class DeductionSerializer(serializers.ModelSerializer):
+    """Serializer for Deductions"""
+    employee_name = serializers.CharField(source='employee.full_name', read_only=True)
+    employee_code = serializers.CharField(source='employee.employee_code', read_only=True)
+    added_by_email = serializers.CharField(source='added_by.email', read_only=True)
     
     class Meta:
-        model = SalaryCalculation
-        fields = ['employee', 'month_start', 'month_end', 'notes']
+        model = Deduction
+        fields = [
+            'id', 'employee', 'employee_name', 'employee_code',
+            'deduction_type', 'amount', 'description',
+            'month_start', 'month_end',
+            'added_by', 'added_by_email', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'added_by', 'created_at', 'updated_at']
+
+
+class SalarySerializer(serializers.ModelSerializer):
+    """Serializer for Salary with all employee details"""
+    # Employee details from Employee model
+    emp_id = serializers.CharField(source='employee.employee_code', read_only=True)
+    employee_name = serializers.CharField(source='employee.full_name', read_only=True)
+    branch = serializers.CharField(source='employee.branch', read_only=True)
+    department = serializers.CharField(source='employee.department', read_only=True)
+    designation = serializers.CharField(source='employee.designation', read_only=True)
+    cnic = serializers.CharField(source='employee.cnic_number', read_only=True)
+    
+    # Additional fields
+    calculated_by_email = serializers.CharField(source='calculated_by.email', read_only=True)
+    pay_period_display = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Salary
+        fields = [
+            'id', 'employee', 'emp_id', 'employee_name', 'branch',
+            'department', 'designation', 'cnic',
+            'salary_month', 'pay_period_start', 'pay_period_end', 'pay_period_display',
+            'basic_salary', 'total_working_days', 'present_days', 'absent_days',
+            'late_count', 'late_converted_absents', 'leave_days', 'actual_working_days',
+            'net_basic', 'total_arrears', 'gross_salary',
+            'advance_deduction', 'other_deductions', 'total_deductions',
+            'net_payroll', 'is_paid', 'payment_date', 'payment_method',
+            'payment_reference', 'calculated_by', 'calculated_by_email',
+            'notes', 'created_at', 'updated_at'
+        ]
+        read_only_fields = [
+            'id', 'salary_month', 'basic_salary', 'total_working_days',
+            'present_days', 'absent_days', 'late_count', 'late_converted_absents',
+            'leave_days', 'actual_working_days', 'net_basic', 'total_arrears',
+            'gross_salary', 'advance_deduction', 'other_deductions',
+            'total_deductions', 'net_payroll', 'calculated_by',
+            'created_at', 'updated_at'
+        ]
+    
+    def get_pay_period_display(self, obj):
+        """Get formatted pay period display"""
+        return f"{obj.pay_period_start.strftime('%d %b %Y')} - {obj.pay_period_end.strftime('%d %b %Y')}"
+
+
+class SalaryCreateSerializer(serializers.ModelSerializer):
+    """Serializer for creating salary records"""
+    
+    class Meta:
+        model = Salary
+        fields = ['employee', 'pay_period_start', 'pay_period_end', 'notes']
     
     def validate(self, data):
-        """Validate salary calculation data"""
+        """Validate salary creation data"""
         employee = data.get('employee')
-        month_start = data.get('month_start')
-        month_end = data.get('month_end')
+        pay_period_start = data.get('pay_period_start')
+        pay_period_end = data.get('pay_period_end')
         
-        # Check if calculation already exists for this employee and month
-        existing = SalaryCalculation.objects.filter(
+        # Check if salary already exists for this employee and period
+        existing = Salary.objects.filter(
             employee=employee,
-            month_start=month_start,
-            month_end=month_end
+            pay_period_start=pay_period_start,
+            pay_period_end=pay_period_end
         ).exists()
         
         if existing:
             raise serializers.ValidationError({
-                'employee': f'Salary calculation already exists for this employee and month period'
+                'employee': 'Salary record already exists for this employee and pay period'
             })
         
         # Validate date range
-        if month_start >= month_end:
+        if pay_period_start >= pay_period_end:
             raise serializers.ValidationError({
-                'month_end': 'Month end date must be after month start date'
+                'pay_period_end': 'Pay period end date must be after start date'
+            })
+        
+        # Check if employee has salary configured
+        if not employee.salary or employee.salary <= 0:
+            raise serializers.ValidationError({
+                'employee': 'Employee does not have a salary configured in their profile'
             })
         
         return data
 
 
-class SalaryPaymentSerializer(serializers.ModelSerializer):
-    """Serializer for Salary Payment"""
-    salary_calculation = SalaryCalculationSerializer(read_only=True)
-    paid_by = UserSerializer(read_only=True)
-    
-    class Meta:
-        model = SalaryPayment
-        fields = [
-            'id', 'salary_calculation', 'amount_paid', 'payment_date',
-            'payment_method', 'transaction_reference', 'bank_name',
-            'account_number', 'paid_by', 'payment_proof', 'notes',
-            'created_at', 'updated_at'
-        ]
-        read_only_fields = ['id', 'paid_by', 'created_at', 'updated_at']
-
-
-class SalaryPaymentCreateSerializer(serializers.ModelSerializer):
-    """Serializer for creating salary payment"""
-    
-    class Meta:
-        model = SalaryPayment
-        fields = [
-            'salary_calculation', 'amount_paid', 'payment_date',
-            'payment_method', 'transaction_reference', 'bank_name',
-            'account_number', 'payment_proof', 'notes'
-        ]
-    
-    def validate_salary_calculation(self, value):
-        """Validate that salary calculation is not already paid"""
-        if hasattr(value, 'payment_record'):
-            raise serializers.ValidationError('This salary has already been paid')
-        return value
-    
-    def validate_amount_paid(self, value):
-        """Validate payment amount"""
-        if value <= 0:
-            raise serializers.ValidationError('Payment amount must be greater than zero')
-        return value
-
-
 class SalaryBreakdownSerializer(serializers.Serializer):
     """Serializer for salary breakdown summary"""
     total_employees = serializers.IntegerField()
-    total_base_salary = serializers.DecimalField(max_digits=12, decimal_places=2)
+    total_basic_salary = serializers.DecimalField(max_digits=12, decimal_places=2)
+    total_net_basic = serializers.DecimalField(max_digits=12, decimal_places=2)
+    total_arrears = serializers.DecimalField(max_digits=12, decimal_places=2)
+    total_gross_salary = serializers.DecimalField(max_digits=12, decimal_places=2)
     total_deductions = serializers.DecimalField(max_digits=12, decimal_places=2)
-    total_final_salary = serializers.DecimalField(max_digits=12, decimal_places=2)
+    total_net_payroll = serializers.DecimalField(max_digits=12, decimal_places=2)
     paid_count = serializers.IntegerField()
     unpaid_count = serializers.IntegerField()
     total_paid_amount = serializers.DecimalField(max_digits=12, decimal_places=2)

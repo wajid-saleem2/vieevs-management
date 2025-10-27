@@ -1,60 +1,60 @@
 from django.contrib import admin
-from .models import SalaryCalculation, SalaryPayment
+from .models import Salary, Arrears, Deduction
 
 
-@admin.register(SalaryCalculation)
-class SalaryCalculationAdmin(admin.ModelAdmin):
+@admin.register(Salary)
+class SalaryAdmin(admin.ModelAdmin):
     list_display = [
-        'employee', 'month_start', 'month_end', 'base_salary',
-        'final_salary', 'deduction_amount', 'is_paid', 'calculated_at'
+        'employee', 'salary_month', 'pay_period_start', 'pay_period_end',
+        'basic_salary', 'net_basic', 'total_arrears', 'gross_salary',
+        'total_deductions', 'net_payroll', 'is_paid', 'created_at'
     ]
-    list_filter = ['is_paid', 'month_start', 'calculated_at']
-    search_fields = ['employee__email', 'employee__username']
+    list_filter = ['is_paid', 'salary_month', 'pay_period_start', 'created_at']
+    search_fields = ['employee__full_name', 'employee__employee_code', 'employee__user__email']
     readonly_fields = [
-        'total_working_days', 'present_days', 'absent_days',
-        'half_days', 'leave_days', 'late_count', 'late_converted_to_absent',
-        'deductible_absents', 'base_salary', 'per_day_salary',
-        'earned_salary', 'deduction_amount', 'final_salary',
-        'calculated_at', 'updated_at'
+        'salary_month', 'basic_salary', 'total_working_days', 'present_days',
+        'absent_days', 'late_count', 'late_converted_absents', 'leave_days',
+        'actual_working_days', 'net_basic', 'total_arrears', 'gross_salary',
+        'advance_deduction', 'other_deductions', 'total_deductions', 'net_payroll',
+        'created_at', 'updated_at'
     ]
     fieldsets = (
-        ('Employee Information', {
-            'fields': ('employee', 'month_start', 'month_end')
+        ('Employee & Period', {
+            'fields': ('employee', 'pay_period_start', 'pay_period_end', 'salary_month')
         }),
         ('Attendance Summary', {
             'fields': (
-                'total_working_days', 'present_days', 'absent_days',
-                'half_days', 'leave_days', 'late_count',
-                'late_converted_to_absent', 'allowed_absents', 'deductible_absents'
+                'total_working_days', 'present_days', 'absent_days', 'leave_days',
+                'late_count', 'late_converted_absents', 'actual_working_days'
             )
         }),
         ('Salary Calculation', {
             'fields': (
-                'base_salary', 'per_day_salary', 'earned_salary',
-                'deduction_amount', 'final_salary'
+                'basic_salary', 'net_basic', 'total_arrears', 'gross_salary',
+                'advance_deduction', 'other_deductions', 'total_deductions', 'net_payroll'
             )
         }),
-        ('Payment Status', {
-            'fields': (
-                'is_paid', 'payment_date', 'payment_method', 'payment_reference'
-            )
+        ('Payment', {
+            'fields': ('is_paid', 'payment_date', 'payment_method', 'payment_reference')
         }),
         ('Metadata', {
-            'fields': ('calculated_by', 'calculated_at', 'updated_at', 'notes')
+            'fields': ('calculated_by', 'notes', 'created_at', 'updated_at')
         }),
     )
 
 
-@admin.register(SalaryPayment)
-class SalaryPaymentAdmin(admin.ModelAdmin):
-    list_display = [
-        'salary_calculation', 'amount_paid', 'payment_date',
-        'payment_method', 'paid_by', 'created_at'
-    ]
-    list_filter = ['payment_method', 'payment_date', 'created_at']
-    search_fields = [
-        'salary_calculation__employee__email',
-        'transaction_reference', 'bank_name'
-    ]
+@admin.register(Arrears)
+class ArrearsAdmin(admin.ModelAdmin):
+    list_display = ['employee', 'amount', 'description', 'month_start', 'month_end', 'added_by', 'created_at']
+    list_filter = ['month_start', 'month_end', 'created_at']
+    search_fields = ['employee__full_name', 'employee__employee_code', 'description']
+    readonly_fields = ['created_at', 'updated_at']
+
+
+@admin.register(Deduction)
+class DeductionAdmin(admin.ModelAdmin):
+    list_display = ['employee', 'deduction_type', 'amount', 'description', 'month_start', 'month_end', 'added_by', 'created_at']
+    list_filter = ['deduction_type', 'month_start', 'month_end', 'created_at']
+    search_fields = ['employee__full_name', 'employee__employee_code', 'description']
     readonly_fields = ['created_at', 'updated_at']
 

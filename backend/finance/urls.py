@@ -1,10 +1,11 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import SalaryCalculationViewSet, SalaryPaymentViewSet
+from .views import SalaryViewSet, ArrearsViewSet, DeductionViewSet
 
 router = DefaultRouter()
-router.register(r'salary-calculations', SalaryCalculationViewSet, basename='salary-calculation')
-router.register(r'salary-payments', SalaryPaymentViewSet, basename='salary-payment')
+router.register(r'salaries', SalaryViewSet, basename='salary')
+router.register(r'arrears', ArrearsViewSet, basename='arrears')
+router.register(r'deductions', DeductionViewSet, basename='deduction')
 
 urlpatterns = [
     path('', include(router.urls)),

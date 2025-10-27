@@ -695,6 +695,101 @@ class API {
       baseUrl: FINANCE_BASE_URL 
     });
   }
+
+  // New Salary System APIs
+  static async getSalaries() {
+    return this.request('/salaries/', { 
+      baseUrl: FINANCE_BASE_URL 
+    });
+  }
+
+  static async getSalary(id) {
+    return this.request(`/salaries/${id}/`, { 
+      baseUrl: FINANCE_BASE_URL 
+    });
+  }
+
+  static async createSalary(data) {
+    return this.request('/salaries/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
+
+  static async recalculateSalaryNew(id) {
+    return this.request(`/salaries/${id}/recalculate/`, {
+      method: 'POST',
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
+
+  static async markSalaryPaid(id, data) {
+    return this.request(`/salaries/${id}/mark_paid/`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
+
+  static async getSalaryBreakdownNew(payPeriodStart, payPeriodEnd) {
+    const params = payPeriodStart && payPeriodEnd ? `?pay_period_start=${payPeriodStart}&pay_period_end=${payPeriodEnd}` : '';
+    return this.request(`/salaries/breakdown/${params}`, { 
+      baseUrl: FINANCE_BASE_URL 
+    });
+  }
+
+  static async calculateAllSalariesNew(data) {
+    return this.request('/salaries/calculate_all/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
+
+  // Arrears APIs
+  static async getArrears() {
+    return this.request('/arrears/', { 
+      baseUrl: FINANCE_BASE_URL 
+    });
+  }
+
+  static async createArrears(data) {
+    return this.request('/arrears/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
+
+  static async deleteArrears(id) {
+    return this.request(`/arrears/${id}/`, {
+      method: 'DELETE',
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
+
+  // Deductions APIs
+  static async getDeductions() {
+    return this.request('/deductions/', { 
+      baseUrl: FINANCE_BASE_URL 
+    });
+  }
+
+  static async createDeduction(data) {
+    return this.request('/deductions/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
+
+  static async deleteDeduction(id) {
+    return this.request(`/deductions/${id}/`, {
+      method: 'DELETE',
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
 }
 
 export default API;
