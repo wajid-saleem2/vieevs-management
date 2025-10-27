@@ -53,7 +53,7 @@ export default function Salary() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
-          <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg">
+          <div className="p-3 bg-[#FFB502] rounded-lg">
             <DollarSign className="w-8 h-8 text-white" />
           </div>
           My Salary
@@ -72,7 +72,7 @@ export default function Salary() {
           {salaries.map((salary) => (
             <div key={salary.id} className="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
               {/* Card Header */}
-              <div className="bg-gradient-to-r from-blue-500 to-purple-600 px-6 py-4">
+              <div className="bg-[#FFB502] px-6 py-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-xl font-bold text-white flex items-center gap-2">

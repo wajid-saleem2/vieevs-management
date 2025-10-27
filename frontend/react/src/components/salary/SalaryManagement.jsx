@@ -244,7 +244,7 @@ export default function SalaryManagement() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg">
+              <div className="p-3 bg-[#FFB502] rounded-lg">
                 <DollarSign className="w-8 h-8 text-white" />
               </div>
               Salary Management
@@ -258,21 +258,23 @@ export default function SalaryManagement() {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowArrearsModal(true)}
-                className="px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all flex items-center gap-2 shadow-lg"
+                className="px-4 py-2  text-white rounded-lg bg-[#FFB502] transition-all flex items-center gap-2 shadow-lg"
               >
-                <Plus className="w-5 h-5" />
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+                <Plus className="w-5 h-5" /></span>
                 Add Arrears
               </button>
               <button
                 onClick={() => setShowDeductionModal(true)}
-                className="px-4 py-2 bg-gradient-to-r from-red-500 to-pink-600 text-white rounded-lg hover:from-red-600 hover:to-pink-700 transition-all flex items-center gap-2 shadow-lg"
+                className="px-4 py-2  text-white rounded-lg bg-[#0079f9] transition-all flex items-center gap-2 shadow-lg"
               >
-                <Plus className="w-5 h-5" />
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+                <Plus className="w-5 h-5" /></span>
                 Add Deduction
               </button>
               <button
                 onClick={handleCalculateAll}
-                className="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-all flex items-center gap-2 shadow-lg"
+                className="px-4 py-2  text-white rounded-lg bg-[#FFB502] transition-all flex items-center gap-2 shadow-lg"
               >
                 <Calculator className="w-5 h-5" />
                 Calculate Salaries
@@ -350,7 +352,7 @@ export default function SalaryManagement() {
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+            <thead className="bg-[#0075f9] text-white">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-semibold">EMP ID</th>
                 <th className="px-4 py-3 text-left text-sm font-semibold">Employee Name</th>
@@ -434,7 +436,7 @@ export default function SalaryManagement() {
                           <>
                             <button
                               onClick={() => handleRecalculate(salary.id)}
-                              className="p-2 bg-purple-500 text-white rounded hover:bg-purple-600 transition-colors"
+                              className="p-2 bg-[#FFB502] text-white rounded transition-colors"
                               title="Recalculate"
                             >
                               <RefreshCw className="w-4 h-4" />
