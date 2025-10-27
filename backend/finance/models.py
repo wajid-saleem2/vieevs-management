@@ -349,21 +349,33 @@ class Salary(models.Model):
         # Calculate Net Payroll (can be negative)
         self.net_payroll = self.gross_salary - self.total_deductions
 
-        # If net payroll is negative, create a deduction for next period
+        # If net payroll is negative, create a carry-forward deduction for the next pay period
         if self.net_payroll < Decimal('0.00'):
-            from .models import Deduction
             owed_amount = abs(self.net_payroll)
-            # Find next pay period (assumes monthly, adjust as needed)
+
+            # Next pay period follows 21st -> 20th company cycle
+            # Current period is [pay_period_start (21st), pay_period_end (20th)]
+            # Next period: start = pay_period_end + 1 day, end = 20th of next month
             next_start = self.pay_period_end + timedelta(days=1)
-            next_end = (self.pay_period_end.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-            Deduction.objects.create(
+
+            # Compute next_end as the 20th of the next month from next_start
+            if next_start.month == 12:
+                next_end = date(next_start.year + 1, 1, 20)
+            else:
+                next_end = date(next_start.year, next_start.month + 1, 20)
+
+            # Avoid duplicate carry-forward entries if recalculated repeatedly
+            description = f"Auto-generated: Carry-forward from negative net payroll ({self.salary_month})"
+            Deduction.objects.get_or_create(
                 employee=self.employee,
                 deduction_type='Advance',
                 amount=owed_amount,
-                description='Auto-generated: Negative salary carry-forward from previous period',
+                description=description,
                 month_start=next_start,
                 month_end=next_end,
-                added_by=self.calculated_by
+                defaults={
+                    'added_by': self.calculated_by
+                }
             )
     
     def save(self, *args, **kwargs):
