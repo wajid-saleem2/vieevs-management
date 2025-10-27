@@ -78,6 +78,8 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
+    let isMounted = true;
+    
     const load = async () => {
       try {
         setLoading(true);
@@ -88,18 +90,27 @@ export default function Dashboard() {
           API.getProjects().catch(() => []),
           API.getTasks().catch(() => []),
         ]);
-        setEmployees(Array.isArray(empList) ? empList : []);
-        setAttendances(Array.isArray(attList) ? attList : []);
-        setTeams(Array.isArray(teamList) ? teamList : []);
-        setProjects(Array.isArray(projectList) ? projectList : []);
-        setTasks(Array.isArray(taskList) ? taskList : []);
+        
+        if (isMounted) {
+          setEmployees(Array.isArray(empList) ? empList : []);
+          setAttendances(Array.isArray(attList) ? attList : []);
+          setTeams(Array.isArray(teamList) ? teamList : []);
+          setProjects(Array.isArray(projectList) ? projectList : []);
+          setTasks(Array.isArray(taskList) ? taskList : []);
+          setLoading(false);
+        }
       } catch (e) {
         setError(e?.message || 'Failed to load employees');
-      } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
     load();
+    
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const today = new Date();

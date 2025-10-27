@@ -48,9 +48,12 @@ export default function AttendanceSheet({ manualEntry = false }) {
   });
   const [editError, setEditError] = useState('');
   const [editingRecordId, setEditingRecordId] = useState(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Initial load - fetch user and employees once
   useEffect(() => {
+    let isMounted = true;
+    
     const initializeComponent = async () => {
       const userData = API.getCurrentUser();
       setUser(userData);
@@ -74,39 +77,50 @@ export default function AttendanceSheet({ manualEntry = false }) {
         try {
           const employeesList = await API.getEmployees();
           const activeEmployees = employeesList.filter(emp => emp.is_active);
-          setEmployees(activeEmployees);
+          if (isMounted) {
+            setEmployees(activeEmployees);
+          }
         } catch (error) {
           console.error('Failed to fetch employees:', error);
         }
       } else if (userData) {
-        setEmployees([{
-          id: userData.id,
-          user: userData.id,
-          full_name: userData.full_name || userData.username,
-          employee_code: userData.employee_code,
-          user_email: userData.email
-        }]);
+        if (isMounted) {
+          setEmployees([{
+            id: userData.id,
+            user: userData.id,
+            full_name: userData.full_name || userData.username,
+            employee_code: userData.employee_code,
+            user_email: userData.email
+          }]);
+        }
       }
       
-      // Calculate initial month range
-      calculateMonthRange(initYear, initMonth);
-      
-      // Fetch initial attendance data
-      await fetchAttendanceData(initYear, initMonth);
-      
-      setLoading(false);
+      if (isMounted) {
+        // Calculate initial month range
+        calculateMonthRange(initYear, initMonth);
+        
+        // Fetch initial attendance data
+        await fetchAttendanceData(initYear, initMonth);
+        
+        setLoading(false);
+        setIsInitialized(true);
+      }
     };
     
     initializeComponent();
+    
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Only refetch attendance when month changes (not full component refresh)
   useEffect(() => {
-    if (!loading && user && selectedYear && selectedMonth) {
+    if (isInitialized && user && selectedYear && selectedMonth) {
       calculateMonthRange(selectedYear, selectedMonth);
       fetchAttendanceData(selectedYear, selectedMonth);
     }
-  }, [selectedYear, selectedMonth]);
+  }, [selectedYear, selectedMonth, isInitialized]);
 
   const calculateMonthRange = (year, month) => {
     // Start date is 21st of the selected month

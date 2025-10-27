@@ -9,6 +9,7 @@ export default function Salary() {
   const [attendanceData, setAttendanceData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   const [currentMonth, setCurrentMonth] = useState({ start: null, end: null });
   const [dateRange, setDateRange] = useState([]);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
@@ -21,6 +22,8 @@ export default function Salary() {
   const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser || user?.role_display === 'Administrator';
 
   useEffect(() => {
+    let isMounted = true;
+    
     const init = async () => {
       const u = API.getCurrentUser();
       setUser(u);
@@ -41,7 +44,9 @@ export default function Salary() {
         try {
           const list = await API.getEmployees();
           const active = list.filter(e => e.is_active);
-          setEmployees(active);
+          if (isMounted) {
+            setEmployees(active);
+          }
         } catch (e) {
           console.error('Failed to fetch employees:', e);
         }
@@ -49,10 +54,24 @@ export default function Salary() {
         try {
           const list = await API.getEmployees();
           const selfEmp = list.find(e => (e.user === u.id));
-          if (selfEmp) {
-            setEmployees([selfEmp]);
-          } else {
-            // Fallback if not found
+          if (isMounted) {
+            if (selfEmp) {
+              setEmployees([selfEmp]);
+            } else {
+              // Fallback if not found
+              setEmployees([{
+                id: u.id,
+                user: u.id,
+                full_name: u.full_name || u.username,
+                employee_code: u.employee_code,
+                user_email: u.email,
+                salary: null
+              }]);
+            }
+          }
+        } catch (e) {
+          console.error('Failed to fetch employee record for current user:', e);
+          if (isMounted) {
             setEmployees([{
               id: u.id,
               user: u.id,
@@ -62,32 +81,29 @@ export default function Salary() {
               salary: null
             }]);
           }
-        } catch (e) {
-          console.error('Failed to fetch employee record for current user:', e);
-          setEmployees([{
-            id: u.id,
-            user: u.id,
-            full_name: u.full_name || u.username,
-            employee_code: u.employee_code,
-            user_email: u.email,
-            salary: null
-          }]);
         }
       }
 
-      calculateMonthRange(initYear, initMonth);
-      await fetchAttendanceData(initYear, initMonth);
-      setLoading(false);
+      if (isMounted) {
+        calculateMonthRange(initYear, initMonth);
+        await fetchAttendanceData(initYear, initMonth);
+        setLoading(false);
+        setIsInitialized(true);
+      }
     };
     init();
+    
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (!loading && selectedYear && selectedMonth) {
+    if (isInitialized && selectedYear && selectedMonth) {
       calculateMonthRange(selectedYear, selectedMonth);
       fetchAttendanceData(selectedYear, selectedMonth);
     }
-  }, [selectedYear, selectedMonth]);
+  }, [selectedYear, selectedMonth, isInitialized]);
 
   const calculateMonthRange = (year, month) => {
     const startDate = new Date(year, month - 1, 21);

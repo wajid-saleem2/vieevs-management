@@ -38,9 +38,22 @@ export default function TodoList() {
   };
 
   useEffect(() => {
-    const userData = API.getCurrentUser();
-    setUser(userData);
-    fetchData();
+    let isMounted = true;
+    
+    const initializeComponent = async () => {
+      const userData = API.getCurrentUser();
+      setUser(userData);
+      
+      if (isMounted) {
+        await fetchData();
+      }
+    };
+    
+    initializeComponent();
+    
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const fetchData = async () => {

@@ -23,6 +23,7 @@ export default function AttendanceManagement() {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   
   // Month navigation state
   const [currentMonth, setCurrentMonth] = useState({ start: null, end: null });
@@ -43,6 +44,8 @@ export default function AttendanceManagement() {
   const isHRAdminOrPM = user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser;
 
   useEffect(() => {
+    let isMounted = true;
+    
     const initializeComponent = async () => {
       const userData = API.getCurrentUser();
       setUser(userData);
@@ -61,20 +64,27 @@ export default function AttendanceManagement() {
       setSelectedYear(initYear);
       setSelectedMonth(initMonth);
       
-      await fetchData();
-      calculateMonthRange(initYear, initMonth);
-      setLoading(false);
+      if (isMounted) {
+        await fetchData();
+        calculateMonthRange(initYear, initMonth);
+        setLoading(false);
+        setIsInitialized(true);
+      }
     };
     
     initializeComponent();
+    
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (!loading && user && selectedYear && selectedMonth) {
+    if (isInitialized && user && selectedYear && selectedMonth) {
       calculateMonthRange(selectedYear, selectedMonth);
       fetchAttendanceData();
     }
-  }, [selectedYear, selectedMonth]);
+  }, [selectedYear, selectedMonth, isInitialized]);
 
   const calculateMonthRange = (year, month) => {
     const startDate = new Date(year, month - 1, 21);

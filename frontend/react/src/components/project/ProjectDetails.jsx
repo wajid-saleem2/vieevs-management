@@ -65,9 +65,22 @@ export default function ProjectDetails() {
   };
 
   useEffect(() => {
-    const userData = API.getCurrentUser();
-    setUser(userData);
-    fetchProjectDetails();
+    let isMounted = true;
+    
+    const initializeComponent = async () => {
+      const userData = API.getCurrentUser();
+      setUser(userData);
+      
+      if (isMounted) {
+        await fetchProjectDetails();
+      }
+    };
+    
+    initializeComponent();
+    
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   const fetchProjectDetails = async () => {

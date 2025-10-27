@@ -37,37 +37,54 @@ export default function AdminDashboard() {
   }, [attendances, attendanceSampleDate]);
 
   useEffect(() => {
-    fetchTasks();
-    fetchAttendances();
-    fetchEmployees();
+    let isMounted = true;
+    
+    const fetchAllData = async () => {
+      setLoading(true);
+      try {
+        const [tasksData, attendanceData, employeeData] = await Promise.all([
+          API.getTasks(),
+          API.getAttendances().catch(() => []),
+          API.getEmployees().catch(() => [])
+        ]);
+        
+        if (isMounted) {
+          setTasks(tasksData || []);
+          setAttendances(attendanceData || []);
+          setEmployees(employeeData || []);
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error('Failed to fetch dashboard data:', error);
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+    
+    fetchAllData();
+    
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const fetchTasks = async () => {
+  const refreshData = async () => {
+    setLoading(true);
     try {
-      const tasksData = await API.getTasks();
+      const [tasksData, attendanceData, employeeData] = await Promise.all([
+        API.getTasks(),
+        API.getAttendances().catch(() => []),
+        API.getEmployees().catch(() => [])
+      ]);
+      
       setTasks(tasksData || []);
-    } catch (error) {
-      console.error('Failed to fetch tasks:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAttendances = async () => {
-    try {
-      const attendanceData = await API.getAttendances();
       setAttendances(attendanceData || []);
-    } catch (error) {
-      console.error('Failed to fetch attendances:', error);
-    }
-  };
-
-  const fetchEmployees = async () => {
-    try {
-      const employeeData = await API.getEmployees();
       setEmployees(employeeData || []);
     } catch (error) {
-      console.error('Failed to fetch employees:', error);
+      console.error('Failed to refresh dashboard data:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
