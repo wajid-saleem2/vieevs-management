@@ -413,7 +413,7 @@ export default function Dashboard() {
                   <div className="rounded-lg border border-gray-100 overflow-hidden">
                     <div className="max-h-[400px] overflow-auto">
                       <table className="w-full text-left">
-                        <thead className="sticky top-0 bg-[#0077ff] text-[11px] text-white z-10">
+                        <thead className="sticky top-0 bg-[#0077ff] text-[15px] text-white z-10">
                           <tr>
                             <th className="px-4 py-2 font-semibold">Employee Name</th>
                             <th className="px-4 py-2 font-semibold">Designation</th>
@@ -423,7 +423,7 @@ export default function Dashboard() {
                             <th className="px-4 py-2 font-semibold text-right">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="text-[13px]">
+                        <tbody className="text-[13px] ">
                           {rows.map((r, idx) => (
                             <tr key={r.id} className={` ${[1,3,5,7].includes(idx) ? 'bg-[#0077ff]/5' : ''}`}>
                               <td className="px-4 py-[14px]">
@@ -679,15 +679,12 @@ export default function Dashboard() {
                           <div className="text-xs font-semibold text-gray-600">
                             {d.toLocaleDateString(undefined, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
                           </div>
-                          <button type="button" className="p-1 text-gray-400 hover:text-gray-600" title="More">
-                            <span className="inline-block align-middle leading-none">⋮</span>
-                          </button>
                         </div>
                         <ul className={`space-y-3`}>
-                          {items.map(t => (
+                          {items.map((t, idx) => (
                             <li
                               key={t.id}
-                              className="grid grid-cols-[60px,auto,auto] gap-3 items-start hover:bg-gray-50 rounded-md px-2 py-1 cursor-pointer"
+                              className={`grid grid-cols-[60px,auto,auto] gap-3 items-start rounded-md px-2 py-1 cursor-pointer hover:bg-gray-50 ${[1,3,5].includes(idx) ? 'bg-[#0077ff]/5' : ''}`}
                               onClick={() => navigate(`/tasks?date=${ymd}`)}
                               title="Go to Tasks"
                             >
