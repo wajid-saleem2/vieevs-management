@@ -1,5 +1,9 @@
 // API Configuration for Employee Management System
-const API_BASE_URL = 'http://localhost:8000/api/auth';
+const API_BASE_URL = 'http://localhost:8000/api';
+const AUTH_BASE_URL = `${API_BASE_URL}/auth`;
+const PROJECT_BASE_URL = `${API_BASE_URL}/project`;
+const ATTENDANCE_BASE_URL = `${API_BASE_URL}/attendance`;
+const FINANCE_BASE_URL = `${API_BASE_URL}/finance`;
 
 // API Helper Functions
 class API {
@@ -44,7 +48,7 @@ class API {
 
   // Generic request handler
   static async request(endpoint, options = {}) {
-    const baseUrl = options.baseUrl || API_BASE_URL;
+    const baseUrl = options.baseUrl || AUTH_BASE_URL;
     const url = `${baseUrl}${endpoint}`;
     const token = this.getToken();
 
@@ -144,7 +148,7 @@ class API {
     if (!refreshToken) return false;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/token/refresh/`, {
+      const response = await fetch(`${AUTH_BASE_URL}/token/refresh/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -253,7 +257,7 @@ class API {
 
   // Upload file (for resume, certificates, CNIC images)
   static async uploadFile(endpoint, formData) {
-    const url = `${API_BASE_URL}${endpoint}`;
+    const url = `${AUTH_BASE_URL}${endpoint}`;
     const token = this.getToken();
 
     const config = {
@@ -277,18 +281,18 @@ class API {
   // ========== Team Management APIs ==========
   
   static async getTeams() {
-    return this.request('/teams/', { baseUrl: 'http://localhost:8000/api/project' });
+    return this.request('/teams/', { baseUrl: PROJECT_BASE_URL });
   }
 
   static async getTeam(id) {
-    return this.request(`/teams/${id}/`, { baseUrl: 'http://localhost:8000/api/project' });
+    return this.request(`/teams/${id}/`, { baseUrl: PROJECT_BASE_URL });
   }
 
   static async createTeam(teamData) {
     return this.request('/teams/', {
       method: 'POST',
       body: JSON.stringify(teamData),
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
@@ -296,14 +300,14 @@ class API {
     return this.request(`/teams/${id}/`, {
       method: 'PATCH',
       body: JSON.stringify(teamData),
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
   static async deleteTeam(id) {
     return this.request(`/teams/${id}/`, {
       method: 'DELETE',
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
@@ -311,7 +315,7 @@ class API {
     return this.request(`/teams/${teamId}/add_member/`, {
       method: 'POST',
       body: JSON.stringify(memberData),
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
@@ -319,25 +323,25 @@ class API {
     return this.request(`/teams/${teamId}/remove_member/`, {
       method: 'DELETE',
       body: JSON.stringify({ member_id: memberId }),
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
   // ========== Project Management APIs ==========
   
   static async getProjects() {
-    return this.request('/projects/', { baseUrl: 'http://localhost:8000/api/project' });
+    return this.request('/projects/', { baseUrl: PROJECT_BASE_URL });
   }
 
   static async getProject(id) {
-    return this.request(`/projects/${id}/`, { baseUrl: 'http://localhost:8000/api/project' });
+    return this.request(`/projects/${id}/`, { baseUrl: PROJECT_BASE_URL });
   }
 
   static async createProject(projectData) {
     return this.request('/projects/', {
       method: 'POST',
       body: JSON.stringify(projectData),
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
@@ -345,44 +349,44 @@ class API {
     return this.request(`/projects/${id}/`, {
       method: 'PATCH',
       body: JSON.stringify(projectData),
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
   static async deleteProject(id) {
     return this.request(`/projects/${id}/`, {
       method: 'DELETE',
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
   static async getProjectTasks(projectId) {
     return this.request(`/projects/${projectId}/tasks/`, { 
-      baseUrl: 'http://localhost:8000/api/project' 
+      baseUrl: PROJECT_BASE_URL 
     });
   }
 
   static async getMyProjectTasks(projectId) {
     return this.request(`/projects/${projectId}/my_tasks/`, { 
-      baseUrl: 'http://localhost:8000/api/project' 
+      baseUrl: PROJECT_BASE_URL 
     });
   }
 
   // ========== Task Management APIs ==========
   
   static async getTasks() {
-    return this.request('/tasks/', { baseUrl: 'http://localhost:8000/api/project' });
+    return this.request('/tasks/', { baseUrl: PROJECT_BASE_URL });
   }
 
   static async getTask(id) {
-    return this.request(`/tasks/${id}/`, { baseUrl: 'http://localhost:8000/api/project' });
+    return this.request(`/tasks/${id}/`, { baseUrl: PROJECT_BASE_URL });
   }
 
   static async createTask(taskData) {
     return this.request('/tasks/', {
       method: 'POST',
       body: JSON.stringify(taskData),
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
@@ -390,26 +394,26 @@ class API {
     return this.request(`/tasks/${id}/`, {
       method: 'PATCH',
       body: JSON.stringify(taskData),
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
   static async deleteTask(id) {
     return this.request(`/tasks/${id}/`, {
       method: 'DELETE',
-      baseUrl: 'http://localhost:8000/api/project',
+      baseUrl: PROJECT_BASE_URL,
     });
   }
 
   static async getMyTasksToday() {
     return this.request('/tasks/my_tasks_today/', { 
-      baseUrl: 'http://localhost:8000/api/project' 
+      baseUrl: PROJECT_BASE_URL 
     });
   }
 
   static async getTasksByProject(projectId) {
     return this.request(`/tasks/by_project/?project_id=${projectId}`, { 
-      baseUrl: 'http://localhost:8000/api/project' 
+      baseUrl: PROJECT_BASE_URL 
     });
   }
 
@@ -417,18 +421,18 @@ class API {
   
   // Attendance Records
   static async getAttendances() {
-    return this.request('/records/', { baseUrl: 'http://localhost:8000/api/attendance' });
+    return this.request('/records/', { baseUrl: ATTENDANCE_BASE_URL });
   }
 
   static async getAttendance(id) {
-    return this.request(`/records/${id}/`, { baseUrl: 'http://localhost:8000/api/attendance' });
+    return this.request(`/records/${id}/`, { baseUrl: ATTENDANCE_BASE_URL });
   }
 
   static async createAttendance(attendanceData) {
     return this.request('/records/', {
       method: 'POST',
       body: JSON.stringify(attendanceData),
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
@@ -436,20 +440,20 @@ class API {
     return this.request(`/records/${id}/`, {
       method: 'PATCH',
       body: JSON.stringify(attendanceData),
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
   static async deleteAttendance(id) {
     return this.request(`/records/${id}/`, {
       method: 'DELETE',
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
   // CSV Upload for Biometric Data
   static async uploadAttendanceCSV(file, filterDate = null) {
-    const url = 'http://localhost:8000/api/attendance/records/upload_csv/';
+    const url = `${ATTENDANCE_BASE_URL}/records/upload_csv/`;
     const token = this.getToken();
 
     const formData = new FormData();
@@ -473,7 +477,7 @@ class API {
 
   // Download Sample CSV
   static async downloadSampleCSV() {
-    const url = 'http://localhost:8000/api/attendance/records/download_sample_csv/';
+    const url = `${ATTENDANCE_BASE_URL}/records/download_sample_csv/`;
     const token = this.getToken();
     
     const response = await fetch(url, {
@@ -502,28 +506,28 @@ class API {
   static async getAttendanceSummary(employeeId = null) {
     const params = employeeId ? `?employee_id=${employeeId}` : '';
     return this.request(`/records/summary/${params}`, { 
-      baseUrl: 'http://localhost:8000/api/attendance' 
+      baseUrl: ATTENDANCE_BASE_URL 
     });
   }
 
   // Get Upload History
   static async getUploadHistory() {
     return this.request('/upload-logs/', { 
-      baseUrl: 'http://localhost:8000/api/attendance' 
+      baseUrl: ATTENDANCE_BASE_URL 
     });
   }
 
   // Get Biometric Records
   static async getBiometricRecords() {
     return this.request('/biometric/', { 
-      baseUrl: 'http://localhost:8000/api/attendance' 
+      baseUrl: ATTENDANCE_BASE_URL 
     });
   }
 
   // Working Hours Management
   static async getWorkingHours() {
     return this.request('/working-hours/', { 
-      baseUrl: 'http://localhost:8000/api/attendance' 
+      baseUrl: ATTENDANCE_BASE_URL 
     });
   }
 
@@ -531,7 +535,7 @@ class API {
     return this.request('/working-hours/', {
       method: 'POST',
       body: JSON.stringify(data),
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
@@ -539,14 +543,14 @@ class API {
     return this.request(`/working-hours/${id}/`, {
       method: 'PATCH',
       body: JSON.stringify(data),
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
   static async deleteWorkingHours(id) {
     return this.request(`/working-hours/${id}/`, {
       method: 'DELETE',
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
@@ -555,7 +559,7 @@ class API {
     return this.request(`/working-hours/${templateId}/assign_employees/`, {
       method: 'POST',
       body: JSON.stringify(data),
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
@@ -564,14 +568,14 @@ class API {
     return this.request(`/working-hours/${templateId}/remove_employees/`, {
       method: 'POST',
       body: JSON.stringify(data),
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
   // Get assigned employees for template
   static async getTemplateAssignedEmployees(templateId) {
     return this.request(`/working-hours/${templateId}/get_assigned_employees/`, {
-      baseUrl: 'http://localhost:8000/api/attendance',
+      baseUrl: ATTENDANCE_BASE_URL,
     });
   }
 
@@ -580,13 +584,13 @@ class API {
   // Salary Calculations
   static async getSalaryCalculations() {
     return this.request('/salary-calculations/', { 
-      baseUrl: 'http://localhost:8000/api/finance' 
+      baseUrl: FINANCE_BASE_URL 
     });
   }
 
   static async getSalaryCalculation(id) {
     return this.request(`/salary-calculations/${id}/`, { 
-      baseUrl: 'http://localhost:8000/api/finance' 
+      baseUrl: FINANCE_BASE_URL 
     });
   }
 
@@ -594,7 +598,7 @@ class API {
     return this.request('/salary-calculations/', {
       method: 'POST',
       body: JSON.stringify(data),
-      baseUrl: 'http://localhost:8000/api/finance',
+      baseUrl: FINANCE_BASE_URL,
     });
   }
 
@@ -602,14 +606,14 @@ class API {
     return this.request(`/salary-calculations/${id}/`, {
       method: 'PUT',
       body: JSON.stringify(data),
-      baseUrl: 'http://localhost:8000/api/finance',
+      baseUrl: FINANCE_BASE_URL,
     });
   }
 
   static async deleteSalaryCalculation(id) {
     return this.request(`/salary-calculations/${id}/`, {
       method: 'DELETE',
-      baseUrl: 'http://localhost:8000/api/finance',
+      baseUrl: FINANCE_BASE_URL,
     });
   }
 
@@ -617,53 +621,53 @@ class API {
     return this.request('/salary-calculations/calculate_all/', {
       method: 'POST',
       body: JSON.stringify(data),
-      baseUrl: 'http://localhost:8000/api/finance',
+      baseUrl: FINANCE_BASE_URL,
     });
   }
 
   static async recalculateSalary(id) {
     return this.request(`/salary-calculations/${id}/recalculate/`, {
       method: 'POST',
-      baseUrl: 'http://localhost:8000/api/finance',
+      baseUrl: FINANCE_BASE_URL,
     });
   }
 
   static async getSalaryBreakdown(monthStart, monthEnd) {
     const params = monthStart && monthEnd ? `?month_start=${monthStart}&month_end=${monthEnd}` : '';
     return this.request(`/salary-calculations/breakdown/${params}`, { 
-      baseUrl: 'http://localhost:8000/api/finance' 
+      baseUrl: FINANCE_BASE_URL 
     });
   }
 
   static async getCurrentMonthSalaries() {
     return this.request('/salary-calculations/current_month/', { 
-      baseUrl: 'http://localhost:8000/api/finance' 
+      baseUrl: FINANCE_BASE_URL 
     });
   }
 
   static async getUnpaidSalaries() {
     return this.request('/salary-calculations/unpaid/', { 
-      baseUrl: 'http://localhost:8000/api/finance' 
+      baseUrl: FINANCE_BASE_URL 
     });
   }
 
   // Salary Payments
   static async getSalaryPayments() {
     return this.request('/salary-payments/', { 
-      baseUrl: 'http://localhost:8000/api/finance' 
+      baseUrl: FINANCE_BASE_URL 
     });
   }
 
   static async getSalaryPayment(id) {
     return this.request(`/salary-payments/${id}/`, { 
-      baseUrl: 'http://localhost:8000/api/finance' 
+      baseUrl: FINANCE_BASE_URL 
     });
   }
 
   static async createSalaryPayment(data) {
     // Handle FormData differently (for file uploads)
     if (data instanceof FormData) {
-      const url = 'http://localhost:8000/api/finance/salary-payments/';
+      const url = `${FINANCE_BASE_URL}/salary-payments/`;
       const token = this.getToken();
       
       const response = await fetch(url, {
@@ -682,16 +686,16 @@ class API {
     return this.request('/salary-payments/', {
       method: 'POST',
       body: JSON.stringify(data),
-      baseUrl: 'http://localhost:8000/api/finance',
+      baseUrl: FINANCE_BASE_URL,
     });
   }
 
   static async getRecentPayments() {
     return this.request('/salary-payments/recent/', { 
-      baseUrl: 'http://localhost:8000/api/finance' 
+      baseUrl: FINANCE_BASE_URL 
     });
   }
 }
 
 export default API;
-export { API_BASE_URL };
+export { API_BASE_URL, AUTH_BASE_URL, PROJECT_BASE_URL, ATTENDANCE_BASE_URL, FINANCE_BASE_URL };
