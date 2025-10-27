@@ -22,6 +22,8 @@ export default function AdminDashboard() {
   const [taskDateRange, setTaskDateRange] = useState({ start: '', end: '' });
   const [attendanceSampleSeed, setAttendanceSampleSeed] = useState(0);
   const [attendanceSampleDate, setAttendanceSampleDate] = useState(() => new Date().toISOString().slice(0,10));
+  const [attEmpSearch, setAttEmpSearch] = useState('');
+  const [attSelectedEmpId, setAttSelectedEmpId] = useState('');
 
   // Whether there are any attendance records for the selected date
   const hasAttendanceForDate = useMemo(() => {
@@ -1280,7 +1282,7 @@ export default function AdminDashboard() {
                     type="date"
                     value={attendanceSampleDate}
                     onChange={(e) => setAttendanceSampleDate(e.target.value)}
-                    className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
+                    className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
