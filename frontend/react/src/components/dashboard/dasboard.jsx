@@ -344,115 +344,110 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Attendance Overview (Half-year, single employee) */}
-          <div className="mt-6 bg-white rounded-2xl h-[520px] border border-gray-200 shadow-sm p-4">
+          {/* Attendance Overview (Previous 7 working days, single employee) */}
+          <div className="mt-6 bg-white rounded-2xl h-[520px] border border-gray-200 shadow-sm p-6">
             {(() => {
               const currentUser = API.getCurrentUser();
               const me = employees.find(e => e.user === currentUser?.id);
               const myId = me?.id;
               const idStr = String(myId || '');
 
-              const clampOffset = (v) => Math.max(0, v);
-              const canNext = attWinOffset > 0; // cannot go beyond current half-year
-              const addMonths = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1);
-              const monthsInWindow = () => {
-                const now = new Date();
-                const curHalfStartMonth = now.getMonth() < 6 ? 0 : 6; // Jan or Jul
-                const halfStart = new Date(now.getFullYear(), curHalfStartMonth, 1);
-                const baseStart = addMonths(halfStart, -(attWinOffset * 6));
-                const months = [];
-                for (let i = 0; i < 6; i++) {
-                  const start = addMonths(baseStart, i);
-                  const end = new Date(start.getFullYear(), start.getMonth() + 1, 0, 23, 59, 59, 999);
-                  months.push({ start, end });
+              const pad = (n) => String(n).padStart(2, '0');
+              const toYMD = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+              const fmtTime = (v) => {
+                if (!v) return '--:--';
+                const dt = new Date(v);
+                if (!isNaN(dt.getTime())) {
+                  const h = dt.getHours();
+                  const m = dt.getMinutes();
+                  const h12 = ((h % 12) || 12).toString().padStart(2,'0');
+                  const mm = String(m).padStart(2,'0');
+                  const ampm = h >= 12 ? 'PM' : 'AM';
+                  return `${h12}:${mm} ${ampm}`;
                 }
-                return months;
+                // fallback if value is already "HH:MM"
+                return String(v);
               };
-              const monthShort = (d) => d.toLocaleDateString(undefined, { month: 'short' });
+              const getCheckIn = (a) => a?.check_in_time || a?.check_in || a?.time_in || a?.clock_in || a?.in_time || a?.entry_time || '';
+              const designation = me?.designation || me?.job_title || me?.role || me?.position || '';
 
-              const byTypeForMonth = (range, types) => (attendances || []).filter(a => {
-                if (!a) return false;
-                const emp = a.employee || a.employee_id || a.user || a.user_id;
-                if (String(emp || '') !== idStr) return false;
-                const s = String(a.date || '').slice(0,10);
-                if (!s) return false;
-                const [Y,M,D] = s.split('-').map(Number);
-                const dt = new Date(Y, (M||1)-1, D||1);
-                return dt >= range.start && dt <= range.end && (a?.attendance_type ? types.includes(a.attendance_type) : false);
-              }).length;
+              // Collect last 9 working days (Mon–Fri)
+              const days = [];
+              let cursor = new Date();
+              while (days.length < 9) {
+                const wd = cursor.getDay();
+                if (wd !== 0 && wd !== 6) {
+                  days.push(new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate()));
+                }
+                cursor.setDate(cursor.getDate() - 1);
+              }
 
-              const months = monthsInWindow();
-              const data = months.map((m) => {
-                const present = byTypeForMonth(m, ['Present']);
-                const late = byTypeForMonth(m, ['Late']);
-                const absent = byTypeForMonth(m, ['Absent', 'Leave']);
-                const total = Math.max(present + late + absent, 1);
-                const p = Math.round((present / total) * 100);
-                const k = Math.round((late / total) * 100);
-                const y = Math.max(0, 100 - p - k); // Absent+Leave remainder
-                return { m, presentPct: p, latePct: k, absentPct: y };
+              // One row per date for the current employee
+              const rows = days.map((d) => {
+                const ymd = toYMD(d);
+                const recs = (attendances || []).filter(a => String(a?.date || '').slice(0,10) === ymd && (String(a.employee || a.employee_id || a.user || a.user_id || '') === idStr));
+                // Prefer Late > Present > Leave; if none -> Absent
+                const late = recs.find(r => String(r?.attendance_type || '') === 'Late');
+                const present = recs.find(r => String(r?.attendance_type || '') === 'Present');
+                const leave = recs.find(r => String(r?.attendance_type || '') === 'Leave');
+                const rec = late || present || leave || null;
+                let status = 'Absent';
+                if (rec) {
+                  const t = String(rec.attendance_type || '');
+                  status = t === 'Late' ? 'Late' : t === 'Leave' ? 'Leave' : 'On Time';
+                }
+                return {
+                  id: ymd,
+                  date: d,
+                  checkIn: fmtTime(getCheckIn(rec)),
+                  status,
+                  type: rec?.type || 'Office',
+                };
               });
 
               return (
                 <>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg sm:text-xl font-extrabold text-gray-800">Attendance Overview</h3>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setAttWinOffset(v => clampOffset(v + 1))}
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-md border bg-yellow-50 border-yellow-200 text-yellow-700 hover:bg-yellow-100"
-                        title="Previous half-year"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <div className="text-sm font-medium text-gray-700 min-w-[160px] text-center ">
-                        {monthShort(months[0].start)} – {monthShort(months[5].start)} {months[5].start.getFullYear()}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setAttWinOffset(0)}
-                        className="px-2 h-8 inline-flex items-center justify-center rounded-md border bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100"
-                        title="Clear to current half-year"
-                      >
-                        Clear
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAttWinOffset(v => clampOffset(v - 1))}
-                        disabled={!canNext}
-                        className={`w-8 h-8 inline-flex items-center justify-center rounded-md border ${canNext ? 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100' : 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'}`}
-                        title="Next half-year"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
                   </div>
+                  <div className="rounded-lg border border-gray-100 overflow-hidden">
+                    <div className="max-h-[400px] overflow-auto">
+                      <table className="w-full text-left">
+                        <thead className="sticky top-0 bg-[#0077ff] text-[11px] text-white z-10">
+                          <tr>
+                            <th className="px-4 py-2 font-semibold">Employee Name</th>
+                            <th className="px-4 py-2 font-semibold">Designation</th>
+                            <th className="px-4 py-2 font-semibold">Check In Time</th>
+                                                        <th className="px-4 py-2 font-semibold">Date</th>
 
-                  <div className="flex items-end" style={{gap: '14px', height: '260px'}}>
-                    {/* Left percentage scale */}
-                    <div className="flex flex-col justify-between h-full text-[10px] text-gray-500 pr-2">
-                      {[100,80,60,40,20,0].map(v => (
-                        <div key={v} className="h-0">{v}%</div>
-                      ))}
+                            <th className="px-4 py-2 font-semibold text-right">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-[13px]">
+                          {rows.map((r, idx) => (
+                            <tr key={r.id} className={` ${[1,3,5,7].includes(idx) ? 'bg-[#0077ff]/5' : ''}`}>
+                              <td className="px-4 py-[14px]">
+                                <div className="flex items-center gap-2 text-gray-800 font-medium">
+                                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-gray-600">
+                                    {String(me?.name || me?.full_name || currentUser?.username || 'U').charAt(0).toUpperCase()}
+                                  </span>
+                                  <span className="truncate">{me?.name || me?.full_name || currentUser?.username || 'Employee'}</span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-[14px] text-gray-600 truncate">{designation || '-'}</td>
+                              <td className="px-4 py-[14px] text-gray-800">{r.checkIn}</td>
+                                                            <td className="px-4 py-[14px] text-gray-700">{r.date.toLocaleDateString(undefined, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</td>
+
+                              <td className="px-4 py-[14px] text-right">
+                                <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${r.status === 'On Time' ? 'bg-green-50 text-green-700 border-green-200' : r.status === 'Late' ? 'bg-amber-50 text-amber-700 border-amber-200' : r.status === 'Leave' ? 'bg-pink-50 text-pink-700 border-pink-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                                  {r.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                    {/* Bars: Pink (Late), Yellow (Absent+Leave), Blue (Present) */}
-                    {data.map((v, idx) => (
-                      <div key={idx} className="flex-1 flex flex-col items-center justify-end">
-                        <div className="w-5 sm:w-6 lg:w-7 h-full flex flex-col justify-end">
-                          <div className="bg-rose-300" style={{height: `${v.latePct}%`, borderRadius: '9999px'}} title={`Late ${v.latePct}%`}></div>
-                          <div className="bg-yellow-400" style={{height: `${v.absentPct}%`, borderRadius: '9999px'}} title={`Absent ${v.absentPct}%`}></div>
-                          <div className="bg-blue-500" style={{height: `${v.presentPct}%`, borderRadius: '9999px'}} title={`Present ${v.presentPct}%`}></div>
-                        </div>
-                        <div className="mt-2 text-[10px] text-gray-600">{monthShort(v.m.start)}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-6 flex items-center gap-4 text-xs text-gray-500">
-                    <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-blue-500"></span>Present</div>
-                    <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-yellow-400"></span>Absent+Leave</div>
-                    <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-rose-300"></span>Late</div>
                   </div>
                 </>
               );
