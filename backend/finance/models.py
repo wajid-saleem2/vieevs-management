@@ -346,8 +346,25 @@ class Salary(models.Model):
         
         self.total_deductions = self.advance_deduction + self.other_deductions
         
-        # Calculate Net Payroll
-        self.net_payroll = max(Decimal('0.00'), self.gross_salary - self.total_deductions)
+        # Calculate Net Payroll (can be negative)
+        self.net_payroll = self.gross_salary - self.total_deductions
+
+        # If net payroll is negative, create a deduction for next period
+        if self.net_payroll < Decimal('0.00'):
+            from .models import Deduction
+            owed_amount = abs(self.net_payroll)
+            # Find next pay period (assumes monthly, adjust as needed)
+            next_start = self.pay_period_end + timedelta(days=1)
+            next_end = (self.pay_period_end.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            Deduction.objects.create(
+                employee=self.employee,
+                deduction_type='Advance',
+                amount=owed_amount,
+                description='Auto-generated: Negative salary carry-forward from previous period',
+                month_start=next_start,
+                month_end=next_end,
+                added_by=self.calculated_by
+            )
     
     def save(self, *args, **kwargs):
         """Override save to calculate salary before saving"""
