@@ -11,6 +11,7 @@ export default function AdminDashboard() {
   const [tasks, setTasks] = useState([]);
   const [attendances, setAttendances] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hoveredSegment, setHoveredSegment] = useState(null);
   const [hoveredAttendanceSegment, setHoveredAttendanceSegment] = useState(null);
@@ -42,16 +43,18 @@ export default function AdminDashboard() {
     const fetchAllData = async () => {
       setLoading(true);
       try {
-        const [tasksData, attendanceData, employeeData] = await Promise.all([
+        const [tasksData, attendanceData, employeeData, usersData] = await Promise.all([
           API.getTasks(),
           API.getAttendances().catch(() => []),
-          API.getEmployees().catch(() => [])
+          API.getEmployees().catch(() => []),
+          API.getUsers().catch(() => [])
         ]);
         
         if (isMounted) {
           setTasks(tasksData || []);
           setAttendances(attendanceData || []);
           setEmployees(employeeData || []);
+          setUsers(usersData || []);
           setLoading(false);
         }
       } catch (error) {
@@ -72,15 +75,17 @@ export default function AdminDashboard() {
   const refreshData = async () => {
     setLoading(true);
     try {
-      const [tasksData, attendanceData, employeeData] = await Promise.all([
+      const [tasksData, attendanceData, employeeData, usersData] = await Promise.all([
         API.getTasks(),
         API.getAttendances().catch(() => []),
-        API.getEmployees().catch(() => [])
+        API.getEmployees().catch(() => []),
+        API.getUsers().catch(() => [])
       ]);
       
       setTasks(tasksData || []);
       setAttendances(attendanceData || []);
       setEmployees(employeeData || []);
+      setUsers(usersData || []);
     } catch (error) {
       console.error('Failed to refresh dashboard data:', error);
     } finally {
@@ -186,10 +191,20 @@ export default function AdminDashboard() {
   // Total: Sum of filtered tasks
   const totalTasks = completedTasks + inProgressTasks + pendingTasks;
 
-  // Calculate employee statistics
-  const totalEmployees = employees.length;
-  const activeEmployees = employees.filter(emp => emp.is_active === true || emp.is_active === 1).length;
-  const inactiveEmployees = totalEmployees - activeEmployees;
+  // Calculate employee statistics (including Admin users in overview)
+  // Identify Admins from users list via role_display === 'Administrator'
+  const adminUsers = Array.isArray(users) ? users.filter(u => (u?.role_display === 'Administrator')) : [];
+  const adminActiveCount = adminUsers.filter(u => u?.is_active === true || u?.is_active === 1).length;
+  const adminInactiveCount = adminUsers.length - adminActiveCount;
+
+  // Base employee counts from employee profiles
+  const employeeActiveCount = employees.filter(emp => emp.is_active === true || emp.is_active === 1).length;
+  const employeeInactiveCount = employees.length - employeeActiveCount;
+
+  // Totals including Admins
+  const totalEmployees = employees.length + adminUsers.length;
+  const activeEmployees = employeeActiveCount + adminActiveCount;
+  const inactiveEmployees = employeeInactiveCount + adminInactiveCount;
   
   // Profile completed: use is_profile_completed flag or check required fields (excludes inactive)
   const profileCompletedEmployees = employees.filter(emp => {
