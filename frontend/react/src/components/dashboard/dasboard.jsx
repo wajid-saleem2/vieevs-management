@@ -343,7 +343,7 @@ export default function Dashboard() {
           </div>
 
           {/* Attendance Overview (last completed 21→20 cycle) */}
-          <div className="mt-6 bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+          {/* <div className="mt-6 bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-lg sm:text-xl font-extrabold text-gray-800">Attendance Overview</h3>
               <div className="text-xs text-gray-600">
@@ -388,48 +388,49 @@ export default function Dashboard() {
               });
 
               return (
-                <div className="flex">
-                  <div className="mr-3 flex flex-col justify-between text-[10px] text-gray-400">
-                    <span>100%</span>
-                    <span>80%</span>
-                    <span>60%</span>
-                    <span>40%</span>
-                    <span>20%</span>
-                    <span>0</span>
-                  </div>
-                  <div className="flex-1">
-                    <div className="grid" style={{gridTemplateColumns: `repeat(${dayData.length}, minmax(0, 1fr))`, height: '320px'}}>
-                      {dayData.map((v, i) => (
-                        <div key={i} className="flex flex-col items-center justify-end">
-                          <div className="w-3 h-full flex flex-col justify-end">
-                            <div className="bg-rose-300 rounded-t-full" style={{height: `${v.absent}%`}} title={`Absent ${v.absent}%`}></div>
-                            <div className="bg-amber-400" style={{height: `${v.leave}%`}} title={`Leave ${v.leave}%`}></div>
-                            <div className="bg-blue-500 rounded-b-full" style={{height: `${v.present}%`}} title={`Present ${v.present}%`}></div>
-                          </div>
-                          <div className="mt-1 text-[9px] leading-tight text-center text-gray-600">
-                            <div>{v.date.toLocaleDateString(undefined, { day: '2-digit' })}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
-                      <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-blue-500"></span>Present</div>
-                      <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-amber-400"></span>Leave</div>
-                      <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-rose-300"></span>Absent</div>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md text-[11px] bg-blue-50 text-blue-700 border border-blue-200">Present: {presentTotal}</span>
-                      <span className="px-2 py-0.5 rounded-md text-[11px] bg-amber-50 text-amber-700 border border-amber-200">Leave: {leaveTotal}</span>
-                      <span className="px-2 py-0.5 rounded-md text-[11px] bg-rose-50 text-rose-700 border border-rose-200">Absent: {absentTotal}</span>
-                    </div>
-                  </div>
-                </div>
+                <></>
+                // <div className="flex">
+                //   <div className="mr-3 flex flex-col justify-between text-[10px] text-gray-400">
+                //     <span>100%</span>
+                //     <span>80%</span>
+                //     <span>60%</span>
+                //     <span>40%</span>
+                //     <span>20%</span>
+                //     <span>0</span>
+                //   </div>
+                //   <div className="flex-1">
+                //     <div className="grid" style={{gridTemplateColumns: `repeat(${dayData.length}, minmax(0, 1fr))`, height: '320px'}}>
+                //       {dayData.map((v, i) => (
+                //         <div key={i} className="flex flex-col items-center justify-end">
+                //           <div className="w-3 h-full flex flex-col justify-end">
+                //             <div className="bg-rose-300 rounded-t-full" style={{height: `${v.absent}%`}} title={`Absent ${v.absent}%`}></div>
+                //             <div className="bg-amber-400" style={{height: `${v.leave}%`}} title={`Leave ${v.leave}%`}></div>
+                //             <div className="bg-blue-500 rounded-b-full" style={{height: `${v.present}%`}} title={`Present ${v.present}%`}></div>
+                //           </div>
+                //           <div className="mt-1 text-[9px] leading-tight text-center text-gray-600">
+                //             <div>{v.date.toLocaleDateString(undefined, { day: '2-digit' })}</div>
+                //           </div>
+                //         </div>
+                //       ))}
+                //     </div>
+                //     <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
+                //       <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-blue-500"></span>Present</div>
+                //       <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-amber-400"></span>Leave</div>
+                //       <div className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-rose-300"></span>Absent</div>
+                //     </div>
+                //     <div className="mt-2 flex flex-wrap items-center gap-2">
+                //       <span className="px-2 py-0.5 rounded-md text-[11px] bg-blue-50 text-blue-700 border border-blue-200">Present: {presentTotal}</span>
+                //       <span className="px-2 py-0.5 rounded-md text-[11px] bg-amber-50 text-amber-700 border border-amber-200">Leave: {leaveTotal}</span>
+                //       <span className="px-2 py-0.5 rounded-md text-[11px] bg-rose-50 text-rose-700 border border-rose-200">Absent: {absentTotal}</span>
+                //     </div>
+                //   </div>
+                // </div>
               );
             })()}
-          </div>
+          </div> */}
         </div>
         {/* My Teams & Projects (filtered to current employee) */}
-        <div className="space-y-4">
+        {/* <div className="space-y-4">
           {(() => {
             const currentUser = API.getCurrentUser();
             const me = employees.find(e => e.user === currentUser?.id);
@@ -456,7 +457,7 @@ export default function Dashboard() {
               </>
             );
           })()}
-        </div>
+        </div> */}
         {/* My Schedule Calendar */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 shrink-0 w-full lg:w-[380px] 2xl:w-[500px]">
           <div className="flex items-center justify-between mb-2">
