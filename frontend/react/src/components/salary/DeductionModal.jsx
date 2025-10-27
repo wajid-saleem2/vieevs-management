@@ -81,7 +81,12 @@ export default function DeductionModal({ isOpen, onClose, onSuccess }) {
           <div className="flex justify-between items-center">
             <div>
               <h2 className="text-2xl font-bold flex items-center gap-2">
-                <Minus className="w-7 h-7" />
+
+<span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+         <Minus className="w-7 h-7" />        </span>
+
+
+               
                 Add Deduction
               </h2>
               <p className="text-red-100 mt-1">Add salary deduction for an employee</p>
@@ -224,7 +229,11 @@ export default function DeductionModal({ isOpen, onClose, onSuccess }) {
                 </>
               ) : (
                 <>
-                  <Minus className="w-5 h-5" />
+<span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+                <Minus className="w-5 h-5" /></span>
+
+
+
                   Add Deduction
                 </>
               )}

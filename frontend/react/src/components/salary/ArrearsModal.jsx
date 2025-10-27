@@ -206,7 +206,8 @@ export default function ArrearsModal({ isOpen, onClose, onSuccess }) {
                 </>
               ) : (
                 <>
-                  <Plus className="w-5 h-5" />
+                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
+                <Plus className="w-5 h-5" /></span>
                   Add Arrears
                 </>
               )}

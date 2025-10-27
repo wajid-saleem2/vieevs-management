@@ -13,6 +13,7 @@ import {
   XCircle,
   AlertCircle,
   Plus,
+  Minus,
   Filter,
   Download
 } from 'lucide-react';
@@ -269,7 +270,7 @@ export default function SalaryManagement() {
                 className="px-4 py-2  text-white rounded-lg bg-[#0079f9] transition-all flex items-center gap-2 shadow-lg"
               >
                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
-                <Plus className="w-5 h-5" /></span>
+                <Minus className="w-5 h-5" /></span>
                 Add Deduction
               </button>
               <button
