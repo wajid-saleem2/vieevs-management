@@ -24,7 +24,13 @@ export default function BankSlipManagement() {
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [generating, setGenerating] = useState(false);
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+  const [isFetching, setIsFetching] = useState(false);
 
   const isHROrAdmin = user?.role === 'HR' || user?.role === 'ADMIN' || user?.is_superuser;
 
@@ -39,15 +45,39 @@ export default function BankSlipManagement() {
     }
   }, [navigate]);
 
-  const fetchData = async () => {
-    setLoading(true);
+  // Debounce search input
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  // Auto-refetch on pagination/filter/search changes
+  useEffect(() => {
+    if (!user) return;
+    fetchData(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, pageSize, selectedMonth, debouncedSearch]);
+
+  const fetchData = async (initial = false) => {
+    if (initial) setLoading(true); else setIsFetching(true);
     try {
+      const params = {
+        page: currentPage,
+        page_size: pageSize,
+        _ts: Date.now(), // cache-buster to ensure fresh data
+      };
+      if (selectedMonth) params.salary_month = selectedMonth;
+      if (debouncedSearch) params.search = debouncedSearch;
+
       const [slipsData, monthsData] = await Promise.all([
-        API.getBankSlips(),
+        API.getBankSlips(params),
         API.getAvailableMonths()
       ]);
       
-      setBankSlips(slipsData.results || slipsData || []);
+      const list = slipsData?.results || slipsData || [];
+      setBankSlips(list);
+      const count = typeof slipsData?.count === 'number' ? slipsData.count : list.length;
+      setTotalCount(count);
       setAvailableMonths(monthsData.months || []);
     } catch (error) {
       console.error('Failed to fetch data:', error);
@@ -61,6 +91,7 @@ export default function BankSlipManagement() {
       });
     } finally {
       setLoading(false);
+      setIsFetching(false);
     }
   };
 
@@ -111,7 +142,8 @@ export default function BankSlipManagement() {
           `,
         });
         
-        await fetchData();
+        setCurrentPage(1);
+        await fetchData(true);
       } catch (error) {
         Swal.fire({
           icon: 'error',
@@ -201,16 +233,8 @@ export default function BankSlipManagement() {
     });
   };
 
-  const filteredSlips = bankSlips.filter(slip => {
-    const matchesMonth = !selectedMonth || slip.salary_month === selectedMonth;
-    const matchesSearch = !searchTerm || 
-      slip.employee_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      slip.employee_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      slip.cnic.includes(searchTerm) ||
-      slip.bank_name.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    return matchesMonth && matchesSearch;
-  });
+  // Server-side results are already filtered; keep alias
+  const filteredSlips = bankSlips;
 
   if (loading) {
     return (
@@ -260,7 +284,7 @@ export default function BankSlipManagement() {
             </label>
             <select
               value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
+              onChange={(e) => { setSelectedMonth(e.target.value); setCurrentPage(1); }}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077ff]"
             >
               <option value="">All Months</option>
@@ -279,7 +303,7 @@ export default function BankSlipManagement() {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
               placeholder="Name, Code, CNIC, Bank..."
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none  focus:ring-2 focus:ring-[#0077ff]"
             />
@@ -323,7 +347,7 @@ export default function BankSlipManagement() {
         </div>
       </div>
 
-      {/* Bankwhite */}
+      {/* Bank Slips Table */}
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
@@ -377,21 +401,53 @@ export default function BankSlipManagement() {
             </tbody>
           </table>
         </div>
-
-        {/* Footer */}
-        {filteredSlips.length > 0 && (
-          <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-700">
-                Showing <span className="font-medium">{filteredSlips.length}</span> bank slip{filteredSlips.length !== 1 ? 's' : ''}
-                {selectedMonth && <span> for <span className="font-medium">{selectedMonth}</span></span>}
-              </p>
-              <p className="text-sm font-semibold text-gray-900">
-                Total Amount: PKR {filteredSlips.reduce((sum, slip) => sum + parseFloat(slip.net_salary), 0).toLocaleString()}
-              </p>
+        {/* Footer with totals and pagination */}
+        <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-sm text-gray-700">
+              Showing <span className="font-medium">{bankSlips.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</span>
+              {' '}to{' '}
+              <span className="font-medium">{Math.min(currentPage * pageSize, totalCount)}</span>
+              {' '}of{' '}
+              <span className="font-medium">{totalCount}</span> bank slips
+              {selectedMonth && <span> for <span className="font-medium">{selectedMonth}</span></span>}
+            </p>
+            <p className="text-sm font-semibold text-gray-900">
+              Total Amount (page): PKR {filteredSlips.reduce((sum, slip) => sum + parseFloat(slip.net_salary), 0).toLocaleString()}
+            </p>
+          </div>
+          {/* Pagination controls */}
+          <div className="mt-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-gray-700">Rows per page:</label>
+              <select
+                value={pageSize}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); fetchData(true); }}
+                className="px-2 py-1 border border-gray-300 rounded-md text-sm"
+              >
+                {[10, 25, 50, 100].map(size => (
+                  <option key={size} value={size}>{size}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-1">
+              {(() => {
+                const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+                const canPrev = currentPage > 1;
+                const canNext = currentPage < totalPages;
+                return (
+                  <>
+                    <button onClick={() => { setCurrentPage(1); fetchData(true); }} disabled={!canPrev || isFetching} className="px-2 py-1 border rounded disabled:opacity-50" title="First">«</button>
+                    <button onClick={() => { if (canPrev && !isFetching) { setCurrentPage(currentPage - 1); fetchData(true); } }} disabled={!canPrev || isFetching} className="px-2 py-1 border rounded disabled:opacity-50" title="Previous">‹</button>
+                    <span className="px-2 text-sm">Page {currentPage} of {totalPages}</span>
+                    <button onClick={() => { if (canNext && !isFetching) { setCurrentPage(currentPage + 1); fetchData(true); } }} disabled={!canNext || isFetching} className="px-2 py-1 border rounded disabled:opacity-50" title="Next">›</button>
+                    <button onClick={() => { setCurrentPage(totalPages); fetchData(true); }} disabled={!canNext || isFetching} className="px-2 py-1 border rounded disabled:opacity-50" title="Last">»</button>
+                  </>
+                );
+              })()}
             </div>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
