@@ -1,8 +1,23 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserCreationForm
-from .models import User, Employee
+from .models import User, Employee , Bank
 
+@admin.register(Bank)
+class BankAdmin(admin.ModelAdmin):
+    """Admin configuration for Bank model"""
+    
+    list_display = ['name', 'bank_code', 'is_active', 'created_at']
+    list_filter = ['is_active', 'created_at']
+    search_fields = ['name', 'bank_code']
+    ordering = ['name']
+    
+    fieldsets = (
+        (None, {'fields': ('name', 'bank_code', 'is_active')}),
+        ('Metadata', {'fields': ('created_at',), 'classes': ('collapse',)}),
+    )
+    
+    readonly_fields = ['created_at']
 
 class CustomUserCreationForm(UserCreationForm):
     """Custom form for creating users in Django admin"""
