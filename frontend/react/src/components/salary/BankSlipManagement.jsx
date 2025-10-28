@@ -151,6 +151,7 @@ export default function BankSlipManagement() {
     // Prepare data for Excel (matching your image format)
     const excelData = slipsToExport.map((slip, index) => ({
       'S.No': index + 1,
+      'Employee ID': slip.employee_code,
       'Employee Name': slip.employee_name,
       'CNIC': slip.cnic,
       'Bank Name': slip.bank_name,
