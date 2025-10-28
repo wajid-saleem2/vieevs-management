@@ -16,6 +16,7 @@ import {
   Search,
   X
 } from 'lucide-react';
+import SearchInput from '../common/SearchInput';
 import Swal from 'sweetalert2';
 
 export default function ProjectDetails() {
@@ -541,13 +542,11 @@ export default function ProjectDetails() {
                 <h2 className="text-xl font-bold text-gray-800">Project Tasks</h2>
                 <div className="flex items-center gap-2">
                   <div className="relative">
-                    <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
+                    <SearchInput
                       value={assigneeQuery}
                       onChange={(e) => setAssigneeQuery(e.target.value)}
                       placeholder="Search by employee name"
-                      className="pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      inputClassName="py-2 text-sm"
                     />
                   </div>
                   <button

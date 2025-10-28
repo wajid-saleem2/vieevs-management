@@ -16,12 +16,13 @@ import {
   Minus,
   Filter,
   Download,
-  Search
+  
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import ArrearsModal from './ArrearsModal';
 import DeductionModal from './DeductionModal';
 import SalaryDetailsModal from './SalaryDetailsModal';
+import SearchInput from '../common/SearchInput';
 
 export default function SalaryManagement() {
   const navigate = useNavigate();
@@ -287,9 +288,9 @@ export default function SalaryManagement() {
         </div>
         {/* Pagination controls */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-white">
-          <div className="text-sm text-gray-700">
+          {/* <div className="text-sm text-gray-700">
             Showing <span className="font-medium">{startItem}</span> to <span className="font-medium">{endItem}</span> of <span className="font-medium">{totalCount}</span> results
-          </div>
+          </div> */}
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-700">Rows per page:</label>
             <select
@@ -437,18 +438,14 @@ export default function SalaryManagement() {
       {/* Filters */}
       <div className="bg-white rounded-lg shadow-lg p-4 mb-6">
         <div className="flex flex-wrap items-center gap-4">
-          <Filter className="w-5 h-5 text-gray-600" />
+          <Filter className="w-5 h-5 text-[#0075f9]" />
           {/* Search */}
-          <div className="relative flex-1 min-w-[220px] max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by name, code, month..."
-              value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-              className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+          <SearchInput
+            className="flex-1 min-w-[220px] max-w-md"
+            placeholder="Search by name, code, month..."
+            value={searchTerm}
+            onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+          />
           <select
             value={filterPaid}
             onChange={(e) => { setFilterPaid(e.target.value); setCurrentPage(1); }}
@@ -458,9 +455,9 @@ export default function SalaryManagement() {
             <option value="paid">Paid</option>
             <option value="unpaid">Unpaid</option>
           </select>
-          <span className="text-sm text-gray-600 ml-auto">
+          {/* <span className="text-sm text-gray-600 ml-auto">
             Showing <span className="font-semibold">{filteredSalaries.length}</span> of <span className="font-semibold">{salaries.length}</span> records
-          </span>
+          </span> */}
         </div>
       </div>
 
@@ -575,7 +572,7 @@ export default function SalaryManagement() {
           </table>
         </div>
         {/* Pagination controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-white">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-white ">
           <div className="text-sm text-gray-700">
             Showing <span className="font-medium">{startItem}</span> to <span className="font-medium">{endItem}</span> of <span className="font-medium">{totalCount}</span> results
           </div>
@@ -584,18 +581,18 @@ export default function SalaryManagement() {
             <select
               value={pageSize}
               onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
-              className="px-2 py-1 border border-gray-300 rounded-md text-sm"
+              className="px-2 py-1 border border-gray-300 rounded-md text-sm text-white bg-[#0075f9]"
             >
               {[10, 25, 50, 100].map(size => (
-                <option key={size} value={size}>{size}</option>
+                <option className="text-gray-700 bg-white" key={size} value={size}>{size}</option>
               ))}
             </select>
             <div className="flex items-center gap-1 ml-2">
-              <button onClick={() => setCurrentPage(1)} disabled={!canPrev} className="px-2 py-1 border rounded disabled:opacity-50" title="First">«</button>
-              <button onClick={() => canPrev && setCurrentPage(currentPage - 1)} disabled={!canPrev} className="px-2 py-1 border rounded disabled:opacity-50" title="Previous">‹</button>
+              <button onClick={() => setCurrentPage(1)} disabled={!canPrev} className="px-2 py-1 border bg-[#FFB502] text-white rounded disabled:opacity-50" title="First">«</button>
+              <button onClick={() => canPrev && setCurrentPage(currentPage - 1)} disabled={!canPrev} className="px-2 py-1 border bg-[#0075f9] text-white rounded disabled:opacity-50" title="Previous">‹</button>
               <span className="px-2 text-sm">Page {currentPage} of {totalPages}</span>
-              <button onClick={() => canNext && setCurrentPage(currentPage + 1)} disabled={!canNext} className="px-2 py-1 border rounded disabled:opacity-50" title="Next">›</button>
-              <button onClick={() => setCurrentPage(totalPages)} disabled={!canNext} className="px-2 py-1 border rounded disabled:opacity-50" title="Last">»</button>
+              <button onClick={() => canNext && setCurrentPage(currentPage + 1)} disabled={!canNext} className="px-2 py-1 border bg-[#0075f9] text-white rounded disabled:opacity-50" title="Next">›</button>
+              <button onClick={() => setCurrentPage(totalPages)} disabled={!canNext} className="px-2 py-1 border bg-[#FFB502] text-white rounded disabled:opacity-50" title="Last">»</button>
             </div>
           </div>
         </div>
