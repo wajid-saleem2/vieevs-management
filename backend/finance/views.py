@@ -1,10 +1,12 @@
-from rest_framework import viewsets, status
+from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Sum, Q, Count
 from decimal import Decimal
 from datetime import datetime
+from rest_framework.pagination import PageNumberPagination
+from django_filters.rest_framework import DjangoFilterBackend
 from .models import Salary, Arrears, Deduction
 from .serializers import (
     SalarySerializer,
@@ -16,6 +18,12 @@ from .serializers import (
 from accounts.models import Employee
 
 
+class SalaryPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
 class SalaryViewSet(viewsets.ModelViewSet):
     """
     ViewSet for Salary Management
@@ -23,6 +31,12 @@ class SalaryViewSet(viewsets.ModelViewSet):
     - Employees can view only their own salaries
     """
     permission_classes = [IsAuthenticated]
+    pagination_class = SalaryPagination
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ['salary_month', 'is_paid', 'employee']
+    search_fields = ['employee__full_name', 'employee__employee_code', 'salary_month']
+    ordering_fields = ['pay_period_start', 'pay_period_end', 'net_payroll', 'created_at']
+    ordering = ['-pay_period_start']
     
     def get_serializer_class(self):
         if self.action in ['create']:

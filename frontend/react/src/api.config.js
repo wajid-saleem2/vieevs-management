@@ -697,10 +697,13 @@ class API {
   }
 
   // New Salary System APIs
-  static async getSalaries() {
-    return this.request('/salaries/', { 
-      baseUrl: FINANCE_BASE_URL 
-    });
+  static async getSalaries(params = {}) {
+    // Build query string locally (no global helper)
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    const endpoint = qs ? `/salaries/?${qs}` : '/salaries/';
+    return this.request(endpoint, { baseUrl: FINANCE_BASE_URL });
   }
 
   static async getSalary(id) {

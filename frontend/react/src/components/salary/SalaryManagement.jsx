@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
 import { 
@@ -15,7 +15,8 @@ import {
   Plus,
   Minus,
   Filter,
-  Download
+  Download,
+  Search
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import ArrearsModal from './ArrearsModal';
@@ -33,26 +34,64 @@ export default function SalaryManagement() {
   const [showDeductionModal, setShowDeductionModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedSalary, setSelectedSalary] = useState(null);
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+  // Search state
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [isFetching, setIsFetching] = useState(false);
+  const initializedRef = useRef(false);
+  const requestIdRef = useRef(0);
 
   const isHROrAdmin = user?.role === 'HR' || user?.role === 'ADMIN' || user?.is_superuser;
 
   useEffect(() => {
     const userData = API.getCurrentUser();
     setUser(userData);
-    fetchData();
+    fetchData(true);
   }, []);
+  
+  // Debounce search term to avoid rapid API calls
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
 
-  const fetchData = async () => {
-    setLoading(true);
+  useEffect(() => {
+    if (user) {
+      fetchData(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, pageSize, filterPaid, debouncedSearch]);
+
+  const fetchData = async (initial = false) => {
+    if (!initializedRef.current || initial) {
+      setLoading(true);
+    } else {
+      setIsFetching(true);
+    }
+    const reqId = ++requestIdRef.current;
     try {
+      const params = { page: currentPage, page_size: pageSize };
+      if (filterPaid !== 'all') params.is_paid = (filterPaid === 'paid');
+      if (debouncedSearch) params.search = debouncedSearch;
+
       const [salariesData, breakdownData] = await Promise.all([
-        API.getSalaries(),
+        API.getSalaries(params),
         isHROrAdmin ? API.getSalaryBreakdownNew() : Promise.resolve(null)
       ]);
       
-      setSalaries(salariesData);
-      if (breakdownData) {
-        setBreakdown(breakdownData);
+      // Ignore out-of-order responses
+      if (reqId === requestIdRef.current) {
+        const list = salariesData?.results || salariesData || [];
+        setSalaries(list);
+        const count = typeof salariesData?.count === 'number' ? salariesData.count : list.length;
+        setTotalCount(count);
+        if (breakdownData) {
+          setBreakdown(breakdownData);
+        }
       }
     } catch (error) {
       console.error('Failed to fetch data:', error);
@@ -65,7 +104,12 @@ export default function SalaryManagement() {
         timer: 2000,
       });
     } finally {
-      setLoading(false);
+      if (!initializedRef.current) initializedRef.current = true;
+      if (!initializedRef.current || initial) {
+        setLoading(false);
+      } else {
+        setIsFetching(false);
+      }
     }
   };
 
@@ -227,12 +271,72 @@ export default function SalaryManagement() {
     return true;
   });
 
+  // Derived pagination values
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const canPrev = currentPage > 1;
+  const canNext = currentPage < totalPages;
+  const startItem = (currentPage - 1) * pageSize + (totalCount > 0 ? 1 : 0);
+  const endItem = Math.min(currentPage * pageSize, totalCount);
+
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading salary data...</p>
+        </div>
+        {/* Pagination controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-white">
+          <div className="text-sm text-gray-700">
+            Showing <span className="font-medium">{startItem}</span> to <span className="font-medium">{endItem}</span> of <span className="font-medium">{totalCount}</span> results
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-700">Rows per page:</label>
+            <select
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+              className="px-2 py-1 border border-gray-300 rounded-md text-sm"
+            >
+              {[10, 25, 50, 100].map(size => (
+                <option key={size} value={size}>{size}</option>
+              ))}
+            </select>
+            <div className="flex items-center gap-1 ml-2">
+              <button
+                onClick={() => setCurrentPage(1)}
+                disabled={!canPrev}
+                className="px-2 py-1 border rounded disabled:opacity-50"
+                title="First"
+              >
+                «
+              </button>
+              <button
+                onClick={() => canPrev && setCurrentPage(currentPage - 1)}
+                disabled={!canPrev}
+                className="px-2 py-1 border rounded disabled:opacity-50"
+                title="Previous"
+              >
+                ‹
+              </button>
+              <span className="px-2 text-sm">Page {currentPage} of {totalPages}</span>
+              <button
+                onClick={() => canNext && setCurrentPage(currentPage + 1)}
+                disabled={!canNext}
+                className="px-2 py-1 border rounded disabled:opacity-50"
+                title="Next"
+              >
+                ›
+              </button>
+              <button
+                onClick={() => setCurrentPage(totalPages)}
+                disabled={!canNext}
+                className="px-2 py-1 border rounded disabled:opacity-50"
+                title="Last"
+              >
+                »
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -332,11 +436,22 @@ export default function SalaryManagement() {
 
       {/* Filters */}
       <div className="bg-white rounded-lg shadow-lg p-4 mb-6">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <Filter className="w-5 h-5 text-gray-600" />
+          {/* Search */}
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search by name, code, month..."
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
           <select
             value={filterPaid}
-            onChange={(e) => setFilterPaid(e.target.value)}
+            onChange={(e) => { setFilterPaid(e.target.value); setCurrentPage(1); }}
             className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="all">All Status</option>
@@ -458,6 +573,31 @@ export default function SalaryManagement() {
               )}
             </tbody>
           </table>
+        </div>
+        {/* Pagination controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-white">
+          <div className="text-sm text-gray-700">
+            Showing <span className="font-medium">{startItem}</span> to <span className="font-medium">{endItem}</span> of <span className="font-medium">{totalCount}</span> results
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-700">Rows per page:</label>
+            <select
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+              className="px-2 py-1 border border-gray-300 rounded-md text-sm"
+            >
+              {[10, 25, 50, 100].map(size => (
+                <option key={size} value={size}>{size}</option>
+              ))}
+            </select>
+            <div className="flex items-center gap-1 ml-2">
+              <button onClick={() => setCurrentPage(1)} disabled={!canPrev} className="px-2 py-1 border rounded disabled:opacity-50" title="First">«</button>
+              <button onClick={() => canPrev && setCurrentPage(currentPage - 1)} disabled={!canPrev} className="px-2 py-1 border rounded disabled:opacity-50" title="Previous">‹</button>
+              <span className="px-2 text-sm">Page {currentPage} of {totalPages}</span>
+              <button onClick={() => canNext && setCurrentPage(currentPage + 1)} disabled={!canNext} className="px-2 py-1 border rounded disabled:opacity-50" title="Next">›</button>
+              <button onClick={() => setCurrentPage(totalPages)} disabled={!canNext} className="px-2 py-1 border rounded disabled:opacity-50" title="Last">»</button>
+            </div>
+          </div>
         </div>
       </div>
 
