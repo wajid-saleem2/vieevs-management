@@ -63,12 +63,9 @@ export default function TodoList() {
         API.getTasks(),
         API.getProjects()
       ]);
-      console.log('Fetched tasks:', tasksData);
-      console.log('Fetched projects:', projectsData);
       setTasks(tasksData);
       setProjects(projectsData);
     } catch (error) {
-      console.error('Failed to fetch data:', error);
       setError('Failed to load data');
     } finally {
       setLoading(false);
@@ -88,7 +85,6 @@ export default function TodoList() {
         project: parseInt(taskForm.project),
         status: taskForm.status
       });
-      console.log('Task created:', newTask);
       setShowCreateModal(false);
       resetForm();
       await fetchData(); // Wait for fetch to complete
@@ -118,7 +114,6 @@ export default function TodoList() {
         project: parseInt(taskForm.project),
         status: taskForm.status
       });
-      console.log('Task updated:', updatedTask);
       setShowEditModal(false);
       setSelectedTask(null);
       resetForm();
