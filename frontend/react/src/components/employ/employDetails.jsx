@@ -53,7 +53,7 @@ export default function EmployDetails() {
       fetchEmployees();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, pageSize]);
+  }, [user, currentPage, pageSize]);
   
   // Debounced search
   useEffect(() => {
