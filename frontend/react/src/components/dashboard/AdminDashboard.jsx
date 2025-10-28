@@ -45,14 +45,17 @@ export default function AdminDashboard() {
         const [tasksData, attendanceData, employeeData, usersData] = await Promise.all([
           API.getTasks(),
           API.getAttendances().catch(() => []),
-          API.getEmployees().catch(() => []),
+          API.getEmployees({ page_size: 1000 }).catch(() => ({ results: [] })),
           API.getUsers().catch(() => [])
         ]);
+        
+        // Handle paginated response
+        const employees = employeeData.results || employeeData;
         
         if (isMounted) {
           setTasks(tasksData || []);
           setAttendances(attendanceData || []);
-          setEmployees(employeeData || []);
+          setEmployees(employees || []);
           setUsers(usersData || []);
           setLoading(false);
         }
@@ -77,13 +80,16 @@ export default function AdminDashboard() {
       const [tasksData, attendanceData, employeeData, usersData] = await Promise.all([
         API.getTasks(),
         API.getAttendances().catch(() => []),
-        API.getEmployees().catch(() => []),
+        API.getEmployees({ page_size: 1000 }).catch(() => ({ results: [] })),
         API.getUsers().catch(() => [])
       ]);
       
+      // Handle paginated response
+      const employees = employeeData.results || employeeData;
+      
       setTasks(tasksData || []);
       setAttendances(attendanceData || []);
-      setEmployees(employeeData || []);
+      setEmployees(employees || []);
       setUsers(usersData || []);
     } catch (error) {
       console.error('Failed to refresh dashboard data:', error);

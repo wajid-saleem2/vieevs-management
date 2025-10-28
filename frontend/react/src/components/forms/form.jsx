@@ -215,7 +215,8 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
       }
       
       // First, get all employees to find current user's employee record
-      const employees = await API.getEmployees();
+      const employeesData = await API.getEmployees({ page_size: 1000 });
+      const employees = employeesData.results || employeesData;
       const currentEmployee = employees.find(emp => emp.user === user.id);
       
       if (!currentEmployee) {

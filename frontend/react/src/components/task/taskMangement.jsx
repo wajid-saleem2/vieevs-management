@@ -27,12 +27,14 @@ export default function TaskMangement() {
       if (currentUser) {
         if (isHROrAdmin) {
           try {
-            const emps = await API.getEmployees();
+            const empsData = await API.getEmployees({ page_size: 1000 });
+            const emps = empsData.results || empsData;
             setEmployees(emps.map(e => ({ id: e.id, name: e.full_name || e.personal_email || `Employee ${e.id}`, user: e.user })));
           } catch {}
         } else {
           try {
-            const emps = await API.getEmployees();
+            const empsData = await API.getEmployees({ page_size: 1000 });
+            const emps = empsData.results || empsData;
             const me = emps.find(e => e.user === currentUser.id);
             if (me) {
               setForm(f => ({ ...f, employeeId: String(me.id) }));

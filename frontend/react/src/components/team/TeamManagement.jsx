@@ -55,10 +55,11 @@ export default function TeamManagement() {
     try {
       const [teamsData, employeesData] = await Promise.all([
         API.getTeams(),
-        API.getEmployees()
+        API.getEmployees({ page_size: 1000 }) // Fetch all employees for team management
       ]);
       setTeams(teamsData);
-      setEmployees(employeesData);
+      // Handle paginated response
+      setEmployees(employeesData.results || employeesData);
     } catch (error) {
       console.error('Failed to fetch data:', error);
       setError('Failed to load data');

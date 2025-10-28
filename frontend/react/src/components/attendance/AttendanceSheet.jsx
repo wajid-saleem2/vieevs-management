@@ -75,7 +75,8 @@ export default function AttendanceSheet({ manualEntry = false }) {
       // Fetch employees once (they don't change with month)
       if (userData && (userData.role === 'HR' || userData.role === 'ADMIN' || userData.role === 'PM' || userData.is_superuser)) {
         try {
-          const employeesList = await API.getEmployees();
+          const employeesData = await API.getEmployees({ page_size: 1000 });
+          const employeesList = employeesData.results || employeesData;
           const activeEmployees = employeesList.filter(emp => emp.is_active);
           if (isMounted) {
             setEmployees(activeEmployees);

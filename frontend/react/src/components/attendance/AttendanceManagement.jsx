@@ -110,11 +110,13 @@ export default function AttendanceManagement() {
     setLoading(true);
     try {
       const [employeesData, attendancesData] = await Promise.all([
-        API.getEmployees(),
+        API.getEmployees({ page_size: 1000 }), // Fetch all employees for attendance
         API.getAttendances()
       ]);
       
-      const activeEmployees = employeesData.filter(emp => emp.is_active);
+      // Handle paginated response
+      const employeesList = employeesData.results || employeesData;
+      const activeEmployees = employeesList.filter(emp => emp.is_active);
       setEmployees(activeEmployees);
       setAttendanceData(attendancesData || []);
     } catch (error) {

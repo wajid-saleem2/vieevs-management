@@ -86,7 +86,7 @@ export default function Dashboard() {
       try {
         setLoading(true);
         const [empList, attList, teamList, projectList, taskList] = await Promise.all([
-          API.getEmployees(),
+          API.getEmployees({ page_size: 1000 }),
           API.getAttendances().catch(() => []),
           API.getTeams().catch(() => []),
           API.getProjects().catch(() => []),
@@ -94,7 +94,9 @@ export default function Dashboard() {
         ]);
         
         if (isMounted) {
-          setEmployees(Array.isArray(empList) ? empList : []);
+          // Handle paginated response
+          const employees = empList.results || empList;
+          setEmployees(Array.isArray(employees) ? employees : []);
           setAttendances(Array.isArray(attList) ? attList : []);
           setTeams(Array.isArray(teamList) ? teamList : []);
           setProjects(Array.isArray(projectList) ? projectList : []);

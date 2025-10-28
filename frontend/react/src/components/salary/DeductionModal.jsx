@@ -23,8 +23,9 @@ export default function DeductionModal({ isOpen, onClose, onSuccess }) {
 
   const fetchEmployees = async () => {
     try {
-      const data = await API.getEmployees();
-      setEmployees(data.filter(emp => emp.is_active && emp.salary));
+      const data = await API.getEmployees({ page_size: 1000 });
+      const employeesList = data.results || data;
+      setEmployees(employeesList.filter(emp => emp.is_active && emp.salary));
     } catch (error) {
       console.error('Failed to fetch employees:', error);
     }

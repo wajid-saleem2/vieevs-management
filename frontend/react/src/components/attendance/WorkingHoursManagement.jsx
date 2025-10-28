@@ -71,11 +71,14 @@ export default function WorkingHoursManagement() {
     setLoading(true);
     try {
       const [employeesData, templatesData] = await Promise.all([
-        API.getEmployees(),
+        API.getEmployees({ page_size: 1000 }),
         API.getWorkingHours()
       ]);
       
-      setEmployees(employeesData);
+      // Handle paginated response
+      const employeesList = employeesData.results || employeesData;
+      
+      setEmployees(employeesList);
       setTemplates(templatesData);
     } catch (error) {
       console.error('Failed to fetch data:', error);
