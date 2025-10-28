@@ -386,3 +386,132 @@ class Salary(models.Model):
         
         self.calculate_salary()
         super().save(*args, **kwargs)
+
+
+class BankSlip(models.Model):
+    """
+    Bank Slip for salary payment - contains all bank transfer details
+    Generated from salary data for a specific month
+    """
+    # Reference to salary record
+    salary = models.OneToOneField(
+        Salary,
+        on_delete=models.CASCADE,
+        related_name='bank_slip'
+    )
+    
+    # Employee Information (denormalized for easy access)
+    employee_code = models.CharField(max_length=20, help_text="Employee ID")
+    employee_name = models.CharField(max_length=200, help_text="Employee Name")
+    cnic = models.CharField(max_length=15, help_text="CNIC Number")
+    
+    # Bank Information
+    bank_name = models.CharField(max_length=100, help_text="Bank Name")
+    account_title = models.CharField(max_length=200, help_text="Account Title (Employee Name)")
+    universal_branch_code = models.CharField(max_length=10, help_text="Universal Branch Code (Bank Code)")
+    branch_code = models.CharField(max_length=50, help_text="Branch Code")
+    account_number = models.CharField(max_length=50, help_text="Account Number")
+    iban = models.CharField(max_length=34, help_text="IBAN Number")
+    
+    # Salary Information
+    salary_month = models.CharField(max_length=20, help_text="Salary Month")
+    net_salary = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        help_text="Net Payroll Amount"
+    )
+    
+    # Metadata
+    generated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='generated_bank_slips'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Bank Slip'
+        verbose_name_plural = 'Bank Slips'
+    
+    def __str__(self):
+        return f"Bank Slip - {self.employee_name} - {self.salary_month}"
+    
+    @classmethod
+    def generate_for_month(cls, salary_month, generated_by=None):
+        """
+        Generate bank slips for all salaries in a given month
+        Returns: (created_count, skipped_count, errors)
+        """
+        from accounts.models import Employee
+        
+        # Get all salaries for the month
+        salaries = Salary.objects.filter(salary_month=salary_month)
+        
+        created_count = 0
+        skipped_count = 0
+        errors = []
+        
+        for salary in salaries:
+            try:
+                # Check if bank slip already exists
+                if hasattr(salary, 'bank_slip'):
+                    skipped_count += 1
+                    continue
+                
+                employee = salary.employee
+                
+                # Validate required fields
+                if not employee.employee_code:
+                    errors.append(f"{employee.full_name}: Missing employee code")
+                    continue
+                
+                if not employee.cnic_number:
+                    errors.append(f"{employee.full_name}: Missing CNIC")
+                    continue
+                
+                if not employee.account_number:
+                    errors.append(f"{employee.full_name}: Missing account number")
+                    continue
+                
+                if not employee.iban:
+                    errors.append(f"{employee.full_name}: Missing IBAN")
+                    continue
+                
+                # Get bank information
+                bank_name = ''
+                universal_branch_code = ''
+                
+                if employee.bank:
+                    bank_name = employee.bank.name
+                    universal_branch_code = employee.bank.bank_code
+                elif employee.bank_name:
+                    bank_name = employee.bank_name
+                else:
+                    errors.append(f"{employee.full_name}: Missing bank information")
+                    continue
+                
+                # Create bank slip
+                cls.objects.create(
+                    salary=salary,
+                    employee_code=employee.employee_code,
+                    employee_name=employee.full_name or 'N/A',
+                    cnic=employee.cnic_number,
+                    bank_name=bank_name,
+                    account_title=employee.full_name or 'N/A',
+                    universal_branch_code=universal_branch_code,
+                    branch_code=employee.branch_code or '',
+                    account_number=employee.account_number,
+                    iban=employee.iban,
+                    salary_month=salary.salary_month,
+                    net_salary=salary.net_payroll,
+                    generated_by=generated_by
+                )
+                created_count += 1
+                
+            except Exception as e:
+                errors.append(f"{salary.employee.full_name}: {str(e)}")
+        
+        return created_count, skipped_count, errors

@@ -7,13 +7,14 @@ from decimal import Decimal
 from datetime import datetime
 from rest_framework.pagination import PageNumberPagination
 from django_filters.rest_framework import DjangoFilterBackend
-from .models import Salary, Arrears, Deduction
+from .models import Salary, Arrears, Deduction, BankSlip
 from .serializers import (
     SalarySerializer,
     SalaryCreateSerializer,
     ArrearsSerializer,
     DeductionSerializer,
-    SalaryBreakdownSerializer
+    SalaryBreakdownSerializer,
+    BankSlipSerializer
 )
 from accounts.models import Employee
 
@@ -411,3 +412,93 @@ class DeductionViewSet(viewsets.ModelViewSet):
             pass
         
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+
+
+
+class SalaryPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
+class BankSlipViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet for Bank Slip Management
+    - HR/Admin can view and generate bank slips
+    - Read-only for viewing, custom action for generation
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = BankSlipSerializer
+    pagination_class = SalaryPagination
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ['salary_month', 'employee_code']
+    search_fields = ['employee_name', 'employee_code', 'cnic', 'bank_name']
+    ordering_fields = ['created_at', 'employee_name', 'net_salary']
+    ordering = ['-created_at']
+    
+    def get_queryset(self):
+        user = self.request.user
+        
+        # Only HR/Admin can view bank slips
+        if user.role in ['HR', 'ADMIN'] or user.is_superuser:
+            return BankSlip.objects.select_related('salary', 'generated_by').all()
+        
+        return BankSlip.objects.none()
+    
+    @action(detail=False, methods=['post'])
+    def generate(self, request):
+        """
+        Generate bank slips for a specific salary month
+        Requires: salary_month in request data (e.g., 'October 2024')
+        Only HR/Admin can use this
+        """
+        user = request.user
+        
+        if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
+            return Response(
+                {'error': 'Only HR and Admin can generate bank slips'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        salary_month = request.data.get('salary_month')
+        
+        if not salary_month:
+            return Response(
+                {'error': 'salary_month is required (e.g., "October 2024")'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Generate bank slips
+        created_count, skipped_count, errors = BankSlip.generate_for_month(
+            salary_month=salary_month,
+            generated_by=user
+        )
+        
+        return Response({
+            'message': 'Bank slip generation completed',
+            'created': created_count,
+            'skipped': skipped_count,
+            'errors': errors
+        }, status=status.HTTP_200_OK)
+    
+    @action(detail=False, methods=['get'])
+    def available_months(self, request):
+        """
+        Get list of available salary months that have salaries calculated
+        """
+        user = request.user
+        
+        if user.role not in ['HR', 'ADMIN'] and not user.is_superuser:
+            return Response(
+                {'error': 'Only HR and Admin can view available months'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Get distinct salary months from Salary model
+        months = Salary.objects.values_list('salary_month', flat=True).distinct().order_by('-pay_period_end')
+        
+        return Response({
+            'months': list(months)
+        }, status=status.HTTP_200_OK)

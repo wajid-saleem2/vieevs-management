@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Salary, Arrears, Deduction
+from .models import Salary, Arrears, Deduction, BankSlip
 from accounts.models import Employee
 
 
@@ -131,3 +131,20 @@ class SalaryBreakdownSerializer(serializers.Serializer):
     unpaid_count = serializers.IntegerField()
     total_paid_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
     total_pending_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+
+
+class BankSlipSerializer(serializers.ModelSerializer):
+    """Serializer for Bank Slip"""
+    generated_by_email = serializers.CharField(source='generated_by.email', read_only=True)
+    
+    class Meta:
+        model = BankSlip
+        fields = [
+            'id', 'salary', 'employee_code', 'employee_name', 'cnic',
+            'bank_name', 'account_title', 'universal_branch_code',
+            'branch_code', 'account_number', 'iban',
+            'salary_month', 'net_salary',
+            'generated_by', 'generated_by_email',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'generated_by', 'created_at', 'updated_at']

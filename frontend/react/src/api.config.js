@@ -841,6 +841,35 @@ class API {
       baseUrl: FINANCE_BASE_URL,
     });
   }
+
+  // Bank Slip APIs
+  static async getBankSlips(params = {}) {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    const endpoint = qs ? `/bank-slips/?${qs}` : '/bank-slips/';
+    return this.request(endpoint, { baseUrl: FINANCE_BASE_URL });
+  }
+
+  static async getBankSlip(id) {
+    return this.request(`/bank-slips/${id}/`, { 
+      baseUrl: FINANCE_BASE_URL 
+    });
+  }
+
+  static async generateBankSlips(salaryMonth) {
+    return this.request('/bank-slips/generate/', {
+      method: 'POST',
+      body: JSON.stringify({ salary_month: salaryMonth }),
+      baseUrl: FINANCE_BASE_URL,
+    });
+  }
+
+  static async getAvailableMonths() {
+    return this.request('/bank-slips/available_months/', { 
+      baseUrl: FINANCE_BASE_URL 
+    });
+  }
 }
 
 export default API;

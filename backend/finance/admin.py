@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Salary, Arrears, Deduction
+from .models import Salary, Arrears, Deduction, BankSlip
 
 
 @admin.register(Salary)
@@ -57,4 +57,38 @@ class DeductionAdmin(admin.ModelAdmin):
     list_filter = ['deduction_type', 'month_start', 'month_end', 'created_at']
     search_fields = ['employee__full_name', 'employee__employee_code', 'description']
     readonly_fields = ['created_at', 'updated_at']
+
+
+@admin.register(BankSlip)
+class BankSlipAdmin(admin.ModelAdmin):
+    list_display = [
+        'employee_code', 'employee_name', 'bank_name', 'account_number',
+        'salary_month', 'net_salary', 'generated_by', 'created_at'
+    ]
+    list_filter = ['salary_month', 'bank_name', 'created_at']
+    search_fields = ['employee_code', 'employee_name', 'cnic', 'account_number', 'iban']
+    readonly_fields = [
+        'salary', 'employee_code', 'employee_name', 'cnic',
+        'bank_name', 'account_title', 'universal_branch_code',
+        'branch_code', 'account_number', 'iban',
+        'salary_month', 'net_salary', 'generated_by',
+        'created_at', 'updated_at'
+    ]
+    fieldsets = (
+        ('Employee Information', {
+            'fields': ('employee_code', 'employee_name', 'cnic')
+        }),
+        ('Bank Information', {
+            'fields': (
+                'bank_name', 'account_title', 'universal_branch_code',
+                'branch_code', 'account_number', 'iban'
+            )
+        }),
+        ('Salary Information', {
+            'fields': ('salary', 'salary_month', 'net_salary')
+        }),
+        ('Metadata', {
+            'fields': ('generated_by', 'created_at', 'updated_at')
+        }),
+    )
 

@@ -385,6 +385,13 @@ export default function SalaryManagement() {
                 <Calculator className="w-5 h-5" />
                 Calculate Salaries
               </button>
+              <button
+                onClick={() => navigate('/bank-slips')}
+                className="px-4 py-2  text-white rounded-lg bg-green-600 hover:bg-green-700 transition-all flex items-center gap-2 shadow-lg"
+              >
+                <Download className="w-5 h-5" />
+                Bank Slips
+              </button>
             </div>
           )}
         </div>

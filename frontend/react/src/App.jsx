@@ -17,6 +17,7 @@ import AttendanceManagement from "./components/attendance/AttendanceManagement";
 import AttendanceSheet from "./components/attendance/AttendanceSheet";
 import WorkingHoursManagement from "./components/attendance/WorkingHoursManagement";
 import SalaryManagement from "./components/salary/SalaryManagement";
+import BankSlipManagement from "./components/salary/BankSlipManagement";
 // import PaymentHistory from "./components/salary/PaymentHistory";
 // import Settings from "./components/setting/Settings";
 import Layout from "./components/layout/Layout";
@@ -69,6 +70,7 @@ function App() {
           <Route path="/attendance/sheet" element={<AttendanceSheet />} />
           <Route path="/attendance/working-hours" element={<WorkingHoursManagement />} />
           <Route path="/salary" element={<SalaryManagement />} />
+          <Route path="/bank-slips" element={<BankSlipManagement />} />
           {/* <Route path="/payment-history" element={<PaymentHistory />} /> */}
           {/* <Route path="/settings" element={ <Settings />} /> */}
         </Route>
