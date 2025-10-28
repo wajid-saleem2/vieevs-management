@@ -21,6 +21,7 @@ import {
   Eye,
   Briefcase
 } from 'lucide-react';
+import SearchInput from '../common/SearchInput';
 import Swal from 'sweetalert2';
 
 export default function WorkingHoursManagement() {
@@ -740,16 +741,11 @@ function AssignEmployeesModal({ template, employees, onClose, onAssign }) {
 
         <div className="p-6 space-y-4 flex-1 overflow-y-auto">
           {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search employees..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search employees..."
+          />
 
           {/* Selection Controls */}
           <div className="flex items-center justify-between">

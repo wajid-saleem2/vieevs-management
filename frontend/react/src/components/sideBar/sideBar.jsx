@@ -226,7 +226,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             {!collapsed && <span>Salary</span>}
           </NavLink>
 
-          {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.is_superuser) && (
+          {/* {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.is_superuser) && (
             <NavLink
               to="/payment-history"
               className={({ isActive }) =>
@@ -240,7 +240,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               </span>
               {!collapsed && <span>Payment History</span>}
             </NavLink>
-          )}
+          )} */}
 
           {/* <NavLink
             to="/settings"

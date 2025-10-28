@@ -218,7 +218,7 @@ export default function Dashboard() {
               <div className="flex items-start justify-between mb-6">
                 <div className="flex flex-col">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FFB502]/10 text-[#FFB502]">
                       <Users className="w-5 h-5" />
                     </span>
                     <span className="text-base font-medium text-gray-700">Total Presents</span>
@@ -252,7 +252,7 @@ export default function Dashboard() {
               <div className="flex items-start justify-between mb-6">
                 <div className="flex flex-col">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FFB502]/10 text-[#FFB502]">
                       <Calendar className="w-5 h-5" />
                     </span>
                     <span className="text-base font-medium text-gray-700">Total Absent </span>
@@ -286,7 +286,7 @@ export default function Dashboard() {
               <div className="flex items-start justify-between mb-6">
                 <div className="flex flex-col">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FFB502]/10 text-[#FFB502]">
                       <Users className="w-5 h-5" />
                     </span>
                     <span className="text-base font-medium text-gray-700">Teams</span>
@@ -317,7 +317,7 @@ export default function Dashboard() {
               <div className="flex items-start justify-between mb-6">
                 <div className="flex flex-col">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FFB502]/10 text-[#FFB502]">
                       <FolderKanban className="w-5 h-5" />
                     </span>
                     <span className="text-base font-medium text-gray-700">Projects</span>
@@ -693,7 +693,7 @@ export default function Dashboard() {
                               </div>
                               <div className="col-span-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="inline-block w-1 h-6 bg-blue-500 rounded"></span>
+                                  <span className="inline-block w-1 h-6 bg-[#FFB502] rounded"></span>
                                   <div className="min-w-0">
                                     <div className="text-[13px] font-semibold text-gray-900 truncate">{t.title || 'Untitled task'}</div>
                                     {t.description ? (

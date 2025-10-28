@@ -53,17 +53,15 @@ export default function Login() {
     try {
       const response = await API.login(formData.email, formData.password);
       
-      console.log('Login successful:', response.user);
 
       // Check user type and profile completion status
       const user = response.user;
 
-      const successMessage = (response && (response.message || response.detail)) || 'Login successful';
       Swal.fire({
         toast: true,
         position: 'top-end',
         icon: 'success',
-        title: successMessage,
+        title: 'Login successful',
         showConfirmButton: false,
         timer: 2000,
         timerProgressBar: true,

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
-import { FolderKanban, Plus, X, Trash2, Edit, Eye } from 'lucide-react';
+import { FolderKanban, Plus, X, Trash2, Edit, Eye, Search } from 'lucide-react';
+import SearchInput from '../common/SearchInput';
 import Swal from 'sweetalert2';
 
 export default function ProjectManagement() {
@@ -264,13 +265,14 @@ export default function ProjectManagement() {
           </div>
 
           {/* Search and Filter */}
+
+
           <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input
-              type="text"
+            <SearchInput
               placeholder="Search projects..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              inputClassName="py-3"
             />
             <select
               value={filterStatus}
@@ -423,8 +425,7 @@ export default function ProjectManagement() {
                       Assign to Team <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <input
-                        type="text"
+                      <SearchInput
                         value={createTeamQuery}
                         onChange={(e) => {
                           setCreateTeamQuery(e.target.value);
@@ -432,7 +433,6 @@ export default function ProjectManagement() {
                         }}
                         onFocus={() => setShowCreateTeamDropdown(true)}
                         placeholder="Search team..."
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       {showCreateTeamDropdown && (
                         <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow max-h-56 overflow-auto">
@@ -590,8 +590,7 @@ export default function ProjectManagement() {
                       Assign to Team <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <input
-                        type="text"
+                      <SearchInput
                         value={editTeamQuery}
                         onChange={(e) => {
                           setEditTeamQuery(e.target.value);
@@ -599,7 +598,6 @@ export default function ProjectManagement() {
                         }}
                         onFocus={() => setShowEditTeamDropdown(true)}
                         placeholder="Search team..."
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       {showEditTeamDropdown && (
                         <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow max-h-56 overflow-auto">

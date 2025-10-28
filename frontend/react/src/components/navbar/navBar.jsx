@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import API from '../../api.config';
 import { useEffect, useState } from 'react';
 import { ArrowRight, SearchIcon, TextWrap, LogOut, User } from 'lucide-react'
+import SearchInput from '../common/SearchInput';
 import { ArrowLeft } from 'lucide-react'
 import { Bell } from 'lucide-react'
 import { Text } from 'lucide-react'
@@ -13,26 +14,10 @@ export default function NavBar({ onMenuToggle = null, collapsed = false, user = 
   useEffect(() => {
     const cu = user || (API && API.getCurrentUser ? API.getCurrentUser() : null) || {};
     setRoleLabel(cu?.role_display || cu?.role || '');
-    // Try to get exact name from employee details
-    const load = async () => {
-      try {
-        if (API?.getEmployees && cu?.id) {
-          const emps = await API.getEmployees();
-          const me = emps?.find((e) => e.user === cu.id);
-          const exact = me?.full_name || me?.name;
-          if (exact) {
-            setDisplayName(exact);
-            return;
-          }
-        }
-        const fallback = (cu.first_name || cu.name || cu.full_name || cu.username || cu.email || 'User').toString().replace(/@.*/, '');
-        setDisplayName(fallback);
-      } catch {
-        const fallback = (cu.first_name || cu.name || cu.full_name || cu.username || cu.email || 'User').toString().replace(/@.*/, '');
-        setDisplayName(fallback);
-      }
-    };
-    load();
+    const fallback = (cu.full_name || cu.first_name || cu.name || cu.username || cu.email || 'User')
+      .toString()
+      .replace(/@.*/, '');
+    setDisplayName(fallback);
   }, [user]);
   return (
     <header className="w-full bg-white shadow sticky top-0 z-40">
@@ -68,16 +53,7 @@ export default function NavBar({ onMenuToggle = null, collapsed = false, user = 
         <div className="flex-1" />
 
         <div className="relative w-full max-w-md bg-white rounded-lg border">
-          <input
-            type="text"
-            placeholder="Search..."
-            className="w-full rounded-lg border-0 pl-10 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-600 ">
-            <span className="flex justify-center ">
-              <SearchIcon alt="Home" className="w-5 h-5 0" />
-            </span>
-          </span>
+          <SearchInput placeholder="Search..." />
         </div>
 
         <div className="flex-1" />

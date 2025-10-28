@@ -194,13 +194,11 @@ export default function EmployDetails() {
           <div className="mb-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative w-full sm:max-w-md">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <input
-                  type="text"
-              placeholder="Search by name, email, designation, or employee ID..."
+                <SearchInput
+                  placeholder="Search by name, email, designation, or employee ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  inputClassName="py-3"
                 />
               </div>
               <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -242,13 +240,11 @@ export default function EmployDetails() {
                 </div>
                 <div className="space-y-6">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type="text"
-                  placeholder="Search by name, email, designation, or employee ID..."
+                    <SearchInput
+                      placeholder="Search by name, email, designation, or employee ID..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      inputClassName="py-3"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">

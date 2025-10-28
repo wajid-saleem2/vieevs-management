@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
 import { Users, Plus, X, UserPlus, Trash2, Eye, Edit } from 'lucide-react';
+import SearchInput from '../common/SearchInput';
 import Swal from 'sweetalert2';
 
 export default function TeamManagement() {
@@ -347,12 +348,11 @@ export default function TeamManagement() {
 
           {/* Search Bar */}
           <div className="mb-6">
-            <input
-              type="text"
+            <SearchInput
               placeholder="Search teams..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              inputClassName="py-3"
             />
           </div>
 
@@ -489,14 +489,12 @@ export default function TeamManagement() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                       <div className="relative">
                         <label className="block text-sm font-medium text-gray-700 mb-2">Employee</label>
-                        <input
-                          type="text"
+                        <SearchInput
                           value={employeeInputCreate}
                           onChange={(e) => { setEmployeeInputCreate(e.target.value); setEmployeeListOpenCreate(true); }}
                           onFocus={() => setEmployeeListOpenCreate(true)}
                           onBlur={() => setTimeout(() => setEmployeeListOpenCreate(false), 150)}
                           placeholder="Search employees by name, email, or code..."
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                         {employeeListOpenCreate && (
                           <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow">
@@ -649,14 +647,13 @@ export default function TeamManagement() {
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Employee <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="text"
+                    <SearchInput
                       value={employeeSearchAdd}
                       onChange={(e) => { setEmployeeSearchAdd(e.target.value); setEmployeeListOpenAdd(true); }}
                       onFocus={() => setEmployeeListOpenAdd(true)}
                       onBlur={() => setTimeout(() => setEmployeeListOpenAdd(false), 150)}
                       placeholder="Search employees by name, email, or code..."
-                      className="w-full mb-2 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      inputClassName="mb-2"
                     />
                     {employeeListOpenAdd && (
                       <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow">

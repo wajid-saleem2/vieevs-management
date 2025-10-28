@@ -859,14 +859,14 @@ export default function AdminDashboard() {
                   type="date"
                   value={taskDateRange.start}
                   onChange={(e) => setTaskDateRange(prev => ({ ...prev, start: e.target.value }))}
-                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
+                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200   text-[#FFB502] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
                 />
                 <label className="text-xs font-medium text-gray-600">To:</label>
                 <input
                   type="date"
                   value={taskDateRange.end}
                   onChange={(e) => setTaskDateRange(prev => ({ ...prev, end: e.target.value }))}
-                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
+                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200  text-[#FFB502] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
                 />
                 {(taskCalendarMonthOffset !== 0 || taskDateRange.start || taskDateRange.end) && (
                   <button
@@ -877,7 +877,7 @@ export default function AdminDashboard() {
                     className="px-3 py-1 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors flex items-center gap-1"
                     title="Clear All Filters & Go to Today"
                   >
-                    <Calendar className="w-3 h-3" />
+                    <Calendar className="w-3 h-3 " />
                     Clear Filter & Today
                   </button>
                 )}
@@ -1068,7 +1068,7 @@ export default function AdminDashboard() {
                   type="date"
                   value={customDateRange.start}
                   onChange={(e) => handleCustomDateChange('start', e.target.value)}
-                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
+                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-[#FFB502] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -1077,7 +1077,7 @@ export default function AdminDashboard() {
                   type="date"
                   value={customDateRange.end}
                   onChange={(e) => handleCustomDateChange('end', e.target.value)}
-                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
+                  className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-[#FFB502] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-blue-400"
                 />
               </div>
               {(useCustomRange || customDateRange.start || customDateRange.end || attendanceMonthOffset !== 0) && (
@@ -1282,7 +1282,7 @@ export default function AdminDashboard() {
                     type="date"
                     value={attendanceSampleDate}
                     onChange={(e) => setAttendanceSampleDate(e.target.value)}
-                    className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="px-2 py-1 text-xs bg-blue-50 border border-blue-200 text-[#FFB502] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
