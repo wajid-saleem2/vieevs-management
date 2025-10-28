@@ -14,26 +14,10 @@ export default function NavBar({ onMenuToggle = null, collapsed = false, user = 
   useEffect(() => {
     const cu = user || (API && API.getCurrentUser ? API.getCurrentUser() : null) || {};
     setRoleLabel(cu?.role_display || cu?.role || '');
-    // Try to get exact name from employee details
-    const load = async () => {
-      try {
-        if (API?.getEmployees && cu?.id) {
-          const emps = await API.getEmployees();
-          const me = emps?.find((e) => e.user === cu.id);
-          const exact = me?.full_name || me?.name;
-          if (exact) {
-            setDisplayName(exact);
-            return;
-          }
-        }
-        const fallback = (cu.first_name || cu.name || cu.full_name || cu.username || cu.email || 'User').toString().replace(/@.*/, '');
-        setDisplayName(fallback);
-      } catch {
-        const fallback = (cu.first_name || cu.name || cu.full_name || cu.username || cu.email || 'User').toString().replace(/@.*/, '');
-        setDisplayName(fallback);
-      }
-    };
-    load();
+    const fallback = (cu.full_name || cu.first_name || cu.name || cu.username || cu.email || 'User')
+      .toString()
+      .replace(/@.*/, '');
+    setDisplayName(fallback);
   }, [user]);
   return (
     <header className="w-full bg-white shadow sticky top-0 z-40">

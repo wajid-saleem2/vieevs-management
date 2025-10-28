@@ -57,7 +57,6 @@ export default function Login() {
       // Check user type and profile completion status
       const user = response.user;
 
-      // const successMessage = 
       Swal.fire({
         toast: true,
         position: 'top-end',

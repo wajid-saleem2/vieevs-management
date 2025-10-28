@@ -7,6 +7,10 @@ const FINANCE_BASE_URL = `${API_BASE_URL}/finance`;
 
 // API Helper Functions
 class API {
+  // In-flight request de-duplication and simple GET cache
+  static inFlight = new Map(); // key -> Promise
+  static cache = new Map(); // key -> { t: timestampMs, data }
+  static CACHE_TTL_MS = 15000; // 15s default TTL for GETs
   // Get auth token from localStorage
   static getToken() {
     return localStorage.getItem('access_token');
@@ -68,29 +72,58 @@ class API {
       config.headers['Authorization'] = `Bearer ${token}`;
     }
 
-    try {
-      const response = await fetch(url, config);
-      
-      // Handle 401 Unauthorized - try to refresh token
-      if (response.status === 401 && !options.skipAuth) {
-        const refreshed = await this.refreshAccessToken();
-        if (refreshed) {
-          // Retry the request with new token
-          config.headers['Authorization'] = `Bearer ${this.getToken()}`;
-          const retryResponse = await fetch(url, config);
-          return this.handleResponse(retryResponse);
-        } else {
-          // Refresh failed, logout user
-          this.clearTokens();
-          window.location.href = '/';
-          throw new Error('Session expired. Please login again.');
-        }
-      }
+    const method = (config.method || 'GET').toUpperCase();
+    const isGet = method === 'GET';
+    const cacheKey = `${method} ${url}`;
 
-      return this.handleResponse(response);
+    // Serve from cache for GET unless bypassed
+    if (isGet && !options.noCache) {
+      const cached = this.cache.get(cacheKey);
+      if (cached && (Date.now() - cached.t) < this.CACHE_TTL_MS) {
+        return cached.data;
+      }
+    }
+
+    // De-duplicate identical in-flight requests
+    if (!options.skipDedup && this.inFlight.has(cacheKey)) {
+      return this.inFlight.get(cacheKey);
+    }
+
+    try {
+      const p = (async () => {
+        const response = await fetch(url, config);
+
+        // Handle 401 Unauthorized - try to refresh token
+        if (response.status === 401 && !options.skipAuth) {
+          const refreshed = await this.refreshAccessToken();
+          if (refreshed) {
+            // Retry the request with new token
+            config.headers['Authorization'] = `Bearer ${this.getToken()}`;
+            const retryResponse = await fetch(url, config);
+            const data = await this.handleResponse(retryResponse);
+            if (isGet && !options.noCache) this.cache.set(cacheKey, { t: Date.now(), data });
+            return data;
+          } else {
+            // Refresh failed, logout user
+            this.clearTokens();
+            window.location.href = '/';
+            throw new Error('Session expired. Please login again.');
+          }
+        }
+
+        const data = await this.handleResponse(response);
+        if (isGet && !options.noCache) this.cache.set(cacheKey, { t: Date.now(), data });
+        return data;
+      })();
+
+      if (!options.skipDedup) this.inFlight.set(cacheKey, p);
+      const result = await p;
+      return result;
     } catch (error) {
       console.error('API Request Error:', error);
       throw error;
+    } finally {
+      if (!options || !options.skipDedup) this.inFlight.delete(cacheKey);
     }
   }
 
