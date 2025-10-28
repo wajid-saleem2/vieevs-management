@@ -31,7 +31,8 @@ const ViewProfile = () => {
         const user = API.getCurrentUser();
         if (!user || !user.id) throw new Error("User not found. Please login again.");
 
-        const employees = await API.getEmployees();
+        const employeesData = await API.getEmployees({ page_size: 1000 });
+        const employees = employeesData.results || employeesData;
         const currentEmployee = employees.find((emp) => emp.user === user.id);
 
         if (!currentEmployee) throw new Error("Employee profile not found.");

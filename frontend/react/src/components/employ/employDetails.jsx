@@ -74,6 +74,14 @@ export default function EmployDetails() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchTerm]);
 
+  // Refetch when any filter toggles (no debounce for snappy UX)
+  useEffect(() => {
+    if (!user) return;
+    setCurrentPage(1);
+    fetchEmployees();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter, profileFilter, roleFilter]);
+
   const fetchEmployees = async () => {
     const isInitialLoad = employees.length === 0;
     if (isInitialLoad) {
@@ -242,11 +250,13 @@ export default function EmployDetails() {
                 </div>
                 <div className="space-y-6">
                   <div className="relative">
-                    <SearchInput
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <input
+                      type="text"
                       placeholder="Search by name, email, designation, or employee ID..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      inputClassName="py-3"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -336,7 +346,15 @@ export default function EmployDetails() {
                   </button>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setShowFilterModal(false)} className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100">Cancel</button>
-                    <button onClick={() => setShowFilterModal(false)} className="px-4 py-2 rounded-lg bg-[#0077ff] text-white">Apply</button>
+                    <button
+                      onClick={async () => {
+                        await fetchEmployees();
+                        setShowFilterModal(false);
+                      }}
+                      className="px-4 py-2 rounded-lg bg-[#0077ff] text-white"
+                    >
+                      Apply
+                    </button>
                   </div>
                 </div>
               </div>
