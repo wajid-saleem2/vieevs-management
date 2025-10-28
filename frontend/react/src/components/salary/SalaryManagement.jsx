@@ -500,8 +500,8 @@ export default function SalaryManagement() {
                   </td>
                 </tr>
               ) : (
-                filteredSalaries.map((salary) => (
-                  <tr key={salary.id} className="hover:bg-gray-50 transition-colors">
+                filteredSalaries.map((salary, index) => (
+                  <tr key={salary.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                     <td className="px-4 py-3 text-sm font-medium text-gray-800">{salary.emp_id || '-'}</td>
                     <td className="px-4 py-3 text-sm text-gray-800">{salary.employee_name || '-'}</td>
                     <td className="px-4 py-3 text-sm text-gray-600">{salary.branch || '-'}</td>

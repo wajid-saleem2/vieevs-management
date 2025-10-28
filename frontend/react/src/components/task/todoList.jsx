@@ -368,17 +368,17 @@ export default function TodoList() {
                       </td>
                     </tr>
                   ) : (
-                    filteredTasks.map((task) => {
+                    filteredTasks.map((task, index) => {
                       const StatusIcon = statusOptions.find(s => s.value === task.status)?.icon || Circle;
                       const iconColor = statusOptions.find(s => s.value === task.status)?.color || 'text-gray-500';
                       
                       return (
-                        <tr key={task.id} className="hover:bg-gray-50 transition-colors">
+                        <tr key={task.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                           <td className="px-6 py-4">
                             <div className="flex items-start gap-2">
                               <StatusIcon className={`w-5 h-5 mt-0.5 flex-shrink-0 ${iconColor}`} />
                               <p className="font-semibold text-gray-800">{task.title}</p>
-                            </div>
+                          </div>
                           </td>
                           <td className="px-6 py-4">
                             <p className="text-sm text-gray-600 max-w-md line-clamp-2">
