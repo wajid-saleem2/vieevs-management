@@ -328,16 +328,17 @@ export default function BankSlipManagement() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-[#0077ff]">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">S.No</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Employee Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">CNIC</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Bank Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">A/C Title</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Universal Branch Code</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Branch Code</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Account No.</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">IBAN No.</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Net Salary</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">S.No</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee ID</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee Name</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CNIC</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bank Name</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">A/C Title</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Universal Branch Code</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Branch Code</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Account No.</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IBAN No.</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Net Salary</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -357,6 +358,7 @@ export default function BankSlipManagement() {
                 filteredSlips.map((slip, index) => (
                   <tr key={slip.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{index + 1}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{slip.employee_code}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">{slip.employee_name}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{slip.cnic}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{slip.bank_name}</td>
