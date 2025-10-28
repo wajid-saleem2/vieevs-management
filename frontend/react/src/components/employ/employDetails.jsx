@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
-import { Eye, Edit2, UserPlus, UserX, UserCheck, Search, Plus, SlidersHorizontal } from 'lucide-react';
+import { Eye, Edit2, UserPlus, UserX, UserCheck, Search, Plus, SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 export default function EmployDetails() {
@@ -9,14 +9,21 @@ export default function EmployDetails() {
   const [user, setUser] = useState(null);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetching, setFetching] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL'); // ALL | ACTIVE | INACTIVE
   const [profileFilter, setProfileFilter] = useState('ALL'); // ALL | COMPLETE | INCOMPLETE
   const [roleFilter, setRoleFilter] = useState('ALL'); // ALL | HR | PROJECT_MANAGER | EMPLOYEE
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
   const [showFilterModal, setShowFilterModal] = useState(false);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+  
+  // Debounce search
+  const searchDebounceRef = useRef(null);
 
   const getAvatarUrl = (emp) => {
     return (
@@ -39,14 +46,67 @@ export default function EmployDetails() {
   useEffect(() => {
     const userData = API.getCurrentUser();
     setUser(userData);
-    fetchEmployees();
   }, []);
+  
+  useEffect(() => {
+    if (user) {
+      fetchEmployees();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, pageSize]);
+  
+  // Debounced search
+  useEffect(() => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+    }
+    searchDebounceRef.current = setTimeout(() => {
+      if (user) {
+        setCurrentPage(1);
+        fetchEmployees();
+      }
+    }, 500);
+    return () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm]);
 
   const fetchEmployees = async () => {
-    setLoading(true);
+    const isInitialLoad = employees.length === 0;
+    if (isInitialLoad) {
+      setLoading(true);
+    } else {
+      setFetching(true);
+    }
+    
     try {
-      const employeesData = await API.getEmployees();
-      setEmployees(employeesData);
+      const params = { page: currentPage, page_size: pageSize };
+      if (searchTerm.trim()) params.search = searchTerm.trim();
+      // Map UI filters to server-side filters
+      if (statusFilter !== 'ALL') {
+        params['user__is_active'] = statusFilter === 'ACTIVE' ? 'true' : 'false';
+      }
+      if (profileFilter !== 'ALL') {
+        params['is_profile_completed'] = profileFilter === 'COMPLETE' ? 'true' : 'false';
+      }
+      if (roleFilter !== 'ALL') {
+        params['user__role'] = roleFilter; // HR | PROJECT_MANAGER | EMPLOYEE
+      }
+      
+      const response = await API.getEmployees(params);
+      
+      // Handle paginated response
+      if (response.results) {
+        setEmployees(response.results);
+        setTotalCount(response.count || 0);
+      } else {
+        // Fallback for non-paginated response
+        setEmployees(response);
+        setTotalCount(response.length || 0);
+      }
     } catch (error) {
       console.error('Failed to fetch employees:', error);
       Swal.fire({
@@ -60,6 +120,7 @@ export default function EmployDetails() {
       });
     } finally {
       setLoading(false);
+      setFetching(false);
     }
   };
 
@@ -117,54 +178,10 @@ export default function EmployDetails() {
     }
   };
 
-  // Filter employees based on search term + dropdowns
-  const filteredEmployees = employees
-    .filter(emp => {
-      const q = searchTerm.toLowerCase();
-      return (
-        emp.full_name?.toLowerCase().includes(q) ||
-        emp.personal_email?.toLowerCase().includes(q) ||
-        emp.designation?.toLowerCase().includes(q) ||
-        emp.employee_code?.toLowerCase().includes(q)
-      );
-    })
-    .filter(emp => {
-      if (statusFilter === 'ALL') return true;
-      if (statusFilter === 'ACTIVE') return !!emp.is_active;
-      if (statusFilter === 'INACTIVE') return emp.is_active === false;
-      return true;
-    })
-    .filter(emp => {
-      if (profileFilter === 'ALL') return true;
-      if (profileFilter === 'COMPLETE') return !!emp.is_profile_completed;
-      if (profileFilter === 'INCOMPLETE') return emp.is_profile_completed === false;
-      return true;
-    })
-    .filter(emp => {
-      if (roleFilter === 'ALL') return true;
-      const raw = (
-        emp.user_role || emp.role || emp.role_display || ''
-      )
-        .toString()
-        .trim()
-        .toUpperCase();
-      const key = raw.replace(/[\s-]+/g, '_');
-      if (roleFilter === 'HR') return key.includes('HR');
-      if (roleFilter === 'PROJECT_MANAGER') return key.includes('PROJECT_MANAGER');
-      if (roleFilter === 'EMPLOYEE') return key.includes('EMPLOYEE');
-      return true;
-    });
-
-  useEffect(() => {
-    const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-    if (currentPage < 1) setCurrentPage(1);
-  }, [filteredEmployees.length]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
-  const startIndex = (currentPage - 1) * pageSize;
-  const endIndex = startIndex + pageSize;
-  const paginatedEmployees = filteredEmployees.slice(startIndex, endIndex);
+  // Calculate pagination info
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const startIndex = (currentPage - 1) * pageSize + 1;
+  const endIndex = Math.min(currentPage * pageSize, totalCount);
 
   return (
         <div className="p-8">
@@ -333,7 +350,7 @@ export default function EmployDetails() {
             <div className="text-center py-12">
               <p className="text-gray-600 text-lg">Loading employees...</p>
             </div>
-          ) : filteredEmployees.length === 0 ? (
+          ) : employees.length === 0 ? (
             <div className="text-center py-12 bg-white rounded-lg shadow">
               <p className="text-gray-600 text-lg">
                 {searchTerm ? 'No employees found matching your search' : 'No employees found'}
@@ -357,7 +374,7 @@ export default function EmployDetails() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {paginatedEmployees.map((employee, index) => (
+                    {employees.map((employee, index) => (
                       <tr 
                         key={employee.id} 
                         className={`hover:bg-gray-50 transition-colors ${
@@ -452,29 +469,49 @@ export default function EmployDetails() {
                 </table>
               </div>
               
-              {/* Summary */}
+              {/* Pagination Controls */}
               <div className="bottom-0 w-full bg-gray-50 px-6 py-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <p className="text-sm text-gray-600">
-                  Showing <span className="font-semibold">{filteredEmployees.length}</span> of{' '}
-                  <span className="font-semibold">{employees.length}</span> employees
-                </p>
+                <div className="flex items-center gap-4">
+                  <p className="text-sm text-gray-600">
+                    Showing <span className="font-semibold">{totalCount > 0 ? startIndex : 0}</span> to{' '}
+                    <span className="font-semibold">{endIndex}</span> of{' '}
+                    <span className="font-semibold">{totalCount}</span> employees
+                  </p>
+                  {fetching && (
+                    <div className="flex items-center gap-2 text-sm text-blue-600">
+                      <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                      <span>Loading...</span>
+                    </div>
+                  )}
+                </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                        className={`px-4 py-2 rounded border text-sm ${currentPage === 1 ? 'opacity-50 cursor-not-allowed rounded-lg' : ' bg-[#0077FF] text-white rounded-lg'}`}
+                    disabled={currentPage === 1 || fetching}
+                    className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm transition-colors ${
+                      currentPage === 1 || fetching
+                        ? 'opacity-50 cursor-not-allowed bg-gray-200 text-gray-500'
+                        : 'bg-[#0077FF] text-white hover:bg-blue-600'
+                    }`}
                   >
-                    Prev
+                    <ChevronLeft className="w-4 h-4" />
+                    Previous
                   </button>
-                  <span className="text-sm text-gray-700">
-                    Page <span className="font-semibold">{currentPage}</span> of <span className="font-semibold">{totalPages}</span>
+                  <span className="text-sm text-gray-700 px-3">
+                    Page <span className="font-semibold">{currentPage}</span> of{' '}
+                    <span className="font-semibold">{totalPages}</span>
                   </span>
                   <button
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                    className={`px-4 py-2 rounded border text-sm ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed rounded-lg' : 'bg-[#FFB502] text-white rounded-lg'}`}
+                    disabled={currentPage === totalPages || fetching}
+                    className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm transition-colors ${
+                      currentPage === totalPages || fetching
+                        ? 'opacity-50 cursor-not-allowed bg-gray-200 text-gray-500'
+                        : 'bg-[#FFB502] text-white hover:bg-yellow-500'
+                    }`}
                   >
                     Next
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>

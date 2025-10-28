@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import API from '../../api.config';
+import BankSearchDropdown from '../common/BankSearchDropdown';
 import { ArrowLeft, Save, X, User2Icon, Contact, Banknote, ClipboardCheck, FileUp, CheckCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
 
@@ -475,11 +476,9 @@ export default function EditEmployee() {
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Bank Name <span className="text-red-500">*</span>
                         </label>
-                        <input
-                          type="text"
+                        <BankSearchDropdown
                           value={formData.bank_name}
-                          onChange={(e) => handleChange('bank_name', e.target.value)}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          onChange={(bank) => handleChange('bank_name', bank ? bank.name : '')}
                           required
                         />
                       </div>

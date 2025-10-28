@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import User, Employee
+from .models import User, Employee, Bank
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -125,7 +125,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             'bank_name', 'branch_name', 'branch_code',
             'account_number', 'iban',
             # Professional
-            'designation', 'department', 'joining_date',
+            'designation', 'department', 'company_branch', 'joining_date',
             'employee_code', 'salary',
             # Documents
             'resume', 'education_certificate',
@@ -175,7 +175,7 @@ class EmployeeProfileUpdateSerializer(serializers.ModelSerializer):
             'bank_name', 'branch_name', 'branch_code',
             'account_number', 'iban',
             # Professional
-            'designation', 'department', 'joining_date',
+            'designation', 'department', 'company_branch', 'joining_date',
             # Documents
             'resume', 'education_certificate',
             'cnic_front', 'cnic_back', 'passport_photo',
@@ -253,3 +253,12 @@ class ChangePasswordSerializer(serializers.Serializer):
         if not user.check_password(value):
             raise serializers.ValidationError('Old password is incorrect')
         return value
+
+
+class BankSerializer(serializers.ModelSerializer):
+    """Serializer for Bank model"""
+    
+    class Meta:
+        model = Bank
+        fields = ['id', 'name', 'bank_code', 'is_active', 'created_at']
+        read_only_fields = ['id', 'created_at']

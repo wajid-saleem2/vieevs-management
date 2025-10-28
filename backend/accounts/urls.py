@@ -6,6 +6,7 @@ from . import views
 router = DefaultRouter()
 router.register(r'users', views.UserViewSet, basename='user')
 router.register(r'employees', views.EmployeeViewSet, basename='employee')
+router.register(r'banks', views.BankViewSet, basename='bank')
 
 urlpatterns = [
     # Authentication endpoints

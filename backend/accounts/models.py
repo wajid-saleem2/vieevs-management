@@ -27,6 +27,22 @@ def validate_iban(value):
         raise ValidationError('Invalid IBAN format. Should start with 2 letters, followed by 2 digits, then alphanumeric characters.')
 
 
+class Bank(models.Model):
+    """Bank Model with predefined Pakistani banks"""
+    name = models.CharField(max_length=100, unique=True)
+    bank_code = models.CharField(max_length=10, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        ordering = ['name']
+        verbose_name = 'Bank'
+        verbose_name_plural = 'Banks'
+    
+    def __str__(self):
+        return f"{self.name} ({self.bank_code})"
+
+
 def generate_employee_code():
     """Generate employee code: VEE-###"""
     # New format removes year: VEE-001, VEE-002, ...
@@ -160,7 +176,20 @@ class Employee(models.Model):
     )
     
     # Bank Information
-    bank_name = models.CharField(max_length=100, blank=True, null=True)
+    bank = models.ForeignKey(
+        Bank,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='employees',
+        help_text='Select bank from predefined list'
+    )
+    bank_name = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text='Legacy field - use bank ForeignKey instead'
+    )
     branch_name = models.CharField(max_length=100, blank=True, null=True)
     branch_code = models.CharField(max_length=50, blank=True, null=True)
     account_number = models.CharField(max_length=50, blank=True, null=True)
@@ -175,6 +204,11 @@ class Employee(models.Model):
     # Professional Information
     designation = models.CharField(max_length=100, blank=True, null=True)
     department = models.CharField(max_length=100, blank=True, null=True)
+    company_branch = models.CharField(
+        max_length=100,
+        default='DHA VEEIVS',
+        help_text='Company branch location'
+    )
     joining_date = models.DateField(blank=True, null=True)
     employee_code = models.CharField(
         max_length=20,
@@ -249,11 +283,16 @@ class Employee(models.Model):
         if not self.employee_code:
             self.employee_code = generate_employee_code()
         
+        # Sync bank_name from bank ForeignKey if available
+        if self.bank and not self.bank_name:
+            self.bank_name = self.bank.name
+        
         # Check if profile is completed
         required_fields = [
             self.full_name, self.father_name, self.cnic_number,
             self.address, self.present_address, self.phone_number,
-            self.emergency_contact, self.personal_email, self.bank_name,
+            self.emergency_contact, self.personal_email,
+            (self.bank or self.bank_name),  # Either bank FK or legacy bank_name
             self.branch_name, self.account_number, self.iban,
             self.designation, self.department, self.joining_date
         ]

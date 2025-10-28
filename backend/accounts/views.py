@@ -1,9 +1,11 @@
-from rest_framework import status, viewsets, permissions
+from rest_framework import status, viewsets, permissions, filters
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import User, Employee
+from django_filters.rest_framework import DjangoFilterBackend
+from .models import User, Employee, Bank
 from .serializers import (
     UserSerializer,
     UserCreateSerializer,
@@ -11,9 +13,16 @@ from .serializers import (
     EmployeeSerializer,
     EmployeeProfileUpdateSerializer,
     LoginSerializer,
-    ChangePasswordSerializer
+    ChangePasswordSerializer,
+    BankSerializer
 )
 from .permissions import IsHROrAdmin, IsHROrAdminOrOwner, CanCreateEmployee
+
+
+class EmployeePagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 100
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -64,6 +73,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = EmployeePagination
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    # Use valid model fields; for active status and role, reference related User fields
+    filterset_fields = ['department', 'designation', 'is_profile_completed', 'user__is_active', 'user__role']
+    search_fields = ['full_name', 'employee_code', 'cnic_number', 'personal_email', 'phone_number']
+    ordering_fields = ['employee_code', 'full_name', 'joining_date', 'created_at']
+    ordering = ['-created_at']
     
     def get_serializer_class(self):
         """Return appropriate serializer based on action"""
@@ -290,4 +306,20 @@ def refresh_token(request):
             {'detail': 'Invalid refresh token'},
             status=status.HTTP_400_BAD_REQUEST
         )
+
+
+class BankViewSet(viewsets.ReadOnlyModelViewSet):
+    """ViewSet for Bank - Read only for all authenticated users"""
+    
+    queryset = Bank.objects.filter(is_active=True)
+    serializer_class = BankSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        """Allow search by name"""
+        queryset = super().get_queryset()
+        search = self.request.query_params.get('search', None)
+        if search:
+            queryset = queryset.filter(name__icontains=search)
+        return queryset
 

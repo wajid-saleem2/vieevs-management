@@ -227,8 +227,13 @@ class API {
   }
 
   // Employee Management APIs
-  static async getEmployees() {
-    return this.request('/employees/');
+  static async getEmployees(params = {}) {
+    // Build query string locally
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    const endpoint = qs ? `/employees/?${qs}` : '/employees/';
+    return this.request(endpoint);
   }
 
   static async getEmployee(id) {
@@ -253,6 +258,16 @@ class API {
     return this.request(`/employees/${id}/`, {
       method: 'DELETE',
     });
+  }
+
+  // Bank Management APIs
+  static async getBanks(search = '') {
+    const endpoint = search ? `/banks/?search=${encodeURIComponent(search)}` : '/banks/';
+    return this.request(endpoint);
+  }
+
+  static async getBank(id) {
+    return this.request(`/banks/${id}/`);
   }
 
   // Upload file (for resume, certificates, CNIC images)

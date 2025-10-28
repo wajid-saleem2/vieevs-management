@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
 import { User2Icon, Contact, Banknote, ClipboardCheck, FileUp, GraduationCap, CheckCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
+import BankSearchDropdown from '../common/BankSearchDropdown';
 
 const initialFormData = {
   name: '',
@@ -498,12 +499,18 @@ const FormComponent = ({ onSubmit, page = 'profile-complete' }) => {
         </div>
         <div className="md:col-span-1">
           <label className="block text-sm font-medium text-gray-700 mb-2">Bank Name <span className="text-red-500">*</span></label>
-          <input
-            type="text"
+          <BankSearchDropdown
             value={formData.bankName}
-            onChange={(e) => handleChange('bankName', e.target.value)}
-            placeholder="Enter Bank Name"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 "
+            onChange={(bank) => {
+              if (bank) {
+                handleChange('bankName', bank.name);
+                handleChange('bankCode', bank.bank_code);
+              } else {
+                handleChange('bankName', '');
+                handleChange('bankCode', '');
+              }
+            }}
+            required
           />
         </div>
         <div className="md:col-span-1">
