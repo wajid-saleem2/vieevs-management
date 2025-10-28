@@ -190,6 +190,8 @@ export default function EmployDetails() {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const startIndex = (currentPage - 1) * pageSize + 1;
   const endIndex = Math.min(currentPage * pageSize, totalCount);
+  const canPrev = currentPage > 1;
+  const canNext = currentPage < totalPages;
 
   return (
         <div className="p-8">
@@ -485,50 +487,30 @@ export default function EmployDetails() {
                 </table>
               </div>
               
-              {/* Pagination Controls */}
-              <div className="bottom-0 w-full bg-gray-50 px-6 py-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex items-center gap-4">
-                  <p className="text-sm text-gray-600">
-                    Showing <span className="font-semibold">{totalCount > 0 ? startIndex : 0}</span> to{' '}
-                    <span className="font-semibold">{endIndex}</span> of{' '}
-                    <span className="font-semibold">{totalCount}</span> employees
-                  </p>
-                  {fetching && (
-                    <div className="flex items-center gap-2 text-sm text-blue-600">
-                      <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                      <span>Loading...</span>
-                    </div>
-                  )}
+              {/* Pagination controls (aligned with SalaryManagement) */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-white">
+                <div className="text-sm text-gray-700">
+                  Showing <span className="font-medium">{totalCount > 0 ? startIndex : 0}</span> to{' '}
+                  <span className="font-medium">{endIndex}</span> of <span className="font-medium">{totalCount}</span> employees
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1 || fetching}
-                    className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm transition-colors ${
-                      currentPage === 1 || fetching
-                        ? 'opacity-50 cursor-not-allowed bg-gray-200 text-gray-500'
-                        : 'bg-[#0077FF] text-white hover:bg-blue-600'
-                    }`}
+                  <label className="text-sm text-gray-700">Rows per page:</label>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                    className="px-2 py-1 border border-gray-300 rounded-md text-sm text-white bg-[#0075f9]"
                   >
-                    <ChevronLeft className="w-4 h-4" />
-                    Previous
-                  </button>
-                  <span className="text-sm text-gray-700 px-3">
-                    Page <span className="font-semibold">{currentPage}</span> of{' '}
-                    <span className="font-semibold">{totalPages}</span>
-                  </span>
-                  <button
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages || fetching}
-                    className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm transition-colors ${
-                      currentPage === totalPages || fetching
-                        ? 'opacity-50 cursor-not-allowed bg-gray-200 text-gray-500'
-                        : 'bg-[#FFB502] text-white hover:bg-yellow-500'
-                    }`}
-                  >
-                    Next
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
+                    {[10, 25, 50, 100].map(size => (
+                      <option className="text-gray-700 bg-white" key={size} value={size}>{size}</option>
+                    ))}
+                  </select>
+                  <div className="flex items-center gap-1 ml-2">
+                    <button onClick={() => setCurrentPage(1)} disabled={!canPrev || fetching} className="px-2 py-1 border bg-[#FFB502] text-white rounded disabled:opacity-50" title="First">«</button>
+                    <button onClick={() => canPrev && !fetching && setCurrentPage(currentPage - 1)} disabled={!canPrev || fetching} className="px-2 py-1 border bg-[#0075f9] text-white rounded disabled:opacity-50" title="Previous">‹</button>
+                    <span className="px-2 text-sm">Page {currentPage} of {totalPages}</span>
+                    <button onClick={() => canNext && !fetching && setCurrentPage(currentPage + 1)} disabled={!canNext || fetching} className="px-2 py-1 border bg-[#0075f9] text-white rounded disabled:opacity-50" title="Next">›</button>
+                    <button onClick={() => setCurrentPage(totalPages)} disabled={!canNext || fetching} className="px-2 py-1 border bg-[#FFB502] text-white rounded disabled:opacity-50" title="Last">»</button>
+                  </div>
                 </div>
               </div>
             </div>
