@@ -5,7 +5,7 @@ export default function PaymentHistory() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
-          <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg">
+          <div className="p-3 bg-[#FFB502] rounded-lg h-14">
             <DollarSign className="w-8 h-8 text-white" />
           </div>
           Payment History
