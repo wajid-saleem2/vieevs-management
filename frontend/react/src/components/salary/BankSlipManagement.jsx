@@ -236,7 +236,7 @@ export default function BankSlipManagement() {
               Back to Salary Management
             </button>
             <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
-              <div className="p-3 bg-green-600 rounded-lg">
+              <div className="p-3 bg-[#FFB502] rounded-lg">
                 <FileText className="w-8 h-8 text-white" />
               </div>
               Bank Slip Management
@@ -254,13 +254,13 @@ export default function BankSlipManagement() {
           {/* Month Selector */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              <Calendar className="w-4 h-4 inline mr-1" />
+              <Calendar className="w-4 h-4 inline mr-1 text-[#FFB502]" />
               Salary Month
             </label>
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077ff]"
             >
               <option value="">All Months</option>
               {availableMonths.map(month => (
@@ -271,8 +271,8 @@ export default function BankSlipManagement() {
 
           {/* Search */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              <Search className="w-4 h-4 inline mr-1" />
+            <label className="block text-sm font-medium text-black mb-2">
+              <Search className="w-4 h-4 inline mr-1 text-[#FFB502]" />
               Search
             </label>
             <input
@@ -280,7 +280,7 @@ export default function BankSlipManagement() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Name, Code, CNIC, Bank..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none  focus:ring-2 focus:ring-[#0077ff]"
             />
           </div>
 
@@ -289,7 +289,7 @@ export default function BankSlipManagement() {
             <button
               onClick={handleGenerateBankSlips}
               disabled={!selectedMonth || generating}
-              className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-all flex items-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-[#0077ff] hover:bg-[#0077ff] text-white rounded-lg transition-all flex items-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {generating ? (
                 <>
@@ -306,14 +306,14 @@ export default function BankSlipManagement() {
             <button
               onClick={handleDownloadExcel}
               disabled={filteredSlips.length === 0}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all flex items-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-[#FFB502] hover:bg-[#FFB502] text-white rounded-lg transition-all flex items-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <FileSpreadsheet className="w-5 h-5" />
               Download Excel
             </button>
             <button
               onClick={fetchData}
-              className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-all flex items-center gap-2 shadow-lg"
+              className="px-4 py-2 bg-[#0077ff] hover:bg-[#0077ff] text-white rounded-lg transition-all flex items-center gap-2 shadow-lg"
             >
               <RefreshCw className="w-5 h-5" />
               Refresh
@@ -322,22 +322,22 @@ export default function BankSlipManagement() {
         </div>
       </div>
 
-      {/* Bank Slips Table */}
+      {/* Bankwhite */}
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <thead className="bg-[#0077ff]">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">S.No</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CNIC</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bank Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">A/C Title</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Universal Branch Code</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Branch Code</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Account No.</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IBAN No.</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Net Salary</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">S.No</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Employee Name</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">CNIC</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Bank Name</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">A/C Title</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Universal Branch Code</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Branch Code</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Account No.</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">IBAN No.</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Net Salary</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -365,7 +365,7 @@ export default function BankSlipManagement() {
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{slip.branch_code}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{slip.account_number}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600 font-mono">{slip.iban}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-green-600">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-[#FFB502]">
                       PKR {parseFloat(slip.net_salary).toLocaleString()}
                     </td>
                   </tr>
