@@ -445,7 +445,7 @@ class BankSlip(models.Model):
         Generate bank slips for all salaries in a given month
         Returns: (created_count, skipped_count, errors)
         """
-        from accounts.models import Employee
+        from accounts.models import Employee, Bank
         
         # Get all salaries for the month
         salaries = Salary.objects.filter(salary_month=salary_month)
@@ -489,6 +489,10 @@ class BankSlip(models.Model):
                     universal_branch_code = employee.bank.bank_code
                 elif employee.bank_name:
                     bank_name = employee.bank_name
+                    # Try to resolve legacy bank_name to a Bank record to fetch bank_code
+                    matched_bank = Bank.objects.filter(name__iexact=employee.bank_name).first()
+                    if matched_bank:
+                        universal_branch_code = matched_bank.bank_code
                 else:
                     errors.append(f"{employee.full_name}: Missing bank information")
                     continue

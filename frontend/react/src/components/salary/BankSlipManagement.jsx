@@ -329,6 +329,7 @@ export default function BankSlipManagement() {
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">S.No</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee ID</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee Name</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CNIC</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bank Name</th>
@@ -357,6 +358,7 @@ export default function BankSlipManagement() {
                 filteredSlips.map((slip, index) => (
                   <tr key={slip.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{index + 1}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{slip.employee_code}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">{slip.employee_name}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{slip.cnic}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{slip.bank_name}</td>
