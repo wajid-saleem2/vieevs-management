@@ -10,6 +10,7 @@ export default function TodoList() {
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
@@ -17,6 +18,7 @@ export default function TodoList() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterAssignment, setFilterAssignment] = useState('all');
   const [error, setError] = useState('');
+  const [updatingIds, setUpdatingIds] = useState(new Set());
 
   const [taskForm, setTaskForm] = useState({
     title: '',
@@ -45,7 +47,7 @@ export default function TodoList() {
       setUser(userData);
       
       if (isMounted) {
-        await fetchData();
+        await fetchData(true);
       }
     };
     
@@ -56,8 +58,8 @@ export default function TodoList() {
     };
   }, []);
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (initial = false) => {
+    if (initial) setLoading(true); else setIsFetching(true);
     try {
       const [tasksData, projectsData] = await Promise.all([
         API.getTasks(),
@@ -69,6 +71,7 @@ export default function TodoList() {
       setError('Failed to load data');
     } finally {
       setLoading(false);
+      setIsFetching(false);
     }
   };
 
@@ -85,9 +88,12 @@ export default function TodoList() {
         project: parseInt(taskForm.project),
         status: taskForm.status
       });
+      // Optimistically add to list
+      setTasks(prev => [newTask, ...prev]);
       setShowCreateModal(false);
       resetForm();
-      await fetchData(); // Wait for fetch to complete
+      // Background refresh to sync
+      fetchData(false);
       await Swal.fire({
         toast: true,
         position: 'top-end',
@@ -114,10 +120,13 @@ export default function TodoList() {
         project: parseInt(taskForm.project),
         status: taskForm.status
       });
+      // Optimistically update list
+      setTasks(prev => prev.map(t => String(t.id) === String(updatedTask.id) ? updatedTask : t));
       setShowEditModal(false);
       setSelectedTask(null);
       resetForm();
-      await fetchData(); // Wait for fetch to complete
+      // Background refresh
+      fetchData(false);
       await Swal.fire({
         toast: true,
         position: 'top-end',
@@ -148,7 +157,10 @@ export default function TodoList() {
 
     try {
       await API.deleteTask(taskId);
-      await fetchData(); // Wait for fetch to complete
+      // Optimistically remove
+      setTasks(prev => prev.filter(t => String(t.id) !== String(taskId)));
+      // Background refresh
+      fetchData(false);
       await Swal.fire({
         toast: true,
         position: 'top-end',
@@ -173,11 +185,25 @@ export default function TodoList() {
   };
 
   const handleStatusChange = async (taskId, newStatus) => {
+    // Optimistic update
+    const prevTasks = tasks;
+    setTasks(prev => prev.map(t => String(t.id) === String(taskId) ? { ...t, status: newStatus } : t));
+    setUpdatingIds(prev => {
+      const next = new Set(prev);
+      next.add(String(taskId));
+      return next;
+    });
     try {
-      await API.updateTask(taskId, { status: newStatus });
-      await fetchData(); // Wait for fetch to complete
+      const res = await API.updateTask(taskId, { status: newStatus });
+      // If API returns updated task object, merge it in to ensure consistency
+      if (res && typeof res === 'object') {
+        setTasks(prev => prev.map(t => String(t.id) === String(taskId) ? { ...t, ...res } : t));
+      }
+      // No table overlay here; skip background refetch to avoid flicker
     } catch (error) {
       console.error('Failed to update status:', error);
+      // Revert on error
+      setTasks(prevTasks);
       await Swal.fire({
         toast: true,
         position: 'top-end',
@@ -186,6 +212,12 @@ export default function TodoList() {
         showConfirmButton: false,
         timer: 2000,
         timerProgressBar: true,
+      });
+    } finally {
+      setUpdatingIds(prev => {
+        const next = new Set(prev);
+        next.delete(String(taskId));
+        return next;
       });
     }
   };
@@ -234,15 +266,7 @@ export default function TodoList() {
     day: 'numeric' 
   });
 
-  if (loading) {
-    return (
-
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-lg text-gray-600">Loading tasks...</p>
-          </div>
-
-    );
-  }
+  // Always render; show loader overlay on table when loading/isFetching
 
   return (
 
@@ -344,10 +368,18 @@ export default function TodoList() {
           </div>
 
           {/* Tasks Table */}
-          <div className="bg-white rounded-lg shadow-md overflow-hidden">
-            <div className="overflow-x-auto">
+          <div className="bg-white rounded-lg shadow-md overflow-hidden relative">
+            {(loading || isFetching) && (
+              <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center">
+                <div className="flex items-center gap-3 bg-white px-5 py-3 rounded shadow">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                  <span className="text-gray-700 text-sm">Loading tasks...</span>
+                </div>
+              </div>
+            )}
+            <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
               <table className="w-full">
-                <thead className="bg-[#0077FF] text-white">
+                <thead className="bg-[#0077FF] text-white sticky top-0 z-10">
                   <tr>
                     <th className="px-6 py-4 text-left text-sm font-semibold">Task</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold">Description</th>
@@ -373,7 +405,7 @@ export default function TodoList() {
                       const iconColor = statusOptions.find(s => s.value === task.status)?.color || 'text-gray-500';
                       
                       return (
-                        <tr key={task.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
+                        <tr key={task.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'} ${updatingIds.has(String(task.id)) ? 'opacity-75' : ''}`}>
                           <td className="px-6 py-4">
                             <div className="flex items-start gap-2">
                               <StatusIcon className={`w-5 h-5 mt-0.5 flex-shrink-0 ${iconColor}`} />
@@ -397,8 +429,11 @@ export default function TodoList() {
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex flex-col gap-2">
-                              <span className={`px-3 py-1 text-xs font-medium rounded-full inline-block w-fit ${statusColors[task.status]}`}>
+                              <span className={`px-3 py-1 text-xs font-medium rounded-full inline-flex items-center gap-2 w-fit ${statusColors[task.status]}`}>
                                 {task.status}
+                                {updatingIds.has(String(task.id)) && (
+                                  <span className="inline-block w-3 h-3 border-2 border-blue-600 border-b-transparent rounded-full animate-spin"></span>
+                                )}
                               </span>
                               {/* Quick Status Change */}
                               <div className="flex gap-1">

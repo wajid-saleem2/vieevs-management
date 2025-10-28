@@ -496,15 +496,7 @@ const getAttendanceForDate = (employeeId, date) => {
     setMarkForm(null);
   };
 
-  if (loading) {
-    return (
-
-          <div className="flex-1 flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-
-      </div>
-    );
-  }
+  // Always render; show overlays on dynamic regions
 
   return (
 
@@ -605,7 +597,7 @@ const getAttendanceForDate = (employeeId, date) => {
 
           {/* Attendance Sheet */}
           <div className="bg-white rounded-lg shadow relative" style={{ maxWidth: '100%', overflow: 'hidden' }}>
-            {dataLoading && (
+            {(loading || dataLoading) && (
               <div className="absolute inset-0 bg-white/70 backdrop-blur-sm z-30 flex items-center justify-center">
                 <div className="flex items-center gap-3 bg-white px-6 py-3 rounded-lg shadow-lg">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>

@@ -1309,9 +1309,9 @@ export default function AdminDashboard() {
                 </button>
               </div>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[360px] overflow-y-auto">
               <table className="w-full text-left text-[11px] sm:text-xs lg:text-[11px] xl:text-sm">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr className="text-[11px] sm:text-xs lg:text-[11px] xl:text-xs text-white bg-blue-500">
                     <th className="py-2 lg:py-1.5 px-2">Employee</th>
                     <th className="py-2 lg:py-1.5 hidden lg:table-cell">Designation</th>
@@ -1329,7 +1329,7 @@ export default function AdminDashboard() {
                     </tr>
                   ) : (
                   attendanceSample.map((row, idx) => (
-                    <tr key={row.id} className={`border-t border-gray-200 ${idx % 2 === 1 ? 'bg-blue-50' : 'bg-white'}`}>
+                    <tr key={row.id} className={`border-t border-gray-200 ${idx % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                       <td className="py-2 sm:py-3 lg:py-2">
                         <div className="flex items-center gap-3">
                           {/* <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-semibold text-gray-700">

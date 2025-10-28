@@ -210,9 +210,9 @@ export default function TaskMangement() {
             {tasks.length === 0 ? (
               <p className="text-gray-600">No tasks found.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
                 <table className="min-w-full">
-                  <thead className="bg-gray-100">
+                  <thead className="bg-gray-100 sticky top-0 z-10">
                     <tr>
                       <th className="text-left text-sm font-semibold text-gray-700 px-4 py-2">Title</th>
                       <th className="text-left text-sm font-semibold text-gray-700 px-4 py-2">Assignee</th>

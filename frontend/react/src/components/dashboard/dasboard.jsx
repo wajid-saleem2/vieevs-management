@@ -427,7 +427,7 @@ export default function Dashboard() {
                         </thead>
                         <tbody className="text-[13px] ">
                           {rows.map((r, idx) => (
-                            <tr key={r.id} className={` ${[1,3,5,7].includes(idx) ? 'bg-[#0077ff]/5' : ''}`}>
+                            <tr key={r.id} className={`${idx % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                               <td className="px-4 py-[14px]">
                                 <div className="flex items-center gap-2 text-gray-800 font-medium">
                                   <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-gray-600">

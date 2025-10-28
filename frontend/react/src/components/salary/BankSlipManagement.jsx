@@ -236,16 +236,7 @@ export default function BankSlipManagement() {
   // Server-side results are already filtered; keep alias
   const filteredSlips = bankSlips;
 
-  if (loading) {
-    return (
-      <div className="flex-1 flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading bank slips...</p>
-        </div>
-      </div>
-    );
-  }
+  // Always render; use overlays for dynamic areas
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
@@ -348,10 +339,18 @@ export default function BankSlipManagement() {
       </div>
 
       {/* Bank Slips Table */}
-      <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="bg-white rounded-lg shadow-lg overflow-hidden relative">
+        {(loading || isFetching) && (
+          <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center">
+            <div className="flex items-center gap-3 bg-white px-5 py-3 rounded shadow">
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+              <span className="text-gray-700 text-sm">Loading bank slips...</span>
+            </div>
+          </div>
+        )}
+        <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-[#0077ff]">
+            <thead className="bg-[#0077ff] sticky top-0 z-10">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">S.No</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Employee ID</th>

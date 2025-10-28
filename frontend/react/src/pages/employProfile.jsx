@@ -48,15 +48,7 @@ const ViewProfile = () => {
 
 
 
-  if (loading) {
-    return (
-
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-lg text-gray-600">Loading profile...</p>
-          </div>
-
-    );
-  }
+  // Always render; show an overlay on the profile card while loading
 
   if (error) {
     const isHROrAdmin = currentUser?.role === 'HR' || currentUser?.is_superuser;
@@ -113,7 +105,15 @@ const ViewProfile = () => {
             </h1>
           </div>
 
-          <div className="bg-white rounded-2xl shadow overflow-hidden">
+          <div className="bg-white rounded-2xl shadow overflow-hidden relative">
+            {loading && (
+              <div className="absolute inset-0 bg-white/70 backdrop-blur-sm z-10 flex items-center justify-center">
+                <div className="flex items-center gap-3 bg-white px-6 py-3 rounded-lg shadow">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                  <span className="text-gray-700 text-sm">Loading profile...</span>
+                </div>
+              </div>
+            )}
             {/* Profile Header */}
             <div className="p-8 border-b">
               <div className="flex items-start gap-6">

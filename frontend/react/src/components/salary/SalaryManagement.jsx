@@ -279,69 +279,7 @@ export default function SalaryManagement() {
   const startItem = (currentPage - 1) * pageSize + (totalCount > 0 ? 1 : 0);
   const endItem = Math.min(currentPage * pageSize, totalCount);
 
-  if (loading) {
-    return (
-      <div className="flex-1 flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading salary data...</p>
-        </div>
-        {/* Pagination controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-white">
-          {/* <div className="text-sm text-gray-700">
-            Showing <span className="font-medium">{startItem}</span> to <span className="font-medium">{endItem}</span> of <span className="font-medium">{totalCount}</span> results
-          </div> */}
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-700">Rows per page:</label>
-            <select
-              value={pageSize}
-              onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
-              className="px-2 py-1 border border-gray-300 rounded-md text-sm"
-            >
-              {[10, 25, 50, 100].map(size => (
-                <option key={size} value={size}>{size}</option>
-              ))}
-            </select>
-            <div className="flex items-center gap-1 ml-2">
-              <button
-                onClick={() => setCurrentPage(1)}
-                disabled={!canPrev}
-                className="px-2 py-1 border rounded disabled:opacity-50"
-                title="First"
-              >
-                «
-              </button>
-              <button
-                onClick={() => canPrev && setCurrentPage(currentPage - 1)}
-                disabled={!canPrev}
-                className="px-2 py-1 border rounded disabled:opacity-50"
-                title="Previous"
-              >
-                ‹
-              </button>
-              <span className="px-2 text-sm">Page {currentPage} of {totalPages}</span>
-              <button
-                onClick={() => canNext && setCurrentPage(currentPage + 1)}
-                disabled={!canNext}
-                className="px-2 py-1 border rounded disabled:opacity-50"
-                title="Next"
-              >
-                ›
-              </button>
-              <button
-                onClick={() => setCurrentPage(totalPages)}
-                disabled={!canNext}
-                className="px-2 py-1 border rounded disabled:opacity-50"
-                title="Last"
-              >
-                »
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // Render page always; use overlays/skeletons for dynamic areas
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
@@ -469,10 +407,18 @@ export default function SalaryManagement() {
       </div>
 
       {/* Salary Table */}
-      <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="bg-white rounded-lg shadow-lg overflow-hidden relative">
+        {(loading || isFetching) && (
+          <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center">
+            <div className="flex items-center gap-3 bg-white px-5 py-3 rounded shadow">
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+              <span className="text-gray-700 text-sm">Loading salary data...</span>
+            </div>
+          </div>
+        )}
+        <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
           <table className="w-full">
-            <thead className="bg-[#0075f9] text-white">
+            <thead className="bg-[#0075f9] text-white sticky top-0 z-10">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-semibold">EMP ID</th>
                 <th className="px-4 py-3 text-left text-sm font-semibold">Employee Name</th>

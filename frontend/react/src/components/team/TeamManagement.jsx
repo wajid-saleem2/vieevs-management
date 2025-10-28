@@ -311,15 +311,7 @@ export default function TeamManagement() {
     team.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  if (loading) {
-    return (
-
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-lg text-gray-600">Loading teams...</p>
-          </div>
-
-    );
-  }
+  // Always render; use overlays for dynamic areas
 
   return (
 
@@ -358,11 +350,19 @@ export default function TeamManagement() {
           </div>
 
           {/* Teams Table */}
-          <div className="bg-white rounded-lg shadow overflow-hidden">
+          <div className="bg-white rounded-lg shadow overflow-hidden relative">
+            {loading && (
+              <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center">
+                <div className="flex items-center gap-3 bg-white px-5 py-3 rounded shadow">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                  <span className="text-gray-700 text-sm">Loading teams...</span>
+                </div>
+              </div>
+            )}
             <div className="max-h-[65vh] overflow-y-auto">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-[#0077FF] text-white">
+                  <thead className="bg-[#0077FF] text-white sticky top-0 z-10">
                     <tr>
                       <th className="px-6 py-3 text-left text-sm font-semibold">Team</th>
                       <th className="px-6 py-3 text-left text-sm font-semibold">Members</th>
@@ -372,7 +372,7 @@ export default function TeamManagement() {
                   </thead>
                   <tbody className="divide-y divide-gray-200">
                     {filteredTeams.map((team, index) => (
-                      <tr key={team.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-blue-100'}`}>
+                      <tr key={team.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                         <td className="px-6 py-4 text-sm text-gray-900 font-medium">{team.name}</td>
                         <td className="px-6 py-4 text-sm text-gray-700">{team.member_count} member{team.member_count !== 1 ? 's' : ''}</td>
                         <td className="px-6 py-4">
