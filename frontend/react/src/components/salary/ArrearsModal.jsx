@@ -35,7 +35,7 @@ export default function ArrearsModal({ isOpen, onClose, onSuccess }) {
     setLoading(true);
 
     try {
-      await API.createArrears(formData);
+      const created = await API.createArrears(formData);
       
       Swal.fire({
         toast: true,
@@ -46,7 +46,9 @@ export default function ArrearsModal({ isOpen, onClose, onSuccess }) {
         timer: 2000,
       });
 
-      onSuccess();
+      if (onSuccess) {
+        onSuccess(created);
+      }
       handleClose();
     } catch (error) {
       Swal.fire({
@@ -81,7 +83,7 @@ export default function ArrearsModal({ isOpen, onClose, onSuccess }) {
             <div>
               <h2 className="text-2xl font-bold flex items-center gap-2">
  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
-                <Plus className="w-5 h-5" /></span>                Add Arrears
+                <Plus className="w-5 h-5" /></span>Add Arrears
               </h2>
               <p className="text-green-100 mt-1">Add salary arrears for an employee</p>
             </div>
