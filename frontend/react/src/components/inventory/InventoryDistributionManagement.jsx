@@ -6,6 +6,7 @@ import {
   RefreshCw,
   Calendar,
   Trash2,
+  Pencil,
   X,
 } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -49,6 +50,8 @@ export default function InventoryDistributionManagement() {
   const [inventoryOptions, setInventoryOptions] = useState(() => createEmptyInventoryOptions());
   const [inventoryLoading, setInventoryLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingDistribution, setEditingDistribution] = useState(null);
+  const isEditing = Boolean(editingDistribution);
 
   useEffect(() => {
     const currentUser = API.getCurrentUser();
@@ -191,16 +194,43 @@ export default function InventoryDistributionManagement() {
     setSelectedEmployee('');
     setInventoryDate(new Date().toISOString().slice(0, 10));
     setNotes('');
-  };
-
-  const handleOpenModal = () => {
-    resetForm();
-    setIsModalOpen(true);
+    setEmployeeSearch('');
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
+    setEditingDistribution(null);
+    setIsModalOpen(false);
     resetForm();
+  };
+
+  const openCreateModal = () => {
+    setEditingDistribution(null);
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  const mapDistributionToAllocation = (distribution) => {
+    const next = createInitialAllocations();
+    CATEGORY_CONFIG.forEach(({ key, quantityField }) => {
+      const quantityValue = Number(distribution[quantityField] ?? 0);
+      next[key] = {
+        itemId: distribution[key] ? String(distribution[key]) : '',
+        quantity: Number.isNaN(quantityValue) ? 0 : quantityValue,
+      };
+    });
+    return next;
+  };
+
+  const openEditModal = (distribution) => {
+    setEditingDistribution(distribution);
+    setSelectedEmployee(distribution.employee ? String(distribution.employee) : '');
+    setInventoryDate(distribution.inventory_date || new Date().toISOString().slice(0, 10));
+    setNotes(distribution.notes || '');
+    setAllocation(mapDistributionToAllocation(distribution));
+    setEmployeeSearch('');
+    fetchInventoryOptions();
+    setIsModalOpen(true);
   };
 
   const handleSubmit = async (event) => {
@@ -255,24 +285,30 @@ export default function InventoryDistributionManagement() {
 
     setIsSubmitting(true);
     try {
-      await API.createInventoryDistribution(payload);
+      if (isEditing) {
+        await API.updateInventoryDistribution(editingDistribution.id, payload);
+      } else {
+        await API.createInventoryDistribution(payload);
+      }
       Swal.fire({
         toast: true,
         icon: 'success',
         position: 'top-end',
-        title: 'Allocation recorded',
+        title: isEditing ? 'Allocation updated' : 'Allocation recorded',
         timer: 2000,
         showConfirmButton: false,
       });
       handleCloseModal();
-      setFilters(prev => ({ ...prev, page: 1 }));
+      if (!isEditing) {
+        setFilters(prev => ({ ...prev, page: 1 }));
+      }
       fetchDistributions();
       fetchInventoryOptions();
     } catch (error) {
       Swal.fire({
         icon: 'error',
         title: 'Save failed',
-        text: error.message || 'Unable to create allocation',
+        text: error.message || (isEditing ? 'Unable to update allocation' : 'Unable to create allocation'),
       });
     } finally {
       setIsSubmitting(false);
@@ -363,7 +399,7 @@ export default function InventoryDistributionManagement() {
             </div>
             <button
               type="button"
-              onClick={handleOpenModal}
+              onClick={openCreateModal}
               className="inline-flex items-center gap-2 rounded-lg bg-[#0077ff] hover:bg-[#0066d6] text-white px-5 py-2 transition"
             >
               <Plus className="w-4 h-4" />
@@ -441,13 +477,22 @@ export default function InventoryDistributionManagement() {
                       })}
                       <td className="px-6 py-3 text-sm text-gray-500 max-w-xs whitespace-pre-wrap">{item.notes || '—'}</td>
                       <td className="px-6 py-3 text-sm text-right">
-                        <button
-                          onClick={() => handleDelete(item)}
-                          className="p-2 rounded-full text-red-600 hover:bg-red-50"
-                          title="Delete allocation"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => openEditModal(item)}
+                            className="p-2 rounded-full text-blue-600 hover:bg-blue-50"
+                            title="Edit allocation"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(item)}
+                            className="p-2 rounded-full text-red-600 hover:bg-red-50"
+                            title="Delete allocation"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -527,7 +572,7 @@ export default function InventoryDistributionManagement() {
           <div className="w-full max-w-5xl bg-white rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex items-start justify-between gap-4 px-6 py-5 border-b bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
               <div>
-                <h2 className="text-2xl font-semibold">New Inventory Allocation</h2>
+                <h2 className="text-2xl font-semibold">{isEditing ? 'Edit Inventory Allocation' : 'New Inventory Allocation'}</h2>
                 <p className="text-sm text-blue-100 mt-1">Select the employee and assign available stock items in one go.</p>
               </div>
               <button
@@ -664,7 +709,7 @@ export default function InventoryDistributionManagement() {
                     className="w-full sm:w-auto px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 flex items-center justify-center gap-2 disabled:opacity-60"
                   >
                     <Plus className="w-4 h-4" />
-                    {isSubmitting ? 'Saving...' : 'Record Allocation'}
+                    {isSubmitting ? 'Saving...' : isEditing ? 'Update Allocation' : 'Record Allocation'}
                   </button>
                 </div>
               </div>

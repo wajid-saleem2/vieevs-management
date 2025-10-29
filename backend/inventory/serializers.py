@@ -253,6 +253,7 @@ class InventoryDistributionSerializer(serializers.ModelSerializer):
         instance = InventoryDistribution(**values)
         if base.pk:
             instance.pk = base.pk
+            instance._state.adding = False
 
         # Zero quantities should clear selections to avoid stale links
         for item_field, quantity_field, _ in InventoryDistribution.CATEGORY_CONFIG:
@@ -267,7 +268,7 @@ class InventoryDistributionSerializer(serializers.ModelSerializer):
 
         try:
             instance.full_clean()
-        except ValidationError as exc:
+        except DjangoValidationError as exc:
             raise serializers.ValidationError(exc.message_dict)
 
         # propagate possibly cleared fields back to attrs
