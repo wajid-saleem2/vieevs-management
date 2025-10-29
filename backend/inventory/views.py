@@ -34,7 +34,7 @@ class BaseInventoryViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = InventoryPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    ordering_fields = ["model", "serial_no", "quantity", "created_at"]
+    ordering_fields = ["model", "serial_no", "quantity", "in_use", "remaining", "created_at"]
     ordering = ["model"]
     search_fields = ["model", "serial_no", "description"]
 
@@ -67,7 +67,7 @@ class MouseViewSet(BaseInventoryViewSet):
 class OtherInventoryViewSet(BaseInventoryViewSet):
     queryset = OtherInventory.objects.all()
     serializer_class = OtherInventorySerializer
-    ordering_fields = ["name", "serial_no", "quantity", "created_at"]
+    ordering_fields = ["name", "serial_no", "quantity", "in_use", "remaining", "created_at"]
     ordering = ["name"]
     search_fields = ["name", "serial_no", "description"]
 

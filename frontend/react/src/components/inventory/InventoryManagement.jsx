@@ -12,6 +12,20 @@ import {
 import Swal from 'sweetalert2';
 import API from '../../api.config';
 
+const COMMON_QUANTITY_COLUMNS = [
+  { key: 'serial_no', label: 'Serial No.' },
+  { key: 'quantity', label: 'Total Qty', className: 'text-right' },
+  { key: 'in_use', label: 'In Use', className: 'text-right' },
+  { key: 'remaining', label: 'Remaining', className: 'text-right text-emerald-600' },
+];
+
+const COMMON_INVENTORY_FIELDS = [
+  { name: 'serial_no', label: 'Serial Number', type: 'text', placeholder: 'Optional' },
+  { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
+  { name: 'in_use', label: 'In Use', type: 'number', min: 0 },
+  { name: 'description', label: 'Description', type: 'textarea' },
+];
+
 const CATEGORY_CONFIG = {
   cpu: {
     label: 'CPU',
@@ -20,16 +34,13 @@ const CATEGORY_CONFIG = {
       { key: 'model', label: 'Model' },
       { key: 'ram', label: 'RAM' },
       { key: 'rom', label: 'ROM' },
-      { key: 'serial_no', label: 'Serial No.' },
-      { key: 'quantity', label: 'Qty', className: 'text-right' },
+      ...COMMON_QUANTITY_COLUMNS,
     ],
     fields: [
       { name: 'model', label: 'Model', type: 'text', required: true },
       { name: 'ram', label: 'RAM', type: 'text', required: true },
       { name: 'rom', label: 'ROM', type: 'text', required: true },
-      { name: 'serial_no', label: 'Serial Number', type: 'text', required: true },
-      { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      ...COMMON_INVENTORY_FIELDS,
     ],
   },
   laptop: {
@@ -39,16 +50,13 @@ const CATEGORY_CONFIG = {
       { key: 'model', label: 'Model' },
       { key: 'ram', label: 'RAM' },
       { key: 'rom', label: 'ROM' },
-      { key: 'serial_no', label: 'Serial No.' },
-      { key: 'quantity', label: 'Qty', className: 'text-right' },
+      ...COMMON_QUANTITY_COLUMNS,
     ],
     fields: [
       { name: 'model', label: 'Model', type: 'text', required: true },
       { name: 'ram', label: 'RAM', type: 'text', required: true },
       { name: 'rom', label: 'ROM', type: 'text', required: true },
-      { name: 'serial_no', label: 'Serial Number', type: 'text', required: true },
-      { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      ...COMMON_INVENTORY_FIELDS,
     ],
   },
   lcd: {
@@ -56,14 +64,11 @@ const CATEGORY_CONFIG = {
     description: 'Monitor inventory and availability',
     columns: [
       { key: 'model', label: 'Model' },
-      { key: 'serial_no', label: 'Serial No.' },
-      { key: 'quantity', label: 'Qty', className: 'text-right' },
+      ...COMMON_QUANTITY_COLUMNS,
     ],
     fields: [
       { name: 'model', label: 'Model', type: 'text', required: true },
-      { name: 'serial_no', label: 'Serial Number', type: 'text', required: true },
-      { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      ...COMMON_INVENTORY_FIELDS,
     ],
   },
   keyboard: {
@@ -71,14 +76,11 @@ const CATEGORY_CONFIG = {
     description: 'Track keyboard peripherals',
     columns: [
       { key: 'model', label: 'Model' },
-      { key: 'serial_no', label: 'Serial No.' },
-      { key: 'quantity', label: 'Qty', className: 'text-right' },
+      ...COMMON_QUANTITY_COLUMNS,
     ],
     fields: [
       { name: 'model', label: 'Model', type: 'text', required: true },
-      { name: 'serial_no', label: 'Serial Number', type: 'text', required: true },
-      { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      ...COMMON_INVENTORY_FIELDS,
     ],
   },
   mouse: {
@@ -86,14 +88,11 @@ const CATEGORY_CONFIG = {
     description: 'Track mouse peripherals',
     columns: [
       { key: 'model', label: 'Model' },
-      { key: 'serial_no', label: 'Serial No.' },
-      { key: 'quantity', label: 'Qty', className: 'text-right' },
+      ...COMMON_QUANTITY_COLUMNS,
     ],
     fields: [
       { name: 'model', label: 'Model', type: 'text', required: true },
-      { name: 'serial_no', label: 'Serial Number', type: 'text', required: true },
-      { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      ...COMMON_INVENTORY_FIELDS,
     ],
   },
   other: {
@@ -101,14 +100,11 @@ const CATEGORY_CONFIG = {
     description: 'Track miscellaneous inventory items',
     columns: [
       { key: 'name', label: 'Name' },
-      { key: 'serial_no', label: 'Serial No.' },
-      { key: 'quantity', label: 'Qty', className: 'text-right' },
+      ...COMMON_QUANTITY_COLUMNS,
     ],
     fields: [
       { name: 'name', label: 'Name', type: 'text', required: true },
-      { name: 'serial_no', label: 'Serial Number', type: 'text', required: true },
-      { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      ...COMMON_INVENTORY_FIELDS,
     ],
   },
   cable: {
@@ -116,14 +112,11 @@ const CATEGORY_CONFIG = {
     description: 'Track power and data cables',
     columns: [
       { key: 'model', label: 'Model' },
-      { key: 'serial_no', label: 'Serial No.' },
-      { key: 'quantity', label: 'Qty', className: 'text-right' },
+      ...COMMON_QUANTITY_COLUMNS,
     ],
     fields: [
       { name: 'model', label: 'Model', type: 'text', required: true },
-      { name: 'serial_no', label: 'Serial Number', type: 'text', required: true },
-      { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      ...COMMON_INVENTORY_FIELDS,
     ],
   },
   headset: {
@@ -131,14 +124,11 @@ const CATEGORY_CONFIG = {
     description: 'Track headsets and audio equipment',
     columns: [
       { key: 'model', label: 'Model' },
-      { key: 'serial_no', label: 'Serial No.' },
-      { key: 'quantity', label: 'Qty', className: 'text-right' },
+      ...COMMON_QUANTITY_COLUMNS,
     ],
     fields: [
       { name: 'model', label: 'Model', type: 'text', required: true },
-      { name: 'serial_no', label: 'Serial Number', type: 'text', required: true },
-      { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0 },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      ...COMMON_INVENTORY_FIELDS,
     ],
   },
 };
@@ -148,10 +138,35 @@ const CATEGORY_ORDER = Object.keys(CATEGORY_CONFIG);
 function getInitialFormState(category) {
   const fields = CATEGORY_CONFIG[category]?.fields || [];
   return fields.reduce((acc, field) => {
-    acc[field.name] = '';
-    if (field.type === 'number') acc[field.name] = 0;
+    if (field.type === 'number') {
+      const base = field.min ?? 0;
+      acc[field.name] = base;
+    } else {
+      acc[field.name] = '';
+    }
     return acc;
   }, {});
+}
+
+function normalizeFormData(category, data = {}) {
+  const source = data || {};
+  const fields = CATEGORY_CONFIG[category]?.fields || [];
+  return fields.reduce((acc, field) => {
+    const value = source[field.name];
+    if (field.type === 'number') {
+      let numeric = Number(value);
+      if (!Number.isFinite(numeric)) {
+        numeric = field.min ?? 0;
+      }
+      if (field.min !== undefined) {
+        numeric = Math.max(field.min, numeric);
+      }
+      acc[field.name] = numeric;
+    } else {
+      acc[field.name] = value ?? '';
+    }
+    return acc;
+  }, getInitialFormState(category));
 }
 
 function InventoryFormModal({
@@ -163,16 +178,27 @@ function InventoryFormModal({
   onSubmit,
 }) {
   const fields = CATEGORY_CONFIG[category]?.fields || [];
-  const [formData, setFormData] = useState(() => initialData || getInitialFormState(category));
+  const [formData, setFormData] = useState(() => normalizeFormData(category, initialData));
 
   useEffect(() => {
-    setFormData(initialData || getInitialFormState(category));
+    setFormData(normalizeFormData(category, initialData));
   }, [category, initialData]);
 
   if (!isOpen) return null;
 
-  const handleChange = (name, value) => {
-    setFormData(prev => ({ ...prev, [name]: value }));
+  const handleChange = (field, rawValue) => {
+    if (field.type === 'number') {
+      let numeric = Number(rawValue);
+      if (!Number.isFinite(numeric)) {
+        numeric = field.min ?? 0;
+      }
+      if (field.min !== undefined) {
+        numeric = Math.max(field.min, numeric);
+      }
+      setFormData(prev => ({ ...prev, [field.name]: numeric }));
+    } else {
+      setFormData(prev => ({ ...prev, [field.name]: rawValue ?? '' }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -183,6 +209,14 @@ function InventoryFormModal({
         payload[field.name] = Number(payload[field.name]);
       }
     });
+    if (payload.in_use > payload.quantity) {
+      await Swal.fire({
+        icon: 'warning',
+        title: 'Invalid quantity',
+        text: 'In use quantity cannot exceed total quantity.',
+      });
+      return;
+    }
     await onSubmit(payload);
   };
 
@@ -207,15 +241,16 @@ function InventoryFormModal({
                   className="w-full rounded-lg border border-gray-300 px-3 py-2  focus:outline-none focus:ring-2 focus:ring-blue-500"
                   rows={3}
                   value={formData[field.name] ?? ''}
-                  onChange={(e) => handleChange(field.name, e.target.value)}
+                  onChange={(e) => handleChange(field, e.target.value)}
                 />
               ) : (
                 <input
                   type={field.type}
                   min={field.min}
+                  placeholder={field.placeholder}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={formData[field.name] ?? (field.type === 'number' ? 0 : '')}
-                  onChange={(e) => handleChange(field.name, field.type === 'number' ? e.target.valueAsNumber || 0 : e.target.value)}
+                  value={field.type === 'number' ? formData[field.name] : (formData[field.name] ?? '')}
+                  onChange={(e) => handleChange(field, field.type === 'number' ? e.target.valueAsNumber : e.target.value)}
                   required={field.required}
                 />
               )}
@@ -272,6 +307,10 @@ function InventoryDetailModal({ category, item, onClose }) {
                 <p className="mt-1 text-gray-800 font-medium">{item[field.name] ?? '—'}</p>
               </div>
             ))}
+            <div className="bg-gray-50 rounded-lg p-4">
+              <p className="text-xs uppercase text-gray-500 font-semibold">Remaining</p>
+              <p className="mt-1 text-emerald-600 font-semibold">{item.remaining ?? '—'}</p>
+            </div>
             <div className="bg-gray-50 rounded-lg p-4 sm:col-span-2">
               <p className="text-xs uppercase text-gray-500 font-semibold">Description</p>
               <p className="mt-1 text-gray-700 whitespace-pre-wrap">{item.description || 'No description provided.'}</p>
@@ -326,7 +365,8 @@ export default function InventoryManagement() {
   }, [navigate]);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    const trimmed = searchTerm.trim();
+    const t = setTimeout(() => setDebouncedSearch(trimmed), 300);
     return () => clearTimeout(t);
   }, [searchTerm]);
 
@@ -568,15 +608,21 @@ export default function InventoryManagement() {
                   items.map((item, index) => (
                     <tr key={item.id} className="hover:bg-gray-50 transition">
                       <td className="px-6 py-3 text-sm text-gray-500">{startIndex + index}</td>
-                      {config.columns.map(col => (
-                        <td key={col.key} className={`px-6 py-3 text-sm text-gray-700 ${col.className || ''}`}>
-                          {col.key === 'quantity' ? (
-                            <span className="font-semibold text-gray-900">{item[col.key]}</span>
-                          ) : (
-                            item[col.key] ?? '—'
-                          )}
-                        </td>
-                      ))}
+                      {config.columns.map(col => {
+                        const value = item[col.key];
+                        const isNumericColumn = ['quantity', 'in_use', 'remaining'].includes(col.key);
+                        const displayValue = value ?? '—';
+                        const numericClass = col.key === 'remaining' ? 'text-emerald-600 font-semibold' : 'text-gray-900 font-semibold';
+                        return (
+                          <td key={col.key} className={`px-6 py-3 text-sm text-gray-700 ${col.className || ''}`}>
+                            {isNumericColumn ? (
+                              <span className={numericClass}>{displayValue}</span>
+                            ) : (
+                              displayValue
+                            )}
+                          </td>
+                        );
+                      })}
                       <td className="px-6 py-3 text-right text-sm">
                         <div className="inline-flex items-center gap-2">
                           <button
@@ -610,9 +656,16 @@ export default function InventoryManagement() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t bg-gray-50">
-            <div className="text-sm text-gray-700">
-              Showing <span className="font-medium">{totalCount > 0 ? startIndex : 0}</span> to{' '}
-              <span className="font-medium">{endIndex}</span> of <span className="font-medium">{totalCount}</span> items
+            <div className="text-sm text-gray-700 space-y-1">
+              <p>
+                Showing <span className="font-medium">{totalCount > 0 ? startIndex : 0}</span> to{' '}
+                <span className="font-medium">{endIndex}</span> of <span className="font-medium">{totalCount}</span> items
+              </p>
+              <p>
+                Page totals — <span className="font-semibold">Qty:</span> {items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)}
+                {' • '}<span className="font-semibold">In Use:</span> {items.reduce((sum, item) => sum + (Number(item.in_use) || 0), 0)}
+                {' • '}<span className="font-semibold text-emerald-600">Remaining:</span> {items.reduce((sum, item) => sum + (Number(item.remaining) || 0), 0)}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <label className="text-sm text-gray-700">Rows per page:</label>
