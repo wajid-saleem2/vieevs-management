@@ -47,6 +47,22 @@ export default function ProjectManagement() {
     'Cancelled': 'bg-red-100 text-red-700 rounded-md'
   };
 
+
+
+ useEffect(() => {
+    const currentUser = API.getCurrentUser();
+    setUser(currentUser);
+    if (!currentUser || (currentUser.role !== 'HR' && currentUser.role_display !== 'Administrator' && !currentUser.is_superuser)) 
+      {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Access Restricted',
+        text: 'Inventory management is limited to HR/Admin users.',
+      }).then(() => navigate('/dashboard'));
+    }
+  }, [navigate]);
+
+
   useEffect(() => {
     const userData = API.getCurrentUser();
     setUser(userData);

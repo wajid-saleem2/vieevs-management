@@ -359,7 +359,8 @@ export default function InventoryManagement() {
   useEffect(() => {
     const currentUser = API.getCurrentUser();
     setUser(currentUser);
-    if (!currentUser || (currentUser.role !== 'HR' && currentUser.role !== 'ADMIN' && !currentUser.is_superuser)) {
+    if (!currentUser || (currentUser.role !== 'HR' && currentUser.role_display !== 'Administrator' && !currentUser.is_superuser)) 
+      {
       Swal.fire({
         icon: 'warning',
         title: 'Access Restricted',
@@ -504,7 +505,7 @@ export default function InventoryManagement() {
   const endIndex = Math.min(currentPage * pageSize, totalCount);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
+    <div className=" pt-6">
       <div className="max-w-7xl mx-auto">
         <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
           <div>
