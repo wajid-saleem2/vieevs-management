@@ -10,7 +10,7 @@ class API {
   // In-flight request de-duplication and simple GET cache
   static inFlight = new Map(); // key -> Promise
   static cache = new Map(); // key -> { t: timestampMs, data }
-  static CACHE_TTL_MS = 15000; // 15s default TTL for GETs
+  static CACHE_TTL_MS = 1500; // 15s default TTL for GETs
   // Get auth token from localStorage
   static getToken() {
     return localStorage.getItem('access_token');

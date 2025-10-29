@@ -151,8 +151,14 @@ export default function AttendanceSheet({ manualEntry = false }) {
     setDataLoading(true);
     try {
       // Get all attendance records (the new API returns all records)
-      const attendances = await API.getAttendances();
-      setAttendanceData(attendances || []);
+      const attendances = await API.getAttendances({ _ts: Date.now() });
+      const list = Array.isArray(attendances?.results)
+        ? attendances.results
+        : Array.isArray(attendances)
+          ? attendances
+          : [];
+      // Always spread to ensure a new array reference for React state updates
+      setAttendanceData([...list]);
     } catch (error) {
       console.error('Failed to fetch attendance data:', error);
     } finally {
@@ -390,15 +396,45 @@ export default function AttendanceSheet({ manualEntry = false }) {
     try {
       if (editingRecordId) {
         // Update existing record
-        await API.updateAttendance(editingRecordId, payload);
+        const updated = await API.updateAttendance(editingRecordId, payload);
         Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Attendance updated', showConfirmButton: false, timer: 1500 });
+        // Optimistic local update to reflect change immediately
+        setAttendanceData(prev => prev.map(att => {
+          if (att.id === editingRecordId) {
+            return {
+              ...att,
+              ...(updated || {}),
+              employee: updated?.employee ?? att.employee,
+              date: updated?.date ?? payload.date,
+              attendance_type: updated?.attendance_type ?? payload.attendance_type,
+              check_in_time: Object.prototype.hasOwnProperty.call(updated || {}, 'check_in_time') ? updated.check_in_time : payload.check_in_time,
+              check_out_time: Object.prototype.hasOwnProperty.call(updated || {}, 'check_out_time') ? updated.check_out_time : payload.check_out_time,
+              notes: Object.prototype.hasOwnProperty.call(updated || {}, 'notes') ? updated.notes : payload.notes,
+            };
+          }
+          return att;
+        }));
       } else {
         // Create new record
-        await API.createAttendance(payload);
+        const created = await API.createAttendance(payload);
         Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Attendance created', showConfirmButton: false, timer: 1500 });
+        // Optimistic local insert (replace any existing same employee/date record)
+        setAttendanceData(prev => {
+          const empId = payload.employee;
+          const dateStr = payload.date;
+          const filtered = prev.filter(att => {
+            const attEmp = att.employee?.id || att.employee || att.employee_id;
+            return !(attEmp === empId && att.date === dateStr);
+          });
+          const newRec = created || {
+            id: `temp_${Math.random().toString(36).slice(2)}`,
+            ...payload,
+          };
+          return [...filtered, newRec];
+        });
       }
 
-      // Refresh data
+      // Refresh data from server (cache-busted) to confirm state
       await fetchAttendanceData(selectedYear, selectedMonth);
       setShowEditModal(false);
     } catch (err) {
