@@ -190,7 +190,7 @@ function InventoryFormModal({
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-4">
       <div className="w-full max-w-2xl bg-white rounded-xl shadow-2xl overflow-hidden">
         <div className="px-6 py-4 border-b">
-          <h2 className="text-xl font-semibold text-gray-800">
+          <h2 className="text-xl font-semibold text-gray-800 bg-amber-700">
             {mode === 'create' ? `Add ${CATEGORY_CONFIG[category].label}` : `Edit ${CATEGORY_CONFIG[category].label}`}
           </h2>
           <p className="text-sm text-gray-500 mt-1">{CATEGORY_CONFIG[category].description}</p>
@@ -204,7 +204,7 @@ function InventoryFormModal({
               </label>
               {field.type === 'textarea' ? (
                 <textarea
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2  focus:outline-none focus:ring-2 focus:ring-blue-500"
                   rows={3}
                   value={formData[field.name] ?? ''}
                   onChange={(e) => handleChange(field.name, e.target.value)}
@@ -456,8 +456,8 @@ export default function InventoryManagement() {
     fetchItems(true);
   };
 
-  const startItem = totalCount > 0 ? (currentPage - 1) * pageSize + 1 : 0;
-  const endItem = Math.min(currentPage * pageSize, totalCount);
+  const startIndex = totalCount > 0 ? (currentPage - 1) * pageSize + 1 : 0;
+  const endIndex = Math.min(currentPage * pageSize, totalCount);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
@@ -524,31 +524,31 @@ export default function InventoryManagement() {
         </section>
 
         <section className="bg-white rounded-xl shadow-lg overflow-hidden">
-          <div className="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-[#f4c24f] text-white">
             <div>
-              <h2 className="text-xl font-semibold text-gray-800">{config.label} Inventory</h2>
-              <p className="text-sm text-gray-500">{config.description}</p>
+              <h2 className="text-xl font-semibold text-white">{config.label} Inventory</h2>
+              <p className="text-sm text-white">{config.description}</p>
             </div>
-            <div className="text-sm text-gray-500">
-              Showing <span className="font-semibold text-gray-700">{startItem}</span> - <span className="font-semibold text-gray-700">{endItem}</span> of{' '}
-              <span className="font-semibold text-gray-700">{totalCount}</span>
+            <div className="text-sm text-white">
+              Showing <span className="font-semibold text-white">{totalCount > 0 ? startIndex : 0}</span> - <span className="font-semibold text-white">{endIndex}</span> of{' '}
+              <span className="font-semibold text-white">{totalCount}</span>
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+              <thead className="bg-[#0077ff] ">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-white">#</th>
                   {config.columns.map(col => (
                     <th
                       key={col.key}
-                      className={`px-6 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500 ${col.className || 'text-left'}`}
+                      className={`px-6 py-3 text-xs font-semibold uppercase tracking-wider text-white ${col.className || 'text-left'}`}
                     >
                       {col.label}
                     </th>
                   ))}
-                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-white">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -567,7 +567,7 @@ export default function InventoryManagement() {
                 ) : (
                   items.map((item, index) => (
                     <tr key={item.id} className="hover:bg-gray-50 transition">
-                      <td className="px-6 py-3 text-sm text-gray-500">{startItem + index}</td>
+                      <td className="px-6 py-3 text-sm text-gray-500">{startIndex + index}</td>
                       {config.columns.map(col => (
                         <td key={col.key} className={`px-6 py-3 text-sm text-gray-700 ${col.className || ''}`}>
                           {col.key === 'quantity' ? (
@@ -609,55 +609,57 @@ export default function InventoryManagement() {
             </table>
           </div>
 
-          <div className="px-6 py-4 bg-gray-50 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <span>Rows per page:</span>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t bg-gray-50">
+            <div className="text-sm text-gray-700">
+              Showing <span className="font-medium">{totalCount > 0 ? startIndex : 0}</span> to{' '}
+              <span className="font-medium">{endIndex}</span> of <span className="font-medium">{totalCount}</span> items
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-gray-700">Rows per page:</label>
               <select
                 value={pageSize}
                 onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
-                className="px-2 py-1 border border-gray-300 rounded-md text-sm"
+                className="px-2 py-1 border border-gray-300 rounded-md text-sm text-white bg-[#0075f9]"
               >
                 {[10, 25, 50, 100].map(size => (
-                  <option key={size} value={size}>{size}</option>
+                  <option className="text-gray-700 bg-white" key={size} value={size}>{size}</option>
                 ))}
               </select>
-            </div>
-            <div className="flex items-center gap-1 text-sm text-gray-600">
-              <button
-                onClick={() => canPrev && setCurrentPage(1)}
-                disabled={!canPrev}
-                className="px-3 py-1 border border-gray-300 rounded-md disabled:opacity-50"
-                title="First page"
-              >
-                «
-              </button>
-              <button
-                onClick={() => canPrev && setCurrentPage(prev => prev - 1)}
-                disabled={!canPrev}
-                className="px-3 py-1 border border-gray-300 rounded-md disabled:opacity-50"
-                title="Previous page"
-              >
-                ‹
-              </button>
-              <span className="px-3">
-                Page <span className="font-semibold text-gray-800">{currentPage}</span> of <span className="font-semibold text-gray-800">{totalPages}</span>
-              </span>
-              <button
-                onClick={() => canNext && setCurrentPage(prev => prev + 1)}
-                disabled={!canNext}
-                className="px-3 py-1 border border-gray-300 rounded-md disabled:opacity-50"
-                title="Next page"
-              >
-                ›
-              </button>
-              <button
-                onClick={() => canNext && setCurrentPage(totalPages)}
-                disabled={!canNext}
-                className="px-3 py-1 border border-gray-300 rounded-md disabled:opacity-50"
-                title="Last page"
-              >
-                »
-              </button>
+              <div className="flex items-center gap-1 ml-2">
+                <button
+                  onClick={() => setCurrentPage(1)}
+                  disabled={!canPrev || isFetching}
+                  className="px-2 py-1 border bg-[#FFB502] text-white rounded disabled:opacity-50"
+                  title="First"
+                >
+                  «
+                </button>
+                <button
+                  onClick={() => canPrev && !isFetching && setCurrentPage(prev => prev - 1)}
+                  disabled={!canPrev || isFetching}
+                  className="px-2 py-1 border bg-[#0075f9] text-white rounded disabled:opacity-50"
+                  title="Previous"
+                >
+                  ‹
+                </button>
+                <span className="px-2 text-sm">Page {currentPage} of {totalPages}</span>
+                <button
+                  onClick={() => canNext && !isFetching && setCurrentPage(prev => prev + 1)}
+                  disabled={!canNext || isFetching}
+                  className="px-2 py-1 border bg-[#0075f9] text-white rounded disabled:opacity-50"
+                  title="Next"
+                >
+                  ›
+                </button>
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={!canNext || isFetching}
+                  className="px-2 py-1 border bg-[#FFB502] text-white rounded disabled:opacity-50"
+                  title="Last"
+                >
+                  »
+                </button>
+              </div>
             </div>
           </div>
         </section>
