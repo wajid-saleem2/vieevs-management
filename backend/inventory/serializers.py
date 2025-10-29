@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 from .models import (
     CPU,
@@ -24,6 +24,17 @@ class BaseInventorySerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ("id", "created_at", "updated_at", "remaining")
 
+    def validate_serial_no(self, value):
+        model = self.Meta.model
+        if not value:
+            return value
+        queryset = model.objects.filter(serial_no__iexact=value)
+        if self.instance is not None:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        if queryset.exists():
+            raise serializers.ValidationError("An item with this serial number already exists.")
+        return value
+
     def validate(self, attrs):
         quantity = attrs.get("quantity", getattr(self.instance, "quantity", 0)) or 0
         in_use = attrs.get("in_use", getattr(self.instance, "in_use", 0)) or 0
@@ -34,6 +45,20 @@ class BaseInventorySerializer(serializers.ModelSerializer):
         if in_use > quantity:
             raise serializers.ValidationError({"in_use": "In use quantity cannot exceed total quantity."})
         return super().validate(attrs)
+
+    def create(self, validated_data):
+        try:
+            return super().create(validated_data)
+        except DjangoValidationError as exc:
+            detail = exc.message_dict if hasattr(exc, "message_dict") else {"non_field_errors": exc.messages}
+            raise serializers.ValidationError(detail)
+
+    def update(self, instance, validated_data):
+        try:
+            return super().update(instance, validated_data)
+        except DjangoValidationError as exc:
+            detail = exc.message_dict if hasattr(exc, "message_dict") else {"non_field_errors": exc.messages}
+            raise serializers.ValidationError(detail)
 
 
 class CPUSerializer(BaseInventorySerializer):

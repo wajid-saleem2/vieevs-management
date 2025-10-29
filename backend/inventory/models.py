@@ -21,11 +21,25 @@ class InventoryTrackedModel(TimestampedModel):
     class Meta:
         abstract = True
 
+    def clean(self):
+        super().clean()
+        serial = getattr(self, "serial_no", None)
+        if serial:
+            duplicate_exists = (
+                self.__class__.objects
+                .filter(serial_no__iexact=serial)
+                .exclude(pk=self.pk)
+                .exists()
+            )
+            if duplicate_exists:
+                raise ValidationError({"serial_no": "An item with this serial number already exists."})
+
     def save(self, *args, **kwargs):
         # Normalize values and derive remaining stock
         self.quantity = max(self.quantity or 0, 0)
         self.in_use = max(min(self.in_use or 0, self.quantity), 0)
         self.remaining = max(self.quantity - self.in_use, 0)
+        self.full_clean()
         super().save(*args, **kwargs)
 
 
@@ -33,7 +47,7 @@ class CPU(InventoryTrackedModel):
     model = models.CharField(max_length=100)
     ram = models.CharField(max_length=50, help_text="Installed RAM configuration")
     rom = models.CharField(max_length=50, help_text="Storage/ROM configuration")
-    serial_no = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    serial_no = models.CharField(max_length=100, blank=True, null=True)
     description = models.TextField(blank=True)
 
     class Meta:
@@ -49,7 +63,7 @@ class Laptop(InventoryTrackedModel):
     ram = models.CharField(max_length=50)
     rom = models.CharField(max_length=50)
     description = models.TextField(blank=True)
-    serial_no = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    serial_no = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         ordering = ["model", "serial_no"]
@@ -62,7 +76,7 @@ class Laptop(InventoryTrackedModel):
 class LCD(InventoryTrackedModel):
     model = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    serial_no = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    serial_no = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         ordering = ["model", "serial_no"]
@@ -75,7 +89,7 @@ class LCD(InventoryTrackedModel):
 class Keyboard(InventoryTrackedModel):
     model = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    serial_no = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    serial_no = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         ordering = ["model", "serial_no"]
@@ -88,7 +102,7 @@ class Keyboard(InventoryTrackedModel):
 class Mouse(InventoryTrackedModel):
     model = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    serial_no = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    serial_no = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         ordering = ["model", "serial_no"]
@@ -101,7 +115,7 @@ class Mouse(InventoryTrackedModel):
 class OtherInventory(InventoryTrackedModel):
     name = models.CharField(max_length=150)
     description = models.TextField(blank=True)
-    serial_no = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    serial_no = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         verbose_name = "Other Inventory Item"
@@ -116,7 +130,7 @@ class OtherInventory(InventoryTrackedModel):
 class Cable(InventoryTrackedModel):
     model = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    serial_no = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    serial_no = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         ordering = ["model", "serial_no"]
@@ -129,7 +143,7 @@ class Cable(InventoryTrackedModel):
 class Headset(InventoryTrackedModel):
     model = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    serial_no = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    serial_no = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         ordering = ["model", "serial_no"]
