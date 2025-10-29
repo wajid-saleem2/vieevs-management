@@ -612,7 +612,10 @@ export default function InventoryManagement() {
                   </tr>
                 ) : (
                   items.map((item, index) => (
-                    <tr key={item.id} className="hover:bg-gray-50 transition">
+                    <tr
+                      key={item.id}
+                      className={`transition ${index % 2 === 1 ? 'bg-[#e6f2ff]' : 'hover:bg-gray-50'}`}
+                    >
                       <td className="px-6 py-3 text-sm text-gray-500">{startIndex + index}</td>
                       {config.columns.map(col => {
                         const value = item[col.key];
