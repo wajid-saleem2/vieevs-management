@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../api.config';
-import { Eye, Edit2, UserPlus, UserX, UserCheck, Search, Plus, SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Eye, Edit2, UserPlus, UserX, UserCheck, Search, Plus, SlidersHorizontal, ChevronLeft, ChevronRight, Users } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 export default function EmployDetails() {
@@ -197,20 +197,23 @@ export default function EmployDetails() {
         <div className="p-8">
           {/* Header */}
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold text-gray-800">Employee Details</h1>
+            <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
+              <Users className="w-8 h-8 text-blue-600" />
+              Employee Details
+            </h1>
           </div>
 
           {/* Persistent Search Bar */}
           <div className="mb-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative w-full sm:max-w-md">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#FFB502] w-5 h-5" />
                 <input
                   type="text"
                   placeholder="Search by name, email, designation, or employee ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                 />
               </div>
               <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -252,7 +255,7 @@ export default function EmployDetails() {
                 </div>
                 <div className="space-y-6">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#FFB502] w-5 h-5" />
                     <input
                       type="text"
                       placeholder="Search by name, email, designation, or employee ID..."
