@@ -43,7 +43,7 @@ class Command(BaseCommand):
             {'name': 'ADVANS PAKISTAN MICRO FINANCE BANK LTD', 'bank_code': '5555'},
             {'name': 'BANK OF KHYBER', 'bank_code': '61'},
             {'name': 'UNITED BANK LIMITED OMNI', 'bank_code': '4444'},
-            {'name': 'NRSP', 'bank_code': '6666'},
+            {'name': 'NRSP', 'bank_code': '6666_'},
             {'name': 'FINJA MICROFINANCE BANK', 'bank_code': '24'},
             {'name': 'THE FIRST MICROFINANCE BANK/HABIB MICROFINANCE BANK', 'bank_code': '94'},
             {'name': 'FINCA MICROFINANCE BANK', 'bank_code': '3333'},
