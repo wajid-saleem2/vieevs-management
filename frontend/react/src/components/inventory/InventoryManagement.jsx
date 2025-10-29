@@ -221,13 +221,13 @@ function InventoryFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-4">
+    <div className="fixed inset-0 z-40 flex items-center justify-center backdrop-blur-sm px-4">
       <div className="w-full max-w-2xl bg-white rounded-xl shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b">
-          <h2 className="text-xl font-semibold text-gray-800 bg-amber-700">
+        <div className="px-6 py-4 border-b bg-[#0077ff]">
+          <h2 className="text-xl font-semibold text-white ">
             {mode === 'create' ? `Add ${CATEGORY_CONFIG[category].label}` : `Edit ${CATEGORY_CONFIG[category].label}`}
           </h2>
-          <p className="text-sm text-gray-500 mt-1">{CATEGORY_CONFIG[category].description}</p>
+          <p className="text-sm text-white mt-1">{CATEGORY_CONFIG[category].description}</p>
         </div>
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
           {fields.map(field => (
@@ -285,12 +285,12 @@ function InventoryDetailModal({ category, item, onClose }) {
   const detailFields = fields.filter(f => f.name !== 'description');
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-4">
+    <div className="fixed inset-0 z-40 flex items-center justify-center backdrop-blur-sm px-4">
       <div className="w-full max-w-xl bg-white rounded-xl shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b flex justify-between items-center">
+        <div className="px-6 py-4 border-b flex justify-between items-center bg-[#0077ff]">
           <div>
-            <h2 className="text-xl font-semibold text-gray-800">{CATEGORY_CONFIG[category].label} Details</h2>
-            <p className="text-sm text-gray-500 mt-1">Serial: {item.serial_no || item.name}</p>
+            <h2 className="text-xl font-semibold text-white">{CATEGORY_CONFIG[category].label} Details</h2>
+            <p className="text-sm text-white mt-1">Serial: {item.serial_no || item.name}</p>
           </div>
           <button
             onClick={onClose}
@@ -309,7 +309,7 @@ function InventoryDetailModal({ category, item, onClose }) {
             ))}
             <div className="bg-gray-50 rounded-lg p-4">
               <p className="text-xs uppercase text-gray-500 font-semibold">Remaining</p>
-              <p className="mt-1 text-emerald-600 font-semibold">{item.remaining ?? '—'}</p>
+              <p className="mt-1 text-[#FFB502] font-semibold">{item.remaining ?? '—'}</p>
             </div>
             <div className="bg-gray-50 rounded-lg p-4 sm:col-span-2">
               <p className="text-xs uppercase text-gray-500 font-semibold">Description</p>
@@ -351,6 +351,10 @@ export default function InventoryManagement() {
   const totalPages = useMemo(() => Math.max(1, Math.ceil(totalCount / pageSize)), [totalCount, pageSize]);
   const canPrev = currentPage > 1;
   const canNext = currentPage < totalPages;
+  const getActiveTabClasses = (index) =>
+    index % 2 === 0
+      ? 'bg-[#FFB502] border-[#FFB502] text-white hover:bg-[#ff9602]'
+      : 'bg-[#0077ff] border-[#0077ff] text-white hover:bg-[#0066d6]';
 
   useEffect(() => {
     const currentUser = API.getCurrentUser();
@@ -505,7 +509,7 @@ export default function InventoryManagement() {
         <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
           <div>
             <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
-              <span className="p-3 bg-blue-600 text-white rounded-lg shadow">
+              <span className=" text-[#0077ff] rounded-lg shadow">
                 <Package className="w-7 h-7" />
               </span>
               Inventory Management
@@ -514,18 +518,18 @@ export default function InventoryManagement() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#FFB502]" />
               <input
                 type="search"
                 value={searchTerm}
                 onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                 placeholder="Search by model, serial number..."
-                className="pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+                className="pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFB502] bg-white shadow-sm"
               />
             </div>
             <button
               onClick={handleRefresh}
-              className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg flex items-center gap-2 transition"
+              className="px-4 py-2 bg-[#FFB502] hover:bg-[#ff9602] text-white rounded-lg flex items-center gap-2 transition"
             >
               <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />
               Refresh
@@ -542,7 +546,12 @@ export default function InventoryManagement() {
 
         <section className="mb-6">
           <div className="flex flex-wrap gap-3">
-            {CATEGORY_ORDER.map(category => (
+            {CATEGORY_ORDER.map((category, idx) => {
+              const baseClasses = 'px-4 py-2 rounded-full border transition shadow-sm';
+              const activeClasses = getActiveTabClasses(idx);
+              const inactiveClasses = 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50';
+              const isActive = selectedCategory === category;
+              return (
               <button
                 key={category}
                 onClick={() => {
@@ -551,15 +560,12 @@ export default function InventoryManagement() {
                   setSearchTerm('');
                   setDebouncedSearch('');
                 }}
-                className={`px-4 py-2 rounded-full border transition shadow-sm ${
-                  selectedCategory === category
-                    ? 'bg-blue-600 border-blue-600 text-white'
-                    : 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50'
-                }`}
+                className={`${baseClasses} ${isActive ? activeClasses : inactiveClasses}`}
               >
                 {CATEGORY_CONFIG[category].label}
               </button>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -606,13 +612,16 @@ export default function InventoryManagement() {
                   </tr>
                 ) : (
                   items.map((item, index) => (
-                    <tr key={item.id} className="hover:bg-gray-50 transition">
+                    <tr
+                      key={item.id}
+                      className={`transition ${index % 2 === 1 ? 'bg-[#e6f2ff]' : 'hover:bg-gray-50'}`}
+                    >
                       <td className="px-6 py-3 text-sm text-gray-500">{startIndex + index}</td>
                       {config.columns.map(col => {
                         const value = item[col.key];
                         const isNumericColumn = ['quantity', 'in_use', 'remaining'].includes(col.key);
                         const displayValue = value ?? '—';
-                        const numericClass = col.key === 'remaining' ? 'text-emerald-600 font-semibold' : 'text-gray-900 font-semibold';
+                        const numericClass = col.key === 'remaining' ? 'text-[#FFB502] font-semibold' : 'text-gray-900 font-semibold';
                         return (
                           <td key={col.key} className={`px-6 py-3 text-sm text-gray-700 ${col.className || ''}`}>
                             {isNumericColumn ? (
@@ -664,7 +673,7 @@ export default function InventoryManagement() {
               <p>
                 Page totals — <span className="font-semibold">Qty:</span> {items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)}
                 {' • '}<span className="font-semibold">In Use:</span> {items.reduce((sum, item) => sum + (Number(item.in_use) || 0), 0)}
-                {' • '}<span className="font-semibold text-emerald-600">Remaining:</span> {items.reduce((sum, item) => sum + (Number(item.remaining) || 0), 0)}
+                {' • '}<span className="font-semibold text-[#FFB502]">Remaining:</span> {items.reduce((sum, item) => sum + (Number(item.remaining) || 0), 0)}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -726,7 +735,7 @@ export default function InventoryManagement() {
         onClose={() => { setIsModalOpen(false); setActiveItem(null); }}
         onSubmit={handleSubmit}
       />
-
+                  
       <InventoryDetailModal
         category={selectedCategory}
         item={detailItem}
