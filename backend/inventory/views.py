@@ -11,6 +11,7 @@ from .models import (
     OtherInventory,
     Cable,
     Headset,
+    InventoryDistribution,
 )
 from .serializers import (
     CPUSerializer,
@@ -21,6 +22,7 @@ from .serializers import (
     OtherInventorySerializer,
     CableSerializer,
     HeadsetSerializer,
+    InventoryDistributionSerializer,
 )
 
 
@@ -80,3 +82,24 @@ class CableViewSet(BaseInventoryViewSet):
 class HeadsetViewSet(BaseInventoryViewSet):
     queryset = Headset.objects.all()
     serializer_class = HeadsetSerializer
+
+
+class InventoryDistributionViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated]
+    queryset = InventoryDistribution.objects.select_related("employee", "employee__user").all()
+    serializer_class = InventoryDistributionSerializer
+    pagination_class = InventoryPagination
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    ordering_fields = [
+        "inventory_date",
+        "created_at",
+        "employee__employee_code",
+        "employee__full_name",
+    ]
+    ordering = ["-inventory_date", "-created_at"]
+    search_fields = [
+        "employee__employee_code",
+        "employee__full_name",
+        "employee__designation",
+        "notes",
+    ]

@@ -19,6 +19,7 @@ import WorkingHoursManagement from "./components/attendance/WorkingHoursManageme
 import SalaryManagement from "./components/salary/SalaryManagement";
 import BankSlipManagement from "./components/salary/BankSlipManagement";
 import InventoryManagement from "./components/inventory/InventoryManagement";
+import InventoryDistributionManagement from "./components/inventory/InventoryDistributionManagement";
 // import PaymentHistory from "./components/salary/PaymentHistory";
 // import Settings from "./components/setting/Settings";
 import Layout from "./components/layout/Layout";
@@ -73,6 +74,7 @@ function App() {
           <Route path="/salary" element={<SalaryManagement />} />
           <Route path="/bank-slips" element={<BankSlipManagement />} />
           <Route path="/inventory" element={<InventoryManagement />} />
+          <Route path="/inventory/allocations" element={<InventoryDistributionManagement />} />
           {/* <Route path="/payment-history" element={<PaymentHistory />} /> */}
           {/* <Route path="/settings" element={ <Settings />} /> */}
         </Route>

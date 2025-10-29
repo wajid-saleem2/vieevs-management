@@ -9,6 +9,7 @@ from .views import (
     OtherInventoryViewSet,
     CableViewSet,
     HeadsetViewSet,
+    InventoryDistributionViewSet,
 )
 
 router = DefaultRouter()
@@ -19,6 +20,7 @@ router.register(r'keyboards', KeyboardViewSet, basename='inventory-keyboard')
 router.register(r'mice', MouseViewSet, basename='inventory-mouse')
 router.register(r'others', OtherInventoryViewSet, basename='inventory-other')
 router.register(r'cables', CableViewSet, basename='inventory-cable')
-router.register(r'headsets', HeadsetViewSet, basename='inventory-headset')
+router.register(r"headsets", HeadsetViewSet, basename="inventory-headset")
+router.register(r"distributions", InventoryDistributionViewSet, basename="inventory-distribution")
 
 urlpatterns = router.urls

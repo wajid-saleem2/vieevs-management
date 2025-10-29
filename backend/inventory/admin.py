@@ -9,6 +9,7 @@ from .models import (
     OtherInventory,
     Cable,
     Headset,
+    InventoryDistribution,
 )
 
 
@@ -83,3 +84,72 @@ class CableAdmin(BaseInventoryAdmin):
 @admin.register(Headset)
 class HeadsetAdmin(BaseInventoryAdmin):
     list_display = ("model", "serial_no", "quantity", "in_use", "remaining", "created_at")
+
+
+@admin.register(InventoryDistribution)
+class InventoryDistributionAdmin(admin.ModelAdmin):
+    list_display = (
+        "inventory_date",
+        "employee_code",
+        "employee_name",
+        "employee_designation",
+        "cpu_quantity",
+        "laptop_quantity",
+        "lcd_quantity",
+        "keyboard_quantity",
+        "mouse_quantity",
+        "headset_quantity",
+        "other_quantity",
+        "cable_quantity",
+    )
+    search_fields = (
+        "employee__employee_code",
+        "employee__full_name",
+        "employee__designation",
+        "notes",
+    )
+    list_filter = (
+        "inventory_date",
+        "employee__designation",
+        "cpu",
+        "laptop",
+        "lcd",
+        "keyboard",
+        "mouse",
+        "headset",
+        "other",
+        "cable",
+    )
+    readonly_fields = ("created_at", "updated_at")
+    fieldsets = (
+        ("Employee", {
+            "fields": ("employee", "inventory_date", "notes"),
+        }),
+        ("Allocations", {
+            "fields": (
+                ("cpu", "cpu_quantity"),
+                ("laptop", "laptop_quantity"),
+                ("lcd", "lcd_quantity"),
+                ("keyboard", "keyboard_quantity"),
+                ("mouse", "mouse_quantity"),
+                ("headset", "headset_quantity"),
+                ("other", "other_quantity"),
+                ("cable", "cable_quantity"),
+            ),
+        }),
+        ("Timestamps", {
+            "fields": ("created_at", "updated_at"),
+        }),
+    )
+
+    @admin.display(ordering="employee__employee_code", description="EMP ID")
+    def employee_code(self, obj):
+        return obj.employee.employee_code or obj.employee_id
+
+    @admin.display(ordering="employee__full_name", description="Name")
+    def employee_name(self, obj):
+        return obj.employee.full_name or obj.employee.user.get_full_name()
+
+    @admin.display(ordering="employee__designation", description="Designation")
+    def employee_designation(self, obj):
+        return obj.employee.designation or "—"

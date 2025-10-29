@@ -935,6 +935,41 @@ class API {
       noCache: true,
     });
   }
+
+  // -------- Inventory Distributions ---------
+  static async getInventoryDistributions(params = {}) {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    const endpoint = qs ? `/distributions/?${qs}` : '/distributions/';
+    return this.request(endpoint, { baseUrl: INVENTORY_BASE_URL, noCache: true });
+  }
+
+  static async createInventoryDistribution(data) {
+    return this.request('/distributions/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: INVENTORY_BASE_URL,
+      noCache: true,
+    });
+  }
+
+  static async updateInventoryDistribution(id, data) {
+    return this.request(`/distributions/${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+      baseUrl: INVENTORY_BASE_URL,
+      noCache: true,
+    });
+  }
+
+  static async deleteInventoryDistribution(id) {
+    return this.request(`/distributions/${id}/`, {
+      method: 'DELETE',
+      baseUrl: INVENTORY_BASE_URL,
+      noCache: true,
+    });
+  }
 }
 
 export default API;
