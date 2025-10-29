@@ -498,12 +498,12 @@ export default function InventoryDistributionManagement() {
   const canNext = pagination.page < totalPages;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen p-6">
+      <div className="max-w-8xl mx-auto">
         <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
           <div>
             <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
-              <span className="p-3 bg-indigo-600 text-white rounded-lg shadow">
+              <span className="p-3  text-[#0077ff] rounded-lg shadow">
                 <ClipboardList className="w-7 h-7" />
               </span>
               Inventory Allocation
@@ -512,7 +512,7 @@ export default function InventoryDistributionManagement() {
           </div>
           <button
             onClick={() => fetchDistributions()}
-            className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg flex items-center gap-2 transition"
+            className="px-4 py-2 bg-[#FFB502] hover:bg-[#ff9602] text-white rounded-lg flex items-center gap-2 transition"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -541,11 +541,11 @@ export default function InventoryDistributionManagement() {
           </div>
         </section>
 
-        <section className="bg-white rounded-xl shadow-lg overflow-hidden">
+        <section className="bg-[#0077ff] rounded-xl shadow-lg overflow-hidden">
           <div className="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="text-xl font-semibold text-gray-800">Allocation History</h2>
-              <p className="text-sm text-gray-500">Review and manage recorded distributions.</p>
+              <h2 className="text-xl font-semibold text-white">Allocation History</h2>
+              <p className="text-sm text-white">Review and manage recorded distributions.</p>
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -553,23 +553,23 @@ export default function InventoryDistributionManagement() {
                 placeholder="Search by name or EMP ID"
                 value={filters.search}
                 onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value, page: 1 }))}
-                className="rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="bg-white rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 table-fixed">
-              <thead className="bg-gray-50">
+              <thead className="bg-[#FFB502]  ">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-24">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-24">EMP ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-36">Name</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-36">Designation</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-white w-24">Date</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-white w-24">EMP ID</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-white w-36">Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-white w-36">Designation</th>
                   {CATEGORY_CONFIG.map(({ key, label }) => (
-                  <th key={key} className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-60">{label}</th>
+                  <th key={key} className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-white w-60">{label}</th>
                 ))}
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-60">Notes</th>
-                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 w-32">Actions</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-white w-60">Notes</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider twhite w-32">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -586,8 +586,11 @@ export default function InventoryDistributionManagement() {
                     </td>
                   </tr>
                 ) : (
-                  distributions.map((item) => (
-                    <tr key={item.id} className="hover:bg-gray-50 transition">
+                  distributions.map((item, index) => (
+                    <tr
+                      key={item.id}
+                      className={`transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}
+                    >
                       <td className="px-6 py-3 text-sm text-gray-700">{item.inventory_date}</td>
                       <td className="px-6 py-3 text-sm text-gray-700 font-semibold">{item.employee_code}</td>
                       <td className="px-6 py-3 text-sm text-gray-700">{item.employee_name}</td>
@@ -717,9 +720,9 @@ export default function InventoryDistributionManagement() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 py-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  backdrop-blur-sm px-4 py-6">
           <div className="w-full max-w-5xl bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b bg-[#0077ff] text-white">
               <div>
                 <h2 className="text-2xl font-semibold">{isEditing ? 'Edit Inventory Allocation' : 'New Inventory Allocation'}</h2>
                 <p className="text-sm text-blue-100 mt-1">Select the employee and assign available stock items in one go.</p>
@@ -886,7 +889,7 @@ export default function InventoryDistributionManagement() {
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="px-4 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100"
+                  className="px-4 py-2 rounded-lg border bg-[#FFB502] hover:bg-[#ff9602] text-white "
                 >
                   Clear Fields
                 </button>
