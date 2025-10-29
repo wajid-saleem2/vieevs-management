@@ -4,6 +4,7 @@ const AUTH_BASE_URL = `${API_BASE_URL}/auth`;
 const PROJECT_BASE_URL = `${API_BASE_URL}/project`;
 const ATTENDANCE_BASE_URL = `${API_BASE_URL}/attendance`;
 const FINANCE_BASE_URL = `${API_BASE_URL}/finance`;
+const INVENTORY_BASE_URL = `${API_BASE_URL}/inventory`;
 
 // API Helper Functions
 class API {
@@ -870,7 +871,71 @@ class API {
       baseUrl: FINANCE_BASE_URL 
     });
   }
+
+  // ========== Inventory APIs ==========
+  static inventoryEndpoints = {
+    cpu: '/cpus/',
+    laptop: '/laptops/',
+    lcd: '/lcds/',
+    keyboard: '/keyboards/',
+    mouse: '/mice/',
+    other: '/others/',
+    cable: '/cables/',
+    headset: '/headsets/',
+  };
+
+  static resolveInventoryEndpoint(category) {
+    const key = String(category || '').toLowerCase();
+    const endpoint = this.inventoryEndpoints[key];
+    if (!endpoint) {
+      throw new Error(`Unsupported inventory category: ${category}`);
+    }
+    return endpoint;
+  }
+
+  static async getInventoryItems(category, params = {}) {
+    const endpointBase = this.resolveInventoryEndpoint(category);
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    const endpoint = qs ? `${endpointBase}?${qs}` : endpointBase;
+    return this.request(endpoint, { baseUrl: INVENTORY_BASE_URL, noCache: true });
+  }
+
+  static async getInventoryItem(category, id) {
+    const endpointBase = this.resolveInventoryEndpoint(category);
+    return this.request(`${endpointBase}${id}/`, { baseUrl: INVENTORY_BASE_URL, noCache: true });
+  }
+
+  static async createInventoryItem(category, data) {
+    const endpointBase = this.resolveInventoryEndpoint(category);
+    return this.request(endpointBase, {
+      method: 'POST',
+      body: JSON.stringify(data),
+      baseUrl: INVENTORY_BASE_URL,
+      noCache: true,
+    });
+  }
+
+  static async updateInventoryItem(category, id, data) {
+    const endpointBase = this.resolveInventoryEndpoint(category);
+    return this.request(`${endpointBase}${id}/`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+      baseUrl: INVENTORY_BASE_URL,
+      noCache: true,
+    });
+  }
+
+  static async deleteInventoryItem(category, id) {
+    const endpointBase = this.resolveInventoryEndpoint(category);
+    return this.request(`${endpointBase}${id}/`, {
+      method: 'DELETE',
+      baseUrl: INVENTORY_BASE_URL,
+      noCache: true,
+    });
+  }
 }
 
 export default API;
-export { API_BASE_URL, AUTH_BASE_URL, PROJECT_BASE_URL, ATTENDANCE_BASE_URL, FINANCE_BASE_URL };
+export { API_BASE_URL, AUTH_BASE_URL, PROJECT_BASE_URL, ATTENDANCE_BASE_URL, FINANCE_BASE_URL, INVENTORY_BASE_URL };

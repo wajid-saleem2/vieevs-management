@@ -16,7 +16,8 @@ import {
     UsersRound,
     Calendar,
     Banknote,
-    Receipt
+    Receipt,
+    Package
     } from "lucide-react";
 import API from '../../api.config';
 
@@ -225,6 +226,22 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
             </span>
             {!collapsed && <span>Salary</span>}
           </NavLink>
+
+          {isHROrAdmin && (
+            <NavLink
+              to="/inventory"
+              className={({ isActive }) =>
+                `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
+                  collapsed ? "justify-center" : ""
+                }`
+              }
+            >
+              <span className="inline-flex w-5 h-5 items-center justify-center ">
+                <Package alt="inventory" className="w-5 h-5 " />
+              </span>
+              {!collapsed && <span>Inventory</span>}
+            </NavLink>
+          )}
 
           {/* {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.is_superuser) && (
             <NavLink

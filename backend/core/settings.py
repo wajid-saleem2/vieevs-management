@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'project',
     'attendance',
     'finance',
+    'inventory',
 ]
 
 MIDDLEWARE = [
