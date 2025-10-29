@@ -223,7 +223,7 @@ export default function TaskMangement() {
                   </thead>
                   <tbody className="divide-y divide-gray-200">
                     {tasks.map((t, index) => (
-                    <tr key={t.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#799bc0]' : 'bg-white'}`}>
+                    <tr key={t.id} className={` transition-colors ${index % 2 === 1 ? 'bg-[#799bc0]' : 'bg-white'}`}>
                         <td className="px-4 py-2 text-sm text-gray-900">{t.title}</td>
                         <td className="px-4 py-2 text-sm text-gray-700">{t.employee_name || t.employee || '-'}</td>
                         <td className="px-4 py-2 text-sm text-gray-700">{t.due_date ? new Date(t.due_date).toLocaleDateString() : '-'}</td>

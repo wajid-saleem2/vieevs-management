@@ -385,7 +385,7 @@ export default function TeamManagement() {
                   </thead>
                   <tbody className="divide-y divide-gray-200">
                     {filteredTeams.map((team, index) => (
-                      <tr key={team.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
+                      <tr key={team.id} className={` transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                         <td className="px-6 py-4 text-sm text-gray-900 font-medium">{team.name}</td>
                         <td className="px-6 py-4 text-sm text-gray-700">{team.member_count} member{team.member_count !== 1 ? 's' : ''}</td>
                         <td className="px-6 py-4">

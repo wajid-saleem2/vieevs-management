@@ -15,6 +15,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const COMPANY_EMAIL_DOMAIN = '@veeivs.com';
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -105,6 +106,9 @@ export default function Login() {
     }
   };
 
+  const emailLocalPart = formData.email ? formData.email.replace(/@.*/, '') : '';
+  const fullEmailPreview = emailLocalPart ? `${emailLocalPart}${COMPANY_EMAIL_DOMAIN}` : `username${COMPANY_EMAIL_DOMAIN}`;
+
   return (
     <div className="min-h-screen bg-white flex justify-center mt-20 p-6">
       <div className="w-full max-w-md">
@@ -127,16 +131,25 @@ export default function Login() {
             <label className="absolute top-2 left-4 px-1 text-xs font-semibold text-blue-600 pointer-events-none">
               Email Address
             </label>
-            <input
-              type="email"
-              value={formData.email}
-              onChange={(e) => handleChange('email', e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="email@example.com"
-              className="w-full h-16 px-4 pt-5 border rounded-xl border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-black placeholder-black"
-              disabled={loading}
-              autoComplete="email"
-            />
+            <div className="flex h-16 border rounded-xl border-blue-200 bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 shadow-sm">
+              <input
+                type="text"
+                value={emailLocalPart}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\s/g, '').split('@')[0];
+                  handleChange('email', value ? `${value}${COMPANY_EMAIL_DOMAIN}` : '');
+                }}
+                onKeyPress={handleKeyPress}
+                placeholder="username"
+                className="flex-1 px-4 pt-5 bg-transparent outline-none text-black placeholder-black "
+                disabled={loading}
+                autoComplete="username"
+              />
+              <span className="flex items-center px-3 text-sm text-black " aria-hidden>
+                {COMPANY_EMAIL_DOMAIN}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-gray-500">Full email: {fullEmailPreview}</p>
           </div>
 
           <div className="relative">
@@ -159,7 +172,7 @@ export default function Login() {
               className="absolute right-3 top-1/2 -translate-y-1/2 text-black p-0 border-0 outline-none focus:outline-none focus:ring-0 ring-0 shadow-none appearance-none accent-gray-400"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              {showPassword ? <EyeOff className="w-5 h-5 bg-white text-black" /> : <Eye className="w-5 h-5 bg-none bg-white text-gblack" />}
+              {showPassword ? <EyeOff className="w-5 h-5 text-black" /> : <Eye className="w-5 h-5 bg-none  text-black" />}
             </button>
           </div>
 

@@ -353,8 +353,8 @@ export default function InventoryManagement() {
   const canNext = currentPage < totalPages;
   const getActiveTabClasses = (index) =>
     index % 2 === 0
-      ? 'bg-[#FFB502] border-[#FFB502] text-white hover:bg-[#ff9602]'
-      : 'bg-[#0077ff] border-[#0077ff] text-white hover:bg-[#0066d6]';
+      ? 'bg-[#FFB502] border-[#FFB502] text-white '
+      : 'bg-[#0077ff] border-[#0077ff] text-white ';
 
   useEffect(() => {
     const currentUser = API.getCurrentUser();
@@ -505,8 +505,8 @@ export default function InventoryManagement() {
   const endIndex = Math.min(currentPage * pageSize, totalCount);
 
   return (
-    <div className=" pt-6">
-      <div className="max-w-7xl mx-auto">
+    <div className=" p-6">
+      <div className="max-w-8xl mx-auto">
         <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
           <div>
             <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">

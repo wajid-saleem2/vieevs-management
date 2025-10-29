@@ -16,13 +16,14 @@ import {
   Minus,
   Filter,
   Download,
-  
+  FileSpreadsheet,
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import ArrearsModal from './ArrearsModal';
 import DeductionModal from './DeductionModal';
 import SalaryDetailsModal from './SalaryDetailsModal';
 import SearchInput from '../common/SearchInput';
+import * as XLSX from 'xlsx';
 
 export default function SalaryManagement() {
   const navigate = useNavigate();
@@ -43,6 +44,7 @@ export default function SalaryManagement() {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [isFetching, setIsFetching] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const initializedRef = useRef(false);
   const requestIdRef = useRef(0);
 
@@ -306,6 +308,147 @@ export default function SalaryManagement() {
     fetchData(false);
   };
 
+  const handleDownloadExcel = async () => {
+    if (!isHROrAdmin) return;
+    if (filteredSalaries.length === 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'No salary data',
+        text: 'Adjust your filters or search to find records before exporting.',
+      });
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const exportPageSize = 200;
+      const baseParams = {
+        page_size: exportPageSize,
+      };
+
+      if (filterPaid !== 'all') {
+        baseParams.is_paid = filterPaid === 'paid';
+      }
+
+      const searchValue = debouncedSearch || searchTerm.trim();
+      if (searchValue) {
+        baseParams.search = searchValue;
+      }
+
+      let page = 1;
+      let totalRecords = null;
+      const allRows = [];
+      let guard = 0;
+
+      while (guard < 100) {
+        const response = await API.getSalaries({ ...baseParams, page });
+        const results = Array.isArray(response?.results) ? response.results : (Array.isArray(response) ? response : []);
+
+        if (!Array.isArray(results) || results.length === 0) {
+          break;
+        }
+
+        allRows.push(...results);
+
+        if (typeof response?.count === 'number') {
+          totalRecords = response.count;
+        }
+
+        const fetchedSoFar = allRows.length;
+        const expectedTotal = totalRecords ?? Infinity;
+        if (fetchedSoFar >= expectedTotal) {
+          break;
+        }
+
+        if (results.length < exportPageSize) {
+          break;
+        }
+
+        page += 1;
+        guard += 1;
+      }
+
+      if (allRows.length === 0) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'No salary data',
+          text: 'No salary records matched your filters to export.',
+        });
+        return;
+      }
+
+      const excelData = allRows.map((salary, index) => ({
+        '#': index + 1,
+        'EMP ID': salary.emp_id || '-',
+        'Employee Name': salary.employee_name || '-',
+        Branch: salary.branch || '-',
+        Department: salary.department || '-',
+        Designation: salary.designation || '-',
+        'Salary Month': salary.salary_month || '-',
+        'Basic Salary': parseFloat(salary.basic_salary || 0).toFixed(2),
+        'Working Days': salary.actual_working_days ?? '-',
+        'Net Basic': parseFloat(salary.net_basic || 0).toFixed(2),
+        Arrears: parseFloat(salary.total_arrears || 0).toFixed(2),
+        'Gross Salary': parseFloat(salary.gross_salary || 0).toFixed(2),
+        Deductions: parseFloat(salary.total_deductions || 0).toFixed(2),
+        'Net Payroll': parseFloat(salary.net_payroll || 0).toFixed(2),
+     
+      }));
+
+      const workbook = XLSX.utils.book_new();
+      const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+      worksheet['!cols'] = [
+        { wch: 5 },
+        { wch: 12 },
+        { wch: 24 },
+        { wch: 18 },
+        { wch: 18 },
+        { wch: 18 },
+        { wch: 16 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 12 },
+      ];
+
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Salaries');
+
+      const filenameParts = ['Salaries'];
+      if (searchValue) {
+        filenameParts.push(searchValue.replace(/\s+/g, '_'));
+      }
+      if (filterPaid !== 'all') {
+        filenameParts.push(filterPaid === 'paid' ? 'Paid' : 'Unpaid');
+      }
+      filenameParts.push(new Date().toISOString().split('T')[0]);
+      const filename = `${filenameParts.join('_')}.xlsx`;
+
+      XLSX.writeFile(workbook, filename);
+
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Salary data downloaded',
+        showConfirmButton: false,
+        timer: 2000,
+      });
+    } catch (error) {
+      console.error('Failed to export salaries:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Export failed',
+        text: error.message || 'Unable to download salary data.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="p-6">
       {/* Header */}
@@ -354,6 +497,23 @@ export default function SalaryManagement() {
               >
                 <Download className="w-5 h-5" />
                 Bank Slips
+              </button>
+              <button
+                onClick={handleDownloadExcel}
+                disabled={isExporting || filteredSalaries.length === 0}
+                className="px-4 py-2 text-white rounded-lg bg-[#FFB502] hover:bg-[#ff9602] transition-all flex items-center gap-2 shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isExporting ? (
+                  <>
+                    <RefreshCw className="w-5 h-5 animate-spin" />
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <FileSpreadsheet className="w-5 h-5" />
+                    Download Excel
+                  </>
+                )}
               </button>
             </div>
           )}
@@ -472,7 +632,7 @@ export default function SalaryManagement() {
                 </tr>
               ) : (
                 filteredSalaries.map((salary, index) => (
-                  <tr key={salary.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
+                  <tr key={salary.id} className={` transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                     <td className="px-4 py-3 text-sm font-medium text-gray-800">{salary.emp_id || '-'}</td>
                     <td className="px-4 py-3 text-sm text-gray-800">{salary.employee_name || '-'}</td>
                     <td className="px-4 py-3 text-sm text-gray-600">{salary.branch || '-'}</td>

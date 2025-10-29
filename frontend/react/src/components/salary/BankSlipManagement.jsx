@@ -387,7 +387,7 @@ export default function BankSlipManagement() {
                 </tr>
               ) : (
                 filteredSlips.map((slip, index) => (
-                  <tr key={slip.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
+                  <tr key={slip.id} className={` transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{index + 1}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{slip.employee_code}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">{slip.employee_name}</td>

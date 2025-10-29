@@ -680,7 +680,7 @@ const getAttendanceForDate = (employeeId, date) => {
                     ))}
                     <th className="px-4 py-2 text-center text-xs font-semibold text-green-800 border-l-2 border-gray-200 bg-green-50" style={{ position: 'sticky', right: '235px', zIndex: 20 }}>Presents</th>
                     <th className="px-4 py-2 text-center text-xs font-semibold text-red-800 border-l border-gray-200 bg-red-50" style={{ position: 'sticky', right: '150px', zIndex: 20 }}>Absents</th>
-                    <th className="px-4 py-2 text-center text-xs font-semibold text-purple-800 border-l border-gray-200 bg-purple-50 bg-white" style={{
+                    <th className="px-4 py-2 text-center text-xs font-semibold text-purple-800 border-l border-gray-200 bg-purple-50 " style={{
                       position: 'sticky', right: '85px', zIndex: 20
                     }}>Lates </th>
                     <th className="px-4 py-2 text-center text-xs font-semibold text-blue-800 border-l border-gray-200 bg-blue-50" style={{ position: 'sticky', right: '1px', zIndex: 20 }}>Average</th>

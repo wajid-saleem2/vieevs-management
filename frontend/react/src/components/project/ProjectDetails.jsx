@@ -597,7 +597,7 @@ export default function ProjectDetails() {
                     visibleTasks.map((task, index) => {
                       const StatusIcon = taskStatusIcons[task.status] || Circle;
                       return (
-                        <tr key={task.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
+                        <tr key={task.id} className={` transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'}`}>
                           <td className="px-6 py-4">
                             <div className="flex items-start gap-2 rounded-md">
                               <StatusIcon className={`w-5 h-5 mt-0.5 flex-shrink-0 ${

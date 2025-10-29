@@ -405,7 +405,7 @@ export default function TodoList() {
                       const iconColor = statusOptions.find(s => s.value === task.status)?.color || 'text-gray-500';
                       
                       return (
-                        <tr key={task.id} className={`hover:bg-gray-50 transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'} ${updatingIds.has(String(task.id)) ? 'opacity-75' : ''}`}>
+                        <tr key={task.id} className={` transition-colors ${index % 2 === 1 ? 'bg-[#e4f1ff]' : 'bg-white'} ${updatingIds.has(String(task.id)) ? 'opacity-75' : ''}`}>
                           <td className="px-6 py-4">
                             <div className="flex items-start gap-2">
                               <StatusIcon className={`w-5 h-5 mt-0.5 flex-shrink-0 ${iconColor}`} />

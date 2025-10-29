@@ -213,7 +213,7 @@ export default function EmployDetails() {
                   placeholder="Search by name, email, designation, or employee ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FFB502] bg-white"
                 />
               </div>
               <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -398,7 +398,7 @@ export default function EmployDetails() {
                     {employees.map((employee, index) => (
                       <tr 
                         key={employee.id} 
-                        className={`hover:bg-gray-50 transition-colors ${
+                        className={` transition-colors ${
                           index % 2 === 0 ? 'bg-white' : 'bg-[#e4f1ff]'
                         }`}
                       >
@@ -544,6 +544,7 @@ function CreateEmployeeModal({ onClose, onSuccess }) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const COMPANY_EMAIL_DOMAIN = '@veeivs.com';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -600,6 +601,9 @@ function CreateEmployeeModal({ onClose, onSuccess }) {
     }
   };
 
+  const emailLocalPart = formData.email ? formData.email.replace(/@.*/, '') : '';
+  const fullEmailPreview = emailLocalPart ? `${emailLocalPart}${COMPANY_EMAIL_DOMAIN}` : `username${COMPANY_EMAIL_DOMAIN}`;
+
   return (
     <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
@@ -616,14 +620,26 @@ function CreateEmployeeModal({ onClose, onSuccess }) {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Email <span className="text-red-500">*</span>
             </label>
-            <input
-              type="email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="employee@company.com"
-              required
-            />
+            <div className="flex rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
+              <input
+                type="text"
+                value={emailLocalPart}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\s/g, '').split('@')[0];
+                  setFormData((prev) => ({
+                    ...prev,
+                    email: value ? `${value}${COMPANY_EMAIL_DOMAIN}` : '',
+                  }));
+                }}
+                className="flex-1 px-4 py-2 outline-none"
+                placeholder="username"
+                required
+              />
+              <span className="px-3 py-2 bg-gray-100 border-l border-gray-300 text-gray-600 text-sm" aria-hidden>
+                {COMPANY_EMAIL_DOMAIN}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-gray-500">Full email: {fullEmailPreview}</p>
           </div>
 
           <div className="mb-4">
