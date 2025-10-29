@@ -506,7 +506,7 @@ export default function AttendanceSheet({ manualEntry = false }) {
             <div className="flex gap-3">
               <button
                 onClick={() => navigate('/attendance/manage')}
-              className="flex items-center gap-2 px-4 py-2 bg-[#007bff] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+              className="flex items-center gap-2 px-4 py-2 bg-[#007bff] text-white rounded-lg hover:bg-[#0044ff] transition-all"
               >
                 <Clock className="w-5 h-5" />
                 Manage Attendance
@@ -784,7 +784,7 @@ export default function AttendanceSheet({ manualEntry = false }) {
 
                   <div className="flex justify-end gap-2">
                     <button type="button" onClick={() => setShowEditModal(false)} className="px-4 py-2 border rounded">Cancel</button>
-                    <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded">Save</button>
+                    <button type="submit" className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded">Save</button>
                   </div>
                 </form>
               </div>

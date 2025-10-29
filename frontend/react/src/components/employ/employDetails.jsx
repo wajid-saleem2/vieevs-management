@@ -216,7 +216,7 @@ export default function EmployDetails() {
               <div className="flex items-center gap-3 w-full sm:w-auto">
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="flex items-center gap-3 px-6 py-3 bg-[#FFB502] text-white rounded-lg transition-colors shadow-lg hover:brightness-95"
+                  className="flex items-center gap-3 px-6 py-3 bg-[#FFB502] hover:bg-[#FF9602] text-white rounded-lg transition-colors shadow-lg hover:brightness-95"
                 >
                   <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
                     <Plus className="w-4 h-4 text-white" />
@@ -677,7 +677,7 @@ function CreateEmployeeModal({ onClose, onSuccess }) {
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-2 bg-[#0077ff] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all disabled:opacity-50"
+              className="flex-1 px-4 py-2 bg-[#0077ff] text-white rounded-lg hover:bg-[#0044ff] transition-all disabled:opacity-50"
               disabled={loading}
             >
               {loading ? 'Creating...' : 'Create Account'}

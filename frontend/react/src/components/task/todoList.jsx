@@ -284,7 +284,7 @@ export default function TodoList() {
               </div>
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#ffb502] text-white rounded-lg  transition-all shadow-md"
+                className="flex items-center gap-2 px-4 py-2 bg-[#ffb502] hover:bg-[#ff9602] text-white rounded-lg  transition-all shadow-md"
               >
                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
                 <Plus className="w-5 h-5" />
@@ -604,7 +604,7 @@ export default function TodoList() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-[#ffb502] text-white rounded-lg 
+                    className="flex-1 px-4 py-2 bg-[#ffb502] hover:bg-[#ff9602] text-white rounded-lg 
                      transition-all"
                   >
                     Add Task

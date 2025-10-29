@@ -552,14 +552,14 @@ export default function ProjectDetails() {
                   <button
                     type="button"
                     onClick={() => setAssigneeQuery((q) => q)}
-                    className="px-3 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
+                    className="px-3 py-2 bg-[#0077FF] hover:bg-[#0044ff] text-white rounded-lg transition-all text-sm"
                   >
                     Search
                   </button>
                   {(user?.role === 'HR' || user?.role === 'ADMIN' || user?.role === 'PM' || user?.is_superuser) && (
                     <button
                       onClick={() => setShowAssignTaskModal(true)}
-                      className="flex items-center gap-2 px-4 py-2 bg-[#ffb634] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all text-sm"
+                      className="flex items-center gap-2 px-4 py-2 bg-[#ffb634] hover:bg-[#ff9602] text-white rounded-lg transition-all text-sm"
                     >
 
                       <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
@@ -814,7 +814,7 @@ export default function ProjectDetails() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                    className="flex-1 px-4 py-2 bg-[#0077FF] hover:bg-[#0044ff] text-white rounded-lg transition-all"
                   >
                     Assign Task
                   </button>
@@ -931,7 +931,7 @@ export default function ProjectDetails() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-[#ffb634] text-white rounded-lg  transition-all"
+                    className="flex-1 px-4 py-2 bg-[#ffb634] hover:bg-[#ff9602] text-white rounded-lg  transition-all"
                   >
                     Update Task
                   </button>

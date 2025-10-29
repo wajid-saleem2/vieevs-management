@@ -668,7 +668,7 @@ export default function EditEmployee() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center gap-2 px-6 py-2 bg-[#0077FF] text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all disabled:opacity-50"
+                  className="flex items-center gap-2 px-6 py-2 bg-[#0077FF] text-white rounded-lg hover:bg-[#0044ff] transition-all disabled:opacity-50"
                 >
                   <Save className="w-4 h-4" />
                   {saving ? 'Saving...' : 'Save Changes'}

@@ -302,7 +302,7 @@ export default function SalaryManagement() {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowArrearsModal(true)}
-                className="px-4 py-2  text-white rounded-lg bg-[#FFB502] transition-all flex items-center gap-2 shadow-lg"
+                className="px-4 py-2  text-white rounded-lg bg-[#FFB502] hover:bg-[#ff9602] transition-all flex items-center gap-2 shadow-lg"
               >
                   <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
                 <Plus className="w-5 h-5" /></span>
@@ -310,7 +310,7 @@ export default function SalaryManagement() {
               </button>
               <button
                 onClick={() => setShowDeductionModal(true)}
-                className="px-4 py-2  text-white rounded-lg bg-[#0079f9] transition-all flex items-center gap-2 shadow-lg"
+                className="px-4 py-2  text-white rounded-lg bg-[#0079f9] hover:bg-[#0044ff] transition-all flex items-center gap-2 shadow-lg"
               >
                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
                 <Minus className="w-5 h-5" /></span>
@@ -318,14 +318,14 @@ export default function SalaryManagement() {
               </button>
               <button
                 onClick={handleCalculateAll}
-                className="px-4 py-2  text-white rounded-lg bg-[#FFB502] transition-all flex items-center gap-2 shadow-lg"
+                className="px-4 py-2  text-white rounded-lg bg-[#FFB502] hover:bg-[#ff9602] transition-all flex items-center gap-2 shadow-lg"
               >
                 <Calculator className="w-5 h-5" />
                 Calculate Salaries
               </button>
               <button
                 onClick={() => navigate('/bank-slips')}
-                className="px-4 py-2  text-white rounded-lg bg-green-600 hover:bg-green-700 transition-all flex items-center gap-2 shadow-lg"
+                className="px-4 py-2  text-white rounded-lg bg-[#0077ff] hover:bg-[#0044ff] transition-all flex items-center gap-2 shadow-lg"
               >
                 <Download className="w-5 h-5" />
                 Bank Slips

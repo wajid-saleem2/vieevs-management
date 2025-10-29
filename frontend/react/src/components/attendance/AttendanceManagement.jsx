@@ -519,14 +519,14 @@ const getAttendanceForDate = (employeeId, date) => {
                 <>
                   <button
                     onClick={() => setShowUploadModal(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#0071ef] text-white rounded-lg transition-all shadow-lg"
+                    className="flex items-center gap-2 px-4 py-2 bg-[#0071ef] hover:bg-[#0044ff] text-white rounded-lg transition-all shadow-lg"
                   >
                     <Upload className="w-5 h-5" />
                     Upload CSV
                   </button>
                   <button
                     onClick={() => navigate('/attendance/sheet?manual=1')}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#ffb749] text-white rounded-lg  transition-all shadow-lg"
+                    className="flex items-center gap-2 px-4 py-2 bg-[#ffb749] hover:bg-[#ff9602] text-white rounded-lg  transition-all shadow-lg"
                   >
                     <span className="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-transparent">
                     <Plus className="w-5 h-5" />
@@ -537,7 +537,7 @@ const getAttendanceForDate = (employeeId, date) => {
                   </button>
                   <button
                     onClick={() => navigate('/attendance/working-hours')}
-                    className="flex items-center gap-2 px-4 py-2  text-white rounded-lg bg-[#0071ef] transition-all shadow-lg"
+                    className="flex items-center gap-2 px-4 py-2  text-white rounded-lg bg-[#0071ef]  hover:bg-[#0044ff] transition-all shadow-lg"
                   >
                     <Clock className="w-5 h-5" />
                     Working Hours
@@ -549,8 +549,8 @@ const getAttendanceForDate = (employeeId, date) => {
                 disabled={dataLoading || employees.length === 0}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
                   dataLoading || employees.length === 0
-                  ? 'bg-[#ffb749] text-white cursor-not-allowed'
-                  : 'bg-[#ffb749] text-white  shadow'
+                  ? 'bg-[#ffb749] hover:bg-[#ff9602] text-white cursor-not-allowed'
+                  : 'bg-[#ffb749] hover:bg-[#ff9602] text-white  shadow'
                 }`}
               >
                 <Download className="w-5 h-5" />
