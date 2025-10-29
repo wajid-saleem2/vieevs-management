@@ -230,6 +230,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
           {isHROrAdmin && (
             <NavLink
               to="/inventory"
+              end
               className={({ isActive }) =>
                 `${sidetab} ${isActive ? active : "hover:bg-white/10"} ${
                   collapsed ? "justify-center" : ""
@@ -254,7 +255,7 @@ export default function Sidebar({ collapsed = false, onToggle = () => {} }) {
               <span className="inline-flex w-5 h-5 items-center justify-center ">
                 <Package alt="inventory" className="w-5 h-5 " />
               </span>
-              {!collapsed && <span>Inventory</span>}
+              {!collapsed && <span>Allocation</span>}
             </NavLink>
           )}
 
