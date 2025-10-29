@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 
 from .models import (
     CPU,
@@ -12,6 +13,7 @@ from .models import (
     Cable,
     Headset,
     InventoryDistribution,
+    InventoryDistributionLine,
 )
 
 
@@ -101,18 +103,73 @@ class HeadsetSerializer(BaseInventorySerializer):
         model = Headset
 
 
+class InventoryDistributionLineSerializer(serializers.ModelSerializer):
+    inventory_item = serializers.IntegerField(source="inventory_item_id")
+    inventory_item_detail = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = InventoryDistributionLine
+        fields = ("id", "category", "inventory_item", "quantity", "inventory_item_detail")
+
+    def get_inventory_item_detail(self, obj):
+        item = obj.get_inventory_item()
+        if not item:
+            return None
+        label = getattr(item, "model", None) or getattr(item, "name", None) or str(item)
+        spec_text = None
+
+        if isinstance(item, CPU):
+            specs = " / ".join(part for part in [getattr(item, "ram", None), getattr(item, "rom", None)] if part)
+            if specs:
+                spec_text = specs
+                label = f"{item.model} ({specs})" if getattr(item, "model", None) else f"CPU ({specs})"
+        elif isinstance(item, Laptop):
+            specs = " / ".join(part for part in [getattr(item, "ram", None), getattr(item, "rom", None)] if part)
+            if specs:
+                spec_text = specs
+                label = f"{item.model} ({specs})" if getattr(item, "model", None) else f"Laptop ({specs})"
+
+        detail = {
+            "id": item.id,
+            "label": label,
+            "serial_no": getattr(item, "serial_no", None),
+            "quantity": item.quantity,
+            "in_use": item.in_use,
+            "remaining": item.remaining,
+        }
+
+        if spec_text:
+            detail["spec_text"] = spec_text
+
+        name = getattr(item, "name", None)
+        if name and "name" not in detail:
+            detail["name"] = name
+
+        return detail
+
+    def validate(self, attrs):
+        category = attrs.get("category") or getattr(self.instance, "category", None)
+        item_id = attrs.get("inventory_item_id") or getattr(self.instance, "inventory_item_id", None)
+        quantity = attrs.get("quantity") if "quantity" in attrs else getattr(self.instance, "quantity", 0)
+
+        if quantity is None or quantity < 0:
+            raise serializers.ValidationError({"quantity": "Quantity must be zero or greater."})
+
+        if not item_id:
+            raise serializers.ValidationError({"inventory_item": "Inventory item is required."})
+
+        model = InventoryDistribution.get_category_model(category)
+        if not model.objects.filter(pk=item_id).exists():
+            raise serializers.ValidationError({"inventory_item": "Selected inventory item does not exist."})
+
+        return attrs
+
+
 class InventoryDistributionSerializer(serializers.ModelSerializer):
     employee_code = serializers.SerializerMethodField()
     employee_name = serializers.SerializerMethodField()
     employee_designation = serializers.SerializerMethodField()
-    cpu_item = serializers.SerializerMethodField()
-    laptop_item = serializers.SerializerMethodField()
-    lcd_item = serializers.SerializerMethodField()
-    keyboard_item = serializers.SerializerMethodField()
-    mouse_item = serializers.SerializerMethodField()
-    headset_item = serializers.SerializerMethodField()
-    other_item = serializers.SerializerMethodField()
-    cable_item = serializers.SerializerMethodField()
+    lines = InventoryDistributionLineSerializer(many=True)
 
     class Meta:
         model = InventoryDistribution
@@ -123,31 +180,8 @@ class InventoryDistributionSerializer(serializers.ModelSerializer):
             "employee_name",
             "employee_designation",
             "inventory_date",
-            "cpu",
-            "cpu_quantity",
-            "cpu_item",
-            "laptop",
-            "laptop_quantity",
-            "laptop_item",
-            "lcd",
-            "lcd_quantity",
-            "lcd_item",
-            "keyboard",
-            "keyboard_quantity",
-            "keyboard_item",
-            "mouse",
-            "mouse_quantity",
-            "mouse_item",
-            "headset",
-            "headset_quantity",
-            "headset_item",
-            "other",
-            "other_quantity",
-            "other_item",
-            "cable",
-            "cable_quantity",
-            "cable_item",
             "notes",
+            "lines",
             "created_at",
             "updated_at",
         ]
@@ -156,14 +190,6 @@ class InventoryDistributionSerializer(serializers.ModelSerializer):
             "employee_code",
             "employee_name",
             "employee_designation",
-            "cpu_item",
-            "laptop_item",
-            "lcd_item",
-            "keyboard_item",
-            "mouse_item",
-            "headset_item",
-            "other_item",
-            "cable_item",
             "created_at",
             "updated_at",
         )
@@ -178,101 +204,56 @@ class InventoryDistributionSerializer(serializers.ModelSerializer):
     def get_employee_designation(self, obj):
         return obj.employee.designation or "—"
 
-    def _item_representation(self, item):
-        if not item:
-            return None
-        label = getattr(item, "model", None) or getattr(item, "name", None) or str(item)
-        return {
-            "id": item.id,
-            "label": label,
-            "serial_no": getattr(item, "serial_no", None),
-            "quantity": item.quantity,
-            "in_use": item.in_use,
-            "remaining": item.remaining,
-        }
+    def validate_lines(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Lines must be provided as a list.")
+        if not value:
+            raise serializers.ValidationError("At least one allocation line is required.")
 
-    def get_cpu_item(self, obj):
-        return self._item_representation(obj.cpu)
+        seen = set()
+        cleaned = []
+        for line in value:
+            category = line.get("category")
+            item_id = line.get("inventory_item_id")
+            quantity = line.get("quantity", 0)
+            if quantity <= 0:
+                raise serializers.ValidationError("Quantities must be greater than zero for each line.")
+            key = (category, item_id)
+            if key in seen:
+                raise serializers.ValidationError("Duplicate inventory item selected for the same category.")
+            seen.add(key)
+            cleaned.append(line)
+        return cleaned
 
-    def get_laptop_item(self, obj):
-        return self._item_representation(obj.laptop)
+    def _replace_lines(self, distribution, lines_data):
+        existing = list(distribution.lines.all())
+        with transaction.atomic():
+            for line in existing:
+                line.delete()
+            new_lines = []
+            for line_data in lines_data:
+                new_lines.append(
+                    InventoryDistributionLine(
+                        distribution=distribution,
+                        category=line_data["category"],
+                        inventory_item_id=line_data["inventory_item_id"],
+                        quantity=line_data["quantity"],
+                    )
+                )
+            for line in new_lines:
+                line.save()
 
-    def get_lcd_item(self, obj):
-        return self._item_representation(obj.lcd)
+    def create(self, validated_data):
+        lines_data = validated_data.pop("lines", [])
+        with transaction.atomic():
+            distribution = super().create(validated_data)
+            self._replace_lines(distribution, lines_data)
+        return distribution
 
-    def get_keyboard_item(self, obj):
-        return self._item_representation(obj.keyboard)
-
-    def get_mouse_item(self, obj):
-        return self._item_representation(obj.mouse)
-
-    def get_headset_item(self, obj):
-        return self._item_representation(obj.headset)
-
-    def get_other_item(self, obj):
-        return self._item_representation(obj.other)
-
-    def get_cable_item(self, obj):
-        return self._item_representation(obj.cable)
-
-    MODEL_ATTRS = (
-        "employee",
-        "inventory_date",
-        "cpu",
-        "cpu_quantity",
-        "laptop",
-        "laptop_quantity",
-        "lcd",
-        "lcd_quantity",
-        "keyboard",
-        "keyboard_quantity",
-        "mouse",
-        "mouse_quantity",
-        "headset",
-        "headset_quantity",
-        "other",
-        "other_quantity",
-        "cable",
-        "cable_quantity",
-        "notes",
-    )
-
-    def validate(self, attrs):
-        if self.instance is not None:
-            base = InventoryDistribution.objects.get(pk=self.instance.pk)
-        else:
-            base = InventoryDistribution()
-
-        values = {}
-        for field in self.MODEL_ATTRS:
-            if field in attrs:
-                values[field] = attrs[field]
-            else:
-                values[field] = getattr(base, field, None)
-
-        instance = InventoryDistribution(**values)
-        if base.pk:
-            instance.pk = base.pk
-            instance._state.adding = False
-
-        # Zero quantities should clear selections to avoid stale links
-        for item_field, quantity_field, _ in InventoryDistribution.CATEGORY_CONFIG:
-            quantity = getattr(instance, quantity_field) or 0
-            if quantity == 0:
-                setattr(instance, item_field, None)
-            else:
-                current_item = getattr(instance, item_field)
-                if current_item is None:
-                    # Ensure we propagate validation error during clean
-                    setattr(instance, item_field, current_item)
-
-        try:
-            instance.full_clean()
-        except DjangoValidationError as exc:
-            raise serializers.ValidationError(exc.message_dict)
-
-        # propagate possibly cleared fields back to attrs
-        for item_field, quantity_field, _ in InventoryDistribution.CATEGORY_CONFIG:
-            if getattr(instance, quantity_field) == 0:
-                attrs[item_field] = None
-        return attrs
+    def update(self, instance, validated_data):
+        lines_data = validated_data.pop("lines", None)
+        with transaction.atomic():
+            distribution = super().update(instance, validated_data)
+            if lines_data is not None:
+                self._replace_lines(distribution, lines_data)
+        return distribution

@@ -93,14 +93,7 @@ class InventoryDistributionAdmin(admin.ModelAdmin):
         "employee_code",
         "employee_name",
         "employee_designation",
-        "cpu_quantity",
-        "laptop_quantity",
-        "lcd_quantity",
-        "keyboard_quantity",
-        "mouse_quantity",
-        "headset_quantity",
-        "other_quantity",
-        "cable_quantity",
+        "total_items_display",
     )
     search_fields = (
         "employee__employee_code",
@@ -111,31 +104,15 @@ class InventoryDistributionAdmin(admin.ModelAdmin):
     list_filter = (
         "inventory_date",
         "employee__designation",
-        "cpu",
-        "laptop",
-        "lcd",
-        "keyboard",
-        "mouse",
-        "headset",
-        "other",
-        "cable",
     )
-    readonly_fields = ("created_at", "updated_at")
+    readonly_fields = ("created_at", "updated_at", "lines_summary")
     fieldsets = (
         ("Employee", {
             "fields": ("employee", "inventory_date", "notes"),
         }),
         ("Allocations", {
-            "fields": (
-                ("cpu", "cpu_quantity"),
-                ("laptop", "laptop_quantity"),
-                ("lcd", "lcd_quantity"),
-                ("keyboard", "keyboard_quantity"),
-                ("mouse", "mouse_quantity"),
-                ("headset", "headset_quantity"),
-                ("other", "other_quantity"),
-                ("cable", "cable_quantity"),
-            ),
+            "fields": ("lines_summary",),
+            "classes": ("collapse",),
         }),
         ("Timestamps", {
             "fields": ("created_at", "updated_at"),
@@ -153,3 +130,25 @@ class InventoryDistributionAdmin(admin.ModelAdmin):
     @admin.display(ordering="employee__designation", description="Designation")
     def employee_designation(self, obj):
         return obj.employee.designation or "—"
+
+    @admin.display(description="Total Items")
+    def total_items_display(self, obj):
+        totals = obj.totals_by_category()
+        parts = [
+            f"{InventoryDistribution.CATEGORY_CONFIG[key]['label']}: {qty}"
+            for key, qty in totals.items() if qty
+        ]
+        return ", ".join(parts) if parts else "—"
+
+    def lines_summary(self, obj):
+        lines = obj.lines.select_related().all()
+        if not lines:
+            return "No allocations recorded."
+        chunks = []
+        label_map = InventoryDistribution.CATEGORY_CONFIG
+        for line in lines:
+            label = label_map[line.category]["label"]
+            chunks.append(f"{label}: Item #{line.inventory_item_id} × {line.quantity}")
+        return "\n".join(chunks)
+
+    lines_summary.short_description = "Allocations"

@@ -13,25 +13,78 @@ import Swal from 'sweetalert2';
 import API from '../../api.config';
 
 const CATEGORY_CONFIG = [
-  { key: 'cpu', label: 'CPU', inventoryCategory: 'cpu', quantityField: 'cpu_quantity', itemField: 'cpu_item' },
-  { key: 'laptop', label: 'Laptop', inventoryCategory: 'laptop', quantityField: 'laptop_quantity', itemField: 'laptop_item' },
-  { key: 'lcd', label: 'LCD', inventoryCategory: 'lcd', quantityField: 'lcd_quantity', itemField: 'lcd_item' },
-  { key: 'headset', label: 'Headset', inventoryCategory: 'headset', quantityField: 'headset_quantity', itemField: 'headset_item' },
-  { key: 'keyboard', label: 'Keyboard', inventoryCategory: 'keyboard', quantityField: 'keyboard_quantity', itemField: 'keyboard_item' },
-  { key: 'mouse', label: 'Mouse', inventoryCategory: 'mouse', quantityField: 'mouse_quantity', itemField: 'mouse_item' },
-  { key: 'other', label: 'Other', inventoryCategory: 'other', quantityField: 'other_quantity', itemField: 'other_item' },
-  { key: 'cable', label: 'Cables', inventoryCategory: 'cable', quantityField: 'cable_quantity', itemField: 'cable_item' },
+  { key: 'cpu', label: 'CPU', inventoryCategory: 'cpu' },
+  { key: 'laptop', label: 'Laptop', inventoryCategory: 'laptop' },
+  { key: 'lcd', label: 'LCD', inventoryCategory: 'lcd' },
+  { key: 'headset', label: 'Headset', inventoryCategory: 'headset' },
+  { key: 'keyboard', label: 'Keyboard', inventoryCategory: 'keyboard' },
+  { key: 'mouse', label: 'Mouse', inventoryCategory: 'mouse' },
+  { key: 'other', label: 'Other', inventoryCategory: 'other' },
+  { key: 'cable', label: 'Cables', inventoryCategory: 'cable' },
 ];
 
+const CATEGORY_KEYS = CATEGORY_CONFIG.map(({ key }) => key);
+
+const generateTempId = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `tmp_${Math.random().toString(36).slice(2, 10)}`;
+};
+
+const createLineEntry = (overrides = {}) => ({
+  id: generateTempId(),
+  itemId: '',
+  quantity: 0,
+  ...overrides,
+});
+
 const createInitialAllocations = () => CATEGORY_CONFIG.reduce((acc, { key }) => {
-  acc[key] = { itemId: '', quantity: 0 };
+  acc[key] = [];
   return acc;
 }, {});
+
+const createBlankAllocations = () => {
+  const base = createInitialAllocations();
+  CATEGORY_KEYS.forEach(key => {
+    base[key] = [createLineEntry()];
+  });
+  return base;
+};
 
 const createEmptyInventoryOptions = () => CATEGORY_CONFIG.reduce((acc, { key }) => {
   acc[key] = [];
   return acc;
 }, {});
+
+const normalizeDistribution = (distribution) => {
+  const categoryLines = CATEGORY_CONFIG.reduce((acc, { key }) => {
+    acc[key] = [];
+    return acc;
+  }, {});
+  const categoryTotals = CATEGORY_CONFIG.reduce((acc, { key }) => {
+    acc[key] = 0;
+    return acc;
+  }, {});
+
+  (distribution.lines || []).forEach(line => {
+    if (!categoryLines[line.category]) return;
+    const quantity = Number(line.quantity) || 0;
+    categoryLines[line.category].push({
+      id: line.id,
+      inventoryItem: line.inventory_item ?? line.inventory_item_id,
+      quantity,
+      detail: line.inventory_item_detail || null,
+    });
+    categoryTotals[line.category] += quantity;
+  });
+
+  return {
+    ...distribution,
+    categoryLines,
+    categoryTotals,
+  };
+};
 
 export default function InventoryDistributionManagement() {
   const navigate = useNavigate();
@@ -43,7 +96,7 @@ export default function InventoryDistributionManagement() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filters, setFilters] = useState({ page: 1, page_size: 10, search: '' });
   const [pagination, setPagination] = useState({ count: 0, page: 1, pageSize: 10 });
-  const [allocation, setAllocation] = useState(() => createInitialAllocations());
+  const [allocation, setAllocation] = useState(() => createBlankAllocations());
   const [selectedEmployee, setSelectedEmployee] = useState('');
   const [inventoryDate, setInventoryDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState('');
@@ -100,7 +153,8 @@ export default function InventoryDistributionManagement() {
     try {
       const response = await API.getInventoryDistributions(filters);
       const data = response?.results || response || [];
-      setDistributions(data);
+      const normalized = data.map(normalizeDistribution);
+      setDistributions(normalized);
       setPagination({
         count: typeof response?.count === 'number' ? response.count : data.length,
         page: filters.page,
@@ -151,46 +205,83 @@ export default function InventoryDistributionManagement() {
     }
   };
 
-  const handleAllocationItemChange = (categoryKey, itemId) => {
+  const handleAllocationItemChange = (categoryKey, lineId, itemId) => {
     setAllocation(prev => {
-      const current = prev[categoryKey];
-      const selected = inventoryOptions[categoryKey]?.find(item => String(item.id) === String(itemId)) || null;
+      if (itemId) {
+        const duplicate = prev[categoryKey].some(
+          line => line.id !== lineId && String(line.itemId) === String(itemId)
+        );
+        if (duplicate) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Duplicate selection',
+            text: 'This inventory item is already selected for the category.',
+          });
+          return prev;
+        }
+      }
+
+      const options = inventoryOptions[categoryKey] || [];
+      const selected = options.find(item => String(item.id) === String(itemId)) || null;
       const remaining = selected ? selected.remaining : 0;
-      const adjustedQuantity = selected ? Math.min(current.quantity, remaining) : 0;
       return {
         ...prev,
-        [categoryKey]: {
-          itemId: itemId || '',
-          quantity: adjustedQuantity,
-        },
+        [categoryKey]: prev[categoryKey].map(line => {
+          if (line.id !== lineId) return line;
+          return {
+            ...line,
+            itemId: itemId || '',
+            quantity: itemId ? Math.min(line.quantity, remaining) : 0,
+          };
+        }),
       };
     });
   };
 
-  const handleAllocationQuantityChange = (categoryKey, value) => {
+  const handleAllocationQuantityChange = (categoryKey, lineId, value) => {
     let numeric = Math.max(Number(value) || 0, 0);
     setAllocation(prev => {
-      const selected = inventoryOptions[categoryKey]?.find(item => String(item.id) === String(prev[categoryKey].itemId)) || null;
-      if (selected && numeric > selected.remaining) {
+      const options = inventoryOptions[categoryKey] || [];
+      const selectedLine = prev[categoryKey].find(line => line.id === lineId);
+      const selectedItem = selectedLine ? options.find(item => String(item.id) === String(selectedLine.itemId)) : null;
+      if (selectedItem && numeric > selectedItem.remaining) {
         Swal.fire({
           icon: 'warning',
           title: 'Not enough stock',
-          text: `Only ${selected.remaining} unit(s) remaining for ${selected.label}.`,
+          text: `Only ${selectedItem.remaining} unit(s) remaining for ${selectedItem.label}.`,
         });
-        numeric = selected.remaining;
+        numeric = selectedItem.remaining;
       }
       return {
         ...prev,
-        [categoryKey]: {
-          ...prev[categoryKey],
-          quantity: numeric,
-        },
+        [categoryKey]: prev[categoryKey].map(line => (
+          line.id === lineId
+            ? { ...line, quantity: numeric }
+            : line
+        )),
+      };
+    });
+  };
+
+  const addLineEntry = (categoryKey) => {
+    setAllocation(prev => ({
+      ...prev,
+      [categoryKey]: [...prev[categoryKey], createLineEntry()],
+    }));
+  };
+
+  const removeLineEntry = (categoryKey, lineId) => {
+    setAllocation(prev => {
+      const nextLines = prev[categoryKey].filter(line => line.id !== lineId);
+      return {
+        ...prev,
+        [categoryKey]: nextLines.length > 0 ? nextLines : [createLineEntry()],
       };
     });
   };
 
   const resetForm = () => {
-    setAllocation(createInitialAllocations());
+    setAllocation(createBlankAllocations());
     setSelectedEmployee('');
     setInventoryDate(new Date().toISOString().slice(0, 10));
     setNotes('');
@@ -211,15 +302,27 @@ export default function InventoryDistributionManagement() {
   };
 
   const mapDistributionToAllocation = (distribution) => {
-    const next = createInitialAllocations();
-    CATEGORY_CONFIG.forEach(({ key, quantityField }) => {
-      const quantityValue = Number(distribution[quantityField] ?? 0);
-      next[key] = {
-        itemId: distribution[key] ? String(distribution[key]) : '',
-        quantity: Number.isNaN(quantityValue) ? 0 : quantityValue,
-      };
+    const linesByCategory = createInitialAllocations();
+    CATEGORY_KEYS.forEach(key => {
+      linesByCategory[key] = [];
     });
-    return next;
+    (distribution.lines || []).forEach(line => {
+      const categoryKey = line.category;
+      if (!linesByCategory[categoryKey]) return;
+      const quantityValue = Number(line.quantity ?? 0);
+      linesByCategory[categoryKey].push({
+        id: generateTempId(),
+        persistedId: line.id,
+        itemId: line.inventory_item ? String(line.inventory_item) : String(line.inventory_item_id || ''),
+        quantity: Number.isNaN(quantityValue) ? 0 : quantityValue,
+      });
+    });
+    CATEGORY_KEYS.forEach(key => {
+      if (linesByCategory[key].length === 0) {
+        linesByCategory[key] = [createLineEntry()];
+      }
+    });
+    return linesByCategory;
   };
 
   const openEditModal = (distribution) => {
@@ -248,20 +351,36 @@ export default function InventoryDistributionManagement() {
       employee: selectedEmployee,
       inventory_date: inventoryDate,
       notes,
+      lines: [],
     };
 
-    const missingSelections = [];
-
+    const missingSelections = new Set();
+    const duplicateSelections = new Set();
+    const duplicatePairs = new Set();
     let totalAllocated = 0;
-    CATEGORY_CONFIG.forEach(({ key, quantityField }) => {
-      const { itemId, quantity } = allocation[key];
-      const normalizedQuantity = Number.isFinite(quantity) ? quantity : 0;
-      totalAllocated += normalizedQuantity;
-      payload[quantityField] = normalizedQuantity;
-      payload[key] = normalizedQuantity > 0 ? (itemId || null) : null;
-      if (normalizedQuantity > 0 && !itemId) {
-        missingSelections.push(key);
-      }
+
+    CATEGORY_KEYS.forEach(categoryKey => {
+      allocation[categoryKey].forEach(line => {
+        const quantity = Number.isFinite(line.quantity) ? line.quantity : 0;
+        if (quantity > 0 && line.itemId) {
+          const parsed = Number(line.itemId);
+          const inventoryItem = Number.isNaN(parsed) ? line.itemId : parsed;
+          const pairKey = `${categoryKey}:${inventoryItem}`;
+          if (duplicatePairs.has(pairKey)) {
+            duplicateSelections.add(categoryKey);
+            return;
+          }
+          duplicatePairs.add(pairKey);
+          payload.lines.push({
+            category: categoryKey,
+            inventory_item: inventoryItem,
+            quantity,
+          });
+          totalAllocated += quantity;
+        } else if (quantity > 0 && !line.itemId) {
+          missingSelections.add(categoryKey);
+        }
+      });
     });
 
     if (totalAllocated === 0) {
@@ -273,12 +392,26 @@ export default function InventoryDistributionManagement() {
       return;
     }
 
-    if (missingSelections.length) {
-      const labels = CATEGORY_CONFIG.filter(({ key }) => missingSelections.includes(key)).map(({ label }) => label);
+    if (missingSelections.size) {
+      const missingLabels = CATEGORY_CONFIG
+        .filter(({ key }) => missingSelections.has(key))
+        .map(({ label }) => label);
       Swal.fire({
         icon: 'warning',
         title: 'Inventory item required',
-        html: `<p>Please select an inventory item for:</p><ul class="text-left mt-2 list-disc list-inside">${labels.map(name => `<li>${name}</li>`).join('')}</ul>`,
+        html: `<p>Please select an inventory item for:</p><ul class="text-left mt-2 list-disc list-inside">${missingLabels.map(name => `<li>${name}</li>`).join('')}</ul>`,
+      });
+      return;
+    }
+
+    if (duplicateSelections.size) {
+      const duplicateLabels = CATEGORY_CONFIG
+        .filter(({ key }) => duplicateSelections.has(key))
+        .map(({ label }) => label);
+      Swal.fire({
+        icon: 'warning',
+        title: 'Duplicate item selected',
+        html: `<p>Each inventory item can only be allocated once per category.</p><ul class="text-left mt-2 list-disc list-inside">${duplicateLabels.map(name => `<li>${name}</li>`).join('')}</ul>`,
       });
       return;
     }
@@ -425,18 +558,18 @@ export default function InventoryDistributionManagement() {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="min-w-full divide-y divide-gray-200 table-fixed">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">EMP ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Name</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Designation</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-24">Date</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-24">EMP ID</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-36">Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-36">Designation</th>
                   {CATEGORY_CONFIG.map(({ key, label }) => (
-                  <th key={key} className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</th>
+                  <th key={key} className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-60">{label}</th>
                 ))}
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Notes</th>
-                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 w-60">Notes</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 w-32">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -459,18 +592,34 @@ export default function InventoryDistributionManagement() {
                       <td className="px-6 py-3 text-sm text-gray-700 font-semibold">{item.employee_code}</td>
                       <td className="px-6 py-3 text-sm text-gray-700">{item.employee_name}</td>
                       <td className="px-6 py-3 text-sm text-gray-500">{item.employee_designation}</td>
-                      {CATEGORY_CONFIG.map(({ key, quantityField, itemField }) => {
-                        const quantity = item[quantityField] ?? 0;
-                        const itemInfo = item[itemField];
+                      {CATEGORY_CONFIG.map(({ key }) => {
+                        const categoryTotal = item.categoryTotals?.[key] || 0;
+                        const lines = item.categoryLines?.[key] || [];
                         return (
-                          <td key={key} className="px-6 py-3 text-sm text-left text-gray-700">
-                            <div className="font-semibold text-gray-900">Qty: {quantity}</div>
-                            {itemInfo ? (
-                              <div className="text-xs text-gray-500">
-                                {itemInfo.label || 'Item'}{itemInfo.serial_no ? ` • ${itemInfo.serial_no}` : ''}
-                              </div>
+                          <td key={key} className="px-6 py-3 text-sm text-left text-gray-700 align-top">
+                            <div className="font-semibold text-gray-900">Total Qty: {categoryTotal}</div>
+                            {lines.length ? (
+                              <ul className="mt-1 space-y-2 text-xs text-gray-600">
+                                {lines.map(line => {
+                                  const detail = line.detail;
+                                  const label = detail?.label || `Item #${line.inventoryItem}`;
+                                  const serial = detail?.serial_no ? ` • ${detail.serial_no}` : '';
+                                  const extra = detail?.spec_text || detail?.name;
+                                  return (
+                                    <li key={line.id} className="flex flex-col gap-1 border border-gray-200 rounded-md p-2 bg-gray-50">
+                                      <div className="flex items-start justify-between gap-2">
+                                        <span className="font-medium text-gray-800 break-words">{label}{serial}</span>
+                                        <span className="text-gray-700 font-semibold whitespace-nowrap">× {line.quantity}</span>
+                                      </div>
+                                      {extra && (
+                                        <div className="text-[11px] text-gray-500 break-words">{extra}</div>
+                                      )}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
                             ) : (
-                              <div className="text-xs text-gray-400">No item selected</div>
+                              <div className="mt-1 text-xs text-gray-400">No item selected</div>
                             )}
                           </td>
                         );
@@ -508,10 +657,10 @@ export default function InventoryDistributionManagement() {
                 <span className="font-medium">{Math.min(pagination.page * pagination.pageSize, pagination.count)}</span> of <span className="font-medium">{pagination.count}</span> allocations
               </p>
               <p>
-                Page totals — {CATEGORY_CONFIG.map(({ key, label, quantityField }, index) => (
+                Page totals — {CATEGORY_CONFIG.map(({ key, label }, index) => (
                   <span key={key}>
                     {index > 0 && ' • '}
-                    <span className="font-semibold">{label}:</span> {distributions.reduce((sum, item) => sum + (Number(item[quantityField]) || 0), 0)}
+                    <span className="font-semibold">{label}:</span> {distributions.reduce((sum, item) => sum + (Number(item.categoryTotals?.[key]) || 0), 0)}
                   </span>
                 ))}
               </p>
@@ -626,49 +775,95 @@ export default function InventoryDistributionManagement() {
               </div>
 
               <div>
-                <h3 className="text-lg font-semibold text-gray-700 mb-3">Allocation Details</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-lg font-semibold text-gray-700">Allocation Details</h3>
+                  <p className="text-sm text-gray-500">Add multiple items per category as needed.</p>
+                </div>
+                <div className="space-y-6">
                   {CATEGORY_CONFIG.map(({ key, label }) => {
                     const options = inventoryOptions[key] || [];
-                    const selectedOption = options.find(item => String(item.id) === String(allocation[key].itemId));
-                    const remaining = selectedOption ? selectedOption.remaining : 0;
+                    const lines = allocation[key] || [];
                     return (
-                      <div key={key} className="bg-gray-50 rounded-lg p-4 border border-gray-100 space-y-3">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-600 mb-1">{label}</label>
-                          <select
-                            value={allocation[key].itemId}
-                            onChange={(e) => handleAllocationItemChange(key, e.target.value)}
-                            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            disabled={inventoryLoading || options.length === 0}
+                      <div key={key} className="bg-gray-50 rounded-xl border border-gray-100 p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div>
+                            <h4 className="text-md font-semibold text-gray-700">{label}</h4>
+                            <p className="text-xs text-gray-500">Select one or more items to allocate.</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => addLineEntry(key)}
+                            className="inline-flex items-center gap-1 text-sm text-[#0077ff] hover:text-[#0066d6]"
                           >
-                            <option value="">Select {label}</option>
-                            {options.map(option => (
-                              <option key={option.id} value={option.id}>
-                                {option.label}{option.serial_no ? ` — ${option.serial_no}` : ''} (Remaining: {option.remaining})
-                              </option>
-                            ))}
-                          </select>
-                          {inventoryLoading && (
-                            <p className="mt-1 text-xs text-gray-500">Loading available items…</p>
-                          )}
-                          {!inventoryLoading && options.length === 0 && (
-                            <p className="mt-1 text-xs text-amber-600">No inventory items available.</p>
-                          )}
+                            <Plus className="w-4 h-4" /> Add {label}
+                          </button>
                         </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-500 mb-1">Quantity</label>
-                          <input
-                            type="number"
-                            min={0}
-                            value={allocation[key].quantity}
-                            onChange={(e) => handleAllocationQuantityChange(key, e.target.value)}
-                            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            disabled={!allocation[key].itemId}
-                          />
-                          {allocation[key].itemId && (
-                            <p className="mt-1 text-xs text-gray-500">Remaining stock: {remaining}</p>
-                          )}
+
+                        {lines.length === 0 && (
+                          <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500">
+                            No {label.toLowerCase()} allocated yet.
+                          </div>
+                        )}
+
+                        <div className="space-y-4">
+                          {lines.map(line => {
+                            const selectedOption = options.find(item => String(item.id) === String(line.itemId));
+                            const remaining = selectedOption ? selectedOption.remaining : 0;
+                            return (
+                              <div key={line.id} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                                <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_auto] sm:items-end">
+                                  <div>
+                                    <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Inventory Item</label>
+                                    <select
+                                      value={line.itemId}
+                                      onChange={(e) => handleAllocationItemChange(key, line.id, e.target.value)}
+                                      className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      disabled={inventoryLoading || options.length === 0}
+                                    >
+                                      <option value="">Select {label}</option>
+                                      {options.map(option => (
+                                        <option key={option.id} value={option.id}>
+                                          {option.label}{option.serial_no ? ` — ${option.serial_no}` : ''} (Remaining: {option.remaining})
+                                        </option>
+                                      ))}
+                                    </select>
+                                    {inventoryLoading && (
+                                      <p className="mt-1 text-xs text-gray-500">Loading available items…</p>
+                                    )}
+                                    {!inventoryLoading && options.length === 0 && (
+                                      <p className="mt-1 text-xs text-amber-600">No inventory items available.</p>
+                                    )}
+                                  </div>
+
+                                  <div>
+                                    <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Quantity</label>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      value={line.quantity}
+                                      onChange={(e) => handleAllocationQuantityChange(key, line.id, e.target.value)}
+                                      className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      disabled={!line.itemId}
+                                    />
+                                    {line.itemId && (
+                                      <p className="mt-1 text-xs text-gray-500">Remaining stock: {remaining}</p>
+                                    )}
+                                  </div>
+
+                                  <div className="sm:self-center">
+                                    <button
+                                      type="button"
+                                      onClick={() => removeLineEntry(key, line.id)}
+                                      className="inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700"
+                                      disabled={lines.length === 1 && !line.itemId && line.quantity === 0}
+                                    >
+                                      <Trash2 className="w-4 h-4" /> Remove
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     );
