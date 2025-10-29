@@ -141,14 +141,35 @@ class InventoryDistributionAdmin(admin.ModelAdmin):
         return ", ".join(parts) if parts else "—"
 
     def lines_summary(self, obj):
-        lines = obj.lines.select_related().all()
+        lines = obj.lines.all().order_by("category", "id")
         if not lines:
             return "No allocations recorded."
         chunks = []
         label_map = InventoryDistribution.CATEGORY_CONFIG
         for line in lines:
             label = label_map[line.category]["label"]
-            chunks.append(f"{label}: Item #{line.inventory_item_id} × {line.quantity}")
+            item = line.get_inventory_item()
+            if item:
+                item_label = getattr(item, "model", None) or getattr(item, "name", None) or f"Item #{item.pk}"
+                extras = []
+                if isinstance(item, CPU) or isinstance(item, Laptop):
+                    specs = " / ".join(
+                        part for part in [getattr(item, "ram", None), getattr(item, "rom", None)] if part
+                    )
+                    if specs:
+                        extras.append(specs)
+                serial = getattr(item, "serial_no", None)
+                if serial:
+                    extras.append(f"Serial: {serial}")
+                if not extras and getattr(item, "name", None):
+                    extras.append(item.name)
+                detail = item_label
+                if extras:
+                    detail = f"{detail} ({'; '.join(extras)})"
+            else:
+                detail = f"Item #{line.inventory_item_id}"
+
+            chunks.append(f"{label}: {detail} × {line.quantity}")
         return "\n".join(chunks)
 
     lines_summary.short_description = "Allocations"
