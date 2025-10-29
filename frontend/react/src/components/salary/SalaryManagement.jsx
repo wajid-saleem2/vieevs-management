@@ -281,6 +281,31 @@ export default function SalaryManagement() {
 
   // Render page always; use overlays/skeletons for dynamic areas
 
+  const handleArrearsSuccess = (created) => {
+    // Optimistically update the visible salary row for the arrears month
+    if (created && created.employee && created.amount && created.month_start) {
+      const d = new Date(created.month_start);
+      const monthLabel = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const amountNum = parseFloat(created.amount) || 0;
+      setSalaries(prev => prev.map(s => {
+        // Try to match by employee and salary month label
+        const matchesEmployee = (s.employee?.id || s.employee || s.employee_id) === created.employee;
+        const matchesMonth = String(s.salary_month).toLowerCase() === monthLabel.toLowerCase();
+        if (matchesEmployee && matchesMonth) {
+          return {
+            ...s,
+            total_arrears: (parseFloat(s.total_arrears || 0) + amountNum).toFixed(2),
+            gross_salary: (parseFloat(s.gross_salary || 0) + amountNum).toFixed(2),
+            net_payroll: (parseFloat(s.net_payroll || 0) + amountNum).toFixed(2),
+          };
+        }
+        return s;
+      }));
+    }
+    // Then refetch to ensure server truth
+    fetchData(false);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 p-6">
       {/* Header */}
@@ -555,7 +580,7 @@ export default function SalaryManagement() {
       <ArrearsModal
         isOpen={showArrearsModal}
         onClose={() => setShowArrearsModal(false)}
-        onSuccess={fetchData}
+        onSuccess={handleArrearsSuccess}
       />
       
       <DeductionModal
