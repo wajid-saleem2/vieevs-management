@@ -571,7 +571,7 @@ export default function InventoryManagement() {
         </section>
 
         <section className="bg-white rounded-xl shadow-lg overflow-hidden">
-          <div className="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-[#f4c24f] text-white">
+          <div className="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-[#0077ff] text-white">
             <div>
               <h2 className="text-xl font-semibold text-white">{config.label} Inventory</h2>
               <p className="text-sm text-white">{config.description}</p>
@@ -584,7 +584,7 @@ export default function InventoryManagement() {
 
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-[#0077ff] ">
+              <thead className="bg-[#FFB502] ">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-white">#</th>
                   {config.columns.map(col => (
