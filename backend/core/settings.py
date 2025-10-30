@@ -12,20 +12,37 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 
+import environ
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+env = environ.Env(
+    DJANGO_DEBUG=(bool, True),
+    ACCESS_TOKEN_LIFETIME_MINUTES=(int, 60),
+    REFRESH_TOKEN_LIFETIME_DAYS=(int, 7),
+)
+
+env_base = BASE_DIR
+for env_file in (env_base / ".env", env_base / ".env.local"):
+    if env_file.exists():
+        environ.Env.read_env(env_file, overwrite=True)
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-k=qi94&*17+&2_uv0gpp_j4-)2($-9x7!p(#5g2i#q)rm)6pk_'
+SECRET_KEY = env(
+    "DJANGO_SECRET_KEY",
+    default='django-insecure-k=qi94&*17+&2_uv0gpp_j4-)2($-9x7!p(#5g2i#q)rm)6pk_',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = env("DJANGO_DEBUG")
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [host for host in env.list("DJANGO_ALLOWED_HOSTS", default=[]) if host]
 
 
 # Application definition
@@ -88,8 +105,12 @@ WSGI_APPLICATION = 'core.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': env("DB_ENGINE", default="django.db.backends.sqlite3"),
+        'NAME': env("DB_NAME", default=str(BASE_DIR / 'db.sqlite3')),
+        'USER': env("DB_USER", default=""),
+        'PASSWORD': env("DB_PASSWORD", default=""),
+        'HOST': env("DB_HOST", default=""),
+        'PORT': env("DB_PORT", default=""),
     }
 }
 
@@ -144,10 +165,13 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 # CORS Settings
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:5173",  # Vite default port
-]
+CORS_ALLOWED_ORIGINS = env.list(
+    "CORS_ALLOWED_ORIGINS",
+    default=[
+        "http://localhost:3000",
+        "http://localhost:5173",  # Vite default port
+    ],
+)
 
 CORS_ALLOW_CREDENTIALS = True
 
@@ -166,8 +190,8 @@ REST_FRAMEWORK = {
 from datetime import timedelta
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=env("ACCESS_TOKEN_LIFETIME_MINUTES", default=60)),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=env("REFRESH_TOKEN_LIFETIME_DAYS", default=7)),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'UPDATE_LAST_LOGIN': True,
