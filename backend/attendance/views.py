@@ -243,8 +243,8 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
             filter_date_str = request.data.get('filter_date') if hasattr(request, 'data') else None
             filter_date_obj = None
             if filter_date_str:
-                # Accept both YYYY-MM-DD and DD-MM-YY for the filter input
-                for fmt in ('%Y-%m-%d', '%d-%m-%y'):
+                # Accept common formats: YYYY-MM-DD, DD-MM-YY, MM-DD-YYYY, MM/DD/YYYY
+                for fmt in ('%Y-%m-%d', '%d-%m-%y', '%m-%d-%Y', '%m/%d/%Y'):
                     try:
                         filter_date_obj = datetime.strptime(filter_date_str, fmt).date()
                         break
@@ -252,9 +252,9 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
                         continue
                 if not filter_date_obj:
                     upload_log.status = 'Failed'
-                    upload_log.errors = [{'error': f'Invalid filter_date format: {filter_date_str}. Use YYYY-MM-DD or DD-MM-YY'}]
+                    upload_log.errors = [{'error': f'Invalid filter_date format: {filter_date_str}. Use YYYY-MM-DD, DD-MM-YY, MM-DD-YYYY, or MM/DD/YYYY'}]
                     upload_log.save()
-                    return Response({'error': 'Invalid filter_date format. Use YYYY-MM-DD or DD-MM-YY.'}, status=status.HTTP_400_BAD_REQUEST)
+                    return Response({'error': 'Invalid filter_date format. Use YYYY-MM-DD, DD-MM-YY, MM-DD-YYYY, or MM/DD/YYYY.'}, status=status.HTTP_400_BAD_REQUEST)
             
             for row_num, row in enumerate(reader, start=2):  # Start from 2 (header is 1)
                 total_records += 1
@@ -287,10 +287,10 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
                         failed_records += 1
                         continue
                     
-                    # Parse date (accept both DD-MM-YY and YYYY-MM-DD)
+                    # Parse date (accept DD-MM-YY, YYYY-MM-DD, MM-DD-YYYY, MM/DD/YYYY)
                     date_obj = None
                     date_parse_errors = []
-                    for fmt in ('%d-%m-%y', '%Y-%m-%d'):
+                    for fmt in ('%d-%m-%y', '%Y-%m-%d', '%m-%d-%Y', '%m/%d/%Y'):
                         try:
                             date_obj = datetime.strptime(date_str, fmt).date()
                             break
@@ -300,7 +300,7 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
                         errors.append({
                             'row': row_num,
                             'user_id': user_id,
-                            'error': f"Invalid date format: {date_str}. Expected DD-MM-YY or YYYY-MM-DD"
+                            'error': f"Invalid date format: {date_str}. Expected DD-MM-YY, YYYY-MM-DD, MM-DD-YYYY, or MM/DD/YYYY"
                         })
                         failed_records += 1
                         continue
