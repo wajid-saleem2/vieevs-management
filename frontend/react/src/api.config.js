@@ -1,5 +1,7 @@
 // API Configuration for Employee Management System
-const API_BASE_URL = 'http://localhost:8000/api';
+const env = import.meta.env;
+
+const API_BASE_URL = env?.VITE_API_BASE_URL || 'http://localhost:8000/api';
 const AUTH_BASE_URL = `${API_BASE_URL}/auth`;
 const PROJECT_BASE_URL = `${API_BASE_URL}/project`;
 const ATTENDANCE_BASE_URL = `${API_BASE_URL}/attendance`;
