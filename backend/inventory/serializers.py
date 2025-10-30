@@ -119,12 +119,12 @@ class InventoryDistributionLineSerializer(serializers.ModelSerializer):
         spec_text = None
 
         if isinstance(item, CPU):
-            specs = " / ".join(part for part in [getattr(item, "ram", None), getattr(item, "rom", None)] if part)
+            specs = "/".join(part for part in [getattr(item, "ram", None), getattr(item, "rom", None)] if part)
             if specs:
                 spec_text = specs
                 label = f"{item.model} ({specs})" if getattr(item, "model", None) else f"CPU ({specs})"
         elif isinstance(item, Laptop):
-            specs = " / ".join(part for part in [getattr(item, "ram", None), getattr(item, "rom", None)] if part)
+            specs = "/".join(part for part in [getattr(item, "ram", None), getattr(item, "rom", None)] if part)
             if specs:
                 spec_text = specs
                 label = f"{item.model} ({specs})" if getattr(item, "model", None) else f"Laptop ({specs})"
